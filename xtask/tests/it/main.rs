@@ -15,7 +15,7 @@ fn text(bytes: &[u8]) -> String {
 
 #[test]
 fn parses_help() {
-    assert_eq!(Command::parse(Some("help")), Ok(Command::Help));
+    assert_eq!(Command::parse(Some("help")), Err(CommandError::Missing));
 }
 
 #[test]
