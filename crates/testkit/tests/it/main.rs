@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use contract::{BookId, JobId, Memory, PageIndex, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, Book, Claim, Job, JobState, JobStore, LibraryStore, NewJob, PageText, Question,
-    QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
+    Answer, Book, Claim, ContentHash, FileStore, Job, JobState, JobStore, LibraryStore, NewJob,
+    PageText, Question, QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
 };
 use testkit::{FailedCases, MemoryStore, check_store, run, samples};
 
@@ -300,6 +300,22 @@ impl StudyStore for Faulty {
 }
 
 #[async_trait]
+impl FileStore for Faulty {
+    async fn put_file(
+        &self,
+        scope: &Scope,
+        hash: &ContentHash,
+        bytes: Arc<[u8]>,
+    ) -> Result<(), StoreError> {
+        self.real.put_file(&self.scope(scope), hash, bytes).await
+    }
+
+    async fn file(&self, scope: &Scope, hash: &ContentHash) -> Result<Arc<[u8]>, StoreError> {
+        self.real.file(&self.scope(scope), hash).await
+    }
+}
+
+#[async_trait]
 impl JobStore for Faulty {
     async fn add_jobs(&self, scope: &Scope, jobs: &[NewJob]) -> Result<Vec<JobId>, StoreError> {
         self.real.add_jobs(&self.scope(scope), jobs).await
@@ -387,6 +403,7 @@ fn mixed_up_learners_are_caught() {
             "another_learners_book_is_unknown",
             "another_learners_question_is_unknown",
             "only_the_questions_of_the_book_are_listed",
+            "another_learners_file_is_not_found",
             "keys_are_unique_for_one_learner_only",
         ],
     );
