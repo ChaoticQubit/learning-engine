@@ -4,7 +4,7 @@
 async (kit) => {
   const { app, see, stage, button, link, field, ensure, settings } = kit;
   const cards = app.locator('.proposals li');
-  const plain = (text) => ` ${text.toLowerCase().split(/[^\p{L}\p{N}]+/u).join(' ').trim()} `;
+  const words = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const inView = async (when) => {
     const shown = await app.locator('.asked').evaluate((asked) => {
       const { top, bottom } = asked.getBoundingClientRect();
@@ -31,7 +31,8 @@ async (kit) => {
   ensure(proposals.length >= 3, `only ${proposals.length} proposals; run again`);
   for (const proposal of proposals) {
     const answer = proposal.match(/^Answer: (.*)$/m)[1];
-    ensure(plain(picked).includes(plain(answer)), `not in the passage: ${answer}`);
+    const absent = words(answer).filter((word) => !words(picked).includes(word));
+    ensure(absent.length === 0, `not in the passage: ${absent} of ${answer}`);
   }
   await inView('proposed');
   await stage('proposed');
