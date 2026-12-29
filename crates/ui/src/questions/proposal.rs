@@ -1,0 +1,60 @@
+use contract::{Content, NewQuestion};
+
+/// One question a model proposed, and how far the learner got with it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Proposal {
+    pub question: NewQuestion,
+    pub keeping: bool,
+    pub kept: bool,
+    /// Why the last try to keep it did not work.
+    pub failed: Option<String>,
+}
+
+impl Proposal {
+    pub(crate) fn new(question: NewQuestion) -> Self {
+        Self {
+            question,
+            keeping: false,
+            kept: false,
+            failed: None,
+        }
+    }
+}
+
+/// A question as it is read before it is kept.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shown {
+    pub question: String,
+    pub answer: String,
+    /// The other options of a choice.
+    pub wrong: Vec<String>,
+}
+
+pub fn shown(content: &Content) -> Shown {
+    let (question, answer, wrong) = match content {
+        Content::Typed(typed) => (
+            typed.prompt.clone(),
+            typed.accepted.first().cloned(),
+            Vec::new(),
+        ),
+        Content::Cloze(cloze) => (
+            format!("{}____{}", cloze.before, cloze.after),
+            cloze.accepted.first().cloned(),
+            Vec::new(),
+        ),
+        Content::Choice(choice) => {
+            let others = choice.options.iter().enumerate();
+            let others = others.filter(|(index, _)| *index != choice.right);
+            (
+                choice.prompt.clone(),
+                choice.options.get(choice.right).cloned(),
+                others.map(|(_, option)| option.clone()).collect(),
+            )
+        }
+    };
+    Shown {
+        question,
+        answer: answer.unwrap_or_default(),
+        wrong,
+    }
+}

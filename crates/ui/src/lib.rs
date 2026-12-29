@@ -46,6 +46,9 @@ pub use questions::draft::{Draft, Kind};
 pub use questions::gap::words_of;
 pub use questions::intent::Intent;
 pub use questions::listing::{Row, rows};
+pub use questions::proposal::{Proposal, Shown, shown};
+pub use questions::proposing::{Proposing, Round};
+pub use questions::wish::Wish;
 pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
