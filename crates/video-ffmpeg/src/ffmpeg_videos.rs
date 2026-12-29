@@ -31,7 +31,7 @@ impl FfmpegVideos {
 
     fn probe(&self, source: &Source<'_>) -> Result<Facts, VideoError> {
         let command = arguments::probe(&self.ffprobe, source);
-        let mut running = Running::start(command, MOST_TEXT + 1, self.limits.wait)?;
+        let mut running = Running::start(command, MOST_TEXT + 1, self.limits)?;
         let said = running.next()?.unwrap_or_default();
         if said.len() > MOST_TEXT || !running.succeeded()? {
             return Err(VideoError::Damaged);
