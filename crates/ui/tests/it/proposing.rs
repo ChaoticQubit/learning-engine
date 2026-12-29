@@ -1,8 +1,8 @@
 use contract::{
-    BookId, CharRange, ChoiceContent, Code, Content, DraftQuestions, ErrorBody, NewQuestion,
-    PageIndex, QuestionId, Quote,
+    BookId, CharRange, ChoiceContent, Code, Content, DraftQuestions, ErrorBody, ModelState,
+    NewQuestion, PageIndex, QuestionId, Quote,
 };
-use ui::{BackendError, Proposing, Round, shown};
+use ui::{BackendError, Offer, Proposing, Round, offer, shown};
 use uuid::Uuid;
 
 use crate::intent::content as typed;
@@ -172,4 +172,44 @@ fn a_proposal_shows_its_question_its_answer_and_the_wrong_options() {
     }));
     assert_eq!(choice.answer, "y");
     assert_eq!(choice.wrong, ["x", "z"]);
+}
+
+#[test]
+fn a_new_wish_waits_for_a_change_or_a_keep_under_way() {
+    let mut proposing = offered(&[1]);
+    proposing.change(id(1), true);
+    assert_eq!(
+        proposing.held(),
+        Some("Finish the change you started first.")
+    );
+    assert!(proposing.ask(passage("second")).is_none());
+    assert_eq!(proposing.proposals().len(), 1);
+
+    proposing.change(id(1), false);
+    proposing.keep(id(1));
+    assert_eq!(proposing.held(), Some("Wait until the question is kept."));
+    assert!(proposing.ask(passage("second")).is_none());
+
+    proposing.not_kept(id(1), &BackendError::NotThere);
+    assert_eq!(proposing.held(), None);
+    assert!(proposing.ask(passage("second")).is_some());
+}
+
+#[test]
+fn what_the_model_offers_follows_whether_it_is_there() {
+    let there = |ready| Ok(ModelState { ready });
+    let lost = Err(BackendError::NotThere);
+
+    assert_eq!(offer(None, true), Offer::Nothing);
+    assert_eq!(offer(Some(&there(true)), false), Offer::Ask);
+    assert_eq!(offer(Some(&there(false)), false), Offer::Nothing);
+    assert_eq!(offer(Some(&lost), false), Offer::Nothing);
+    assert_eq!(
+        offer(Some(&lost), true),
+        Offer::Failed(BackendError::NotThere)
+    );
+    assert!(matches!(
+        offer(Some(&there(false)), true),
+        Offer::NoModel(line) if line.starts_with("No model on this computer.")
+    ));
 }

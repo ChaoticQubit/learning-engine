@@ -6,6 +6,8 @@ pub struct Proposal {
     pub question: NewQuestion,
     pub keeping: bool,
     pub kept: bool,
+    /// Open in the form, to be kept in another wording.
+    pub changing: bool,
     /// Why the last try to keep it did not work.
     pub failed: Option<String>,
 }
@@ -16,6 +18,7 @@ impl Proposal {
             question,
             keeping: false,
             kept: false,
+            changing: false,
             failed: None,
         }
     }
