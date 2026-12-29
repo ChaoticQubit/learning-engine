@@ -181,3 +181,16 @@ fn five_levels_pass_and_six_fail() {
     let fits = Fields::new(vec![field("a", lists(4).unwrap())]).unwrap();
     assert_eq!(Items::new(Shape::Object(fits)), Err(PromptError::TooDeep));
 }
+
+#[test]
+fn a_prompt_asks_for_thought_unless_it_is_made_quick() {
+    let fields = Fields::new(vec![Field {
+        name: "a".into(),
+        note: "a".into(),
+        shape: Shape::Text,
+    }]);
+    let shape = Shape::Object(fields.expect("a good shape"));
+    let prompt = Prompt::new("r".into(), "i".into(), shape, 1).expect("a good prompt");
+    assert!(!prompt.is_quick());
+    assert!(prompt.quickly().is_quick());
+}

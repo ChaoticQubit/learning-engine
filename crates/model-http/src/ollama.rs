@@ -5,7 +5,7 @@ use crate::reply::{Said, count, is_empty};
 use crate::schema::schema;
 
 pub(crate) fn request(prompt: &Prompt, model: &str) -> Value {
-    json!({
+    let mut request = json!({
         "model": model,
         "stream": false,
         "options": {"num_predict": prompt.most_tokens()},
@@ -14,7 +14,11 @@ pub(crate) fn request(prompt: &Prompt, model: &str) -> Value {
             {"role": "user", "content": prompt.input()},
         ],
         "format": schema(prompt.shape()),
-    })
+    });
+    if prompt.is_quick() {
+        request["think"] = json!(false);
+    }
+    request
 }
 
 pub(crate) fn said(body: &Value) -> Result<Said<'_>, ModelError> {

@@ -11,6 +11,7 @@ pub struct Prompt {
     input: String,
     shape: Shape,
     most_tokens: u32,
+    quick: bool,
 }
 
 impl Prompt {
@@ -39,7 +40,21 @@ impl Prompt {
             input,
             shape,
             most_tokens,
+            quick: false,
         })
+    }
+
+    /// Asks for the answer without thinking first. A provider that has no such
+    /// choice takes no notice.
+    pub fn quickly(self) -> Self {
+        Self {
+            quick: true,
+            ..self
+        }
+    }
+
+    pub fn is_quick(&self) -> bool {
+        self.quick
     }
 
     pub fn rules(&self) -> &str {
