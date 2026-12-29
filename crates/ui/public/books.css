@@ -12,10 +12,9 @@
   align-items: center;
   gap: var(--gap-small);
   min-height: var(--target);
-  padding: var(--gap-small) var(--gap);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
+  padding: var(--space-3) var(--gap);
+  border-radius: var(--radius-large);
+  background: var(--panel);
 }
 
 .book-title {
@@ -48,7 +47,7 @@
   display: grid;
   gap: var(--gap-small);
   padding: var(--gap);
-  border: 2px dashed var(--line);
+  border: 2px dashed var(--raise-edge);
   border-radius: var(--radius);
   cursor: pointer;
 }

@@ -63,12 +63,17 @@
 .asked {
   margin: 0;
   font-size: var(--size-large);
-  font-weight: 600;
+  font-weight: var(--strong);
   overflow-wrap: anywhere;
 }
 
 .good {
-  color: var(--accent);
+  width: fit-content;
+  padding: var(--gap-small) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--lit);
+  color: var(--lit-ink);
+  font-weight: var(--strong);
 }
 
 .bad {
@@ -94,14 +99,13 @@
 .source blockquote {
   margin: 0;
   padding-left: var(--gap);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--glow);
 }
 
 .results li {
   padding: var(--gap);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
+  border-radius: var(--radius-large);
+  background: var(--panel);
 }
 
 .results p {
@@ -112,8 +116,4 @@
   width: auto;
   min-width: 1.25rem;
   min-height: 1.25rem;
-}
-
-.source a {
-  color: var(--accent);
 }
