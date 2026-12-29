@@ -1521,6 +1521,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gateway-video"
+version = "0.0.0"
+dependencies = [
+ "contract",
+]
+
+[[package]]
 name = "generational-box"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
