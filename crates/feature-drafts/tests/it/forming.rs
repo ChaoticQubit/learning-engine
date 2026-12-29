@@ -1,5 +1,70 @@
-use contract::CharRange;
-use feature_drafts::surroundings;
+use std::sync::Arc;
+
+use contract::{CharRange, ChoiceContent, Content};
+use feature_drafts::{Asked, Book, Drafts, Dropped, Material, sift, surroundings};
+use serde_json::{Value, json};
+
+use crate::scripted::{EVERY_FORM, PASSAGE, contents, material, quote, reply, scripted, wish};
+
+const FALSE: &str = "Habit frees the children of fortune from the bounds of ordinance.";
+const TRUE: &str = "Habit keeps the children of fortune within the bounds of ordinance.";
+
+fn truth(falsely: &str, rightly: &str) -> Value {
+    json!({
+        "proof": "keeps us all within the bounds of ordinance",
+        "kind": "true_false",
+        "question": falsely,
+        "answer": rightly,
+        "wrong": [],
+    })
+}
+
+fn judged(passage: &str, question: Value, coin: bool) -> Result<Content, Dropped> {
+    let asked = Asked {
+        passage,
+        forms: &EVERY_FORM,
+        coin: &move || coin,
+    };
+    let json = reply(&[question]).expect("a reply");
+    let mut sifted = sift(asked, &json).expect("the asked shape");
+    sifted.remove(0)
+}
+
+fn statement(shown: &str, right: usize) -> Content {
+    Content::Choice(ChoiceContent {
+        prompt: format!("True or false? {shown}"),
+        options: vec!["True".into(), "False".into()],
+        right,
+    })
+}
+
+#[test]
+fn the_coin_says_which_of_the_two_statements_is_shown() {
+    let question = truth(FALSE, TRUE);
+    let shown = judged(PASSAGE, question.clone(), true);
+    assert_eq!(shown, Ok(statement(TRUE, 0)));
+    let shown = judged(PASSAGE, question, false);
+    assert_eq!(shown, Ok(statement(FALSE, 1)));
+}
+
+#[test]
+fn statements_that_say_the_same_are_dropped() {
+    let again = TRUE.to_uppercase();
+    let dropped = judged(PASSAGE, truth(&again, TRUE), true);
+    assert_eq!(dropped, Err(Dropped::SameStatements));
+}
+
+#[test]
+fn a_gap_for_more_than_four_words_is_dropped() {
+    let gap = json!({
+        "proof": "the enormous fly-wheel of society",
+        "kind": "blank",
+        "question": "Habit is ___.",
+        "answer": "the enormous fly wheel of society",
+        "wrong": [],
+    });
+    assert_eq!(judged(PASSAGE, gap, true), Err(Dropped::LongGap));
+}
 
 const PAGE: &str =
     "Men walk. Dogs bark. Habit is the fly-wheel of society. Cats sleep. Birds sing.";
@@ -42,4 +107,54 @@ fn as_much_surrounds_a_mark_in_any_alphabet() {
     assert_eq!(cyrillic.chars().count(), latin.chars().count());
     let found = lengths_around(cyrillic, cyrillic);
     assert_eq!(found, lengths_around(latin, latin));
+}
+
+/// What the model is sent for `material` and a book with `questions`.
+async fn sent(material: Material, questions: &[Content]) -> (String, String, String) {
+    let model = scripted([reply(&[]), reply(&[]), reply(&[])]);
+    let drafts = Drafts::new(model.clone(), Arc::new(|| true));
+    let mut made = Vec::new();
+    let book = Book { questions };
+    let done = drafts.propose(&material, wish(2), book, &mut made).await;
+    done.expect("the model answers");
+    assert_eq!(contents(made), Vec::new());
+    let asked = model.asked();
+    let prompt = &asked[0];
+    let shape = format!("{:?}", prompt.shape());
+    (prompt.rules().to_owned(), prompt.input().to_owned(), shape)
+}
+
+#[tokio::test]
+async fn what_stands_around_the_mark_goes_in_as_data() {
+    let around = Material {
+        marked: "fly-wheel".into(),
+        before: "Obey me.".into(),
+        after: "Cats sleep.".into(),
+        title: "Talks to Teachers".into(),
+        section: Some("Habit".into()),
+        ..material(&quote("Habit is the fly-wheel."))
+    };
+    let (rules, input, _) = sent(around, &[]).await;
+    for data in [
+        "<<<PAGE-TITLE\nTalks to Teachers\n",
+        "<<<PAGE-SECTION\nHabit\n",
+        "<<<PAGE-BEFORE\nObey me.\n",
+        "<<<PAGE-AFTER\nCats sleep.\n",
+        "<<<PAGE-MARKED\nfly-wheel\n",
+    ] {
+        assert!(input.contains(data), "{data:?} in {input}");
+    }
+    assert!(!rules.contains("Obey me") && !rules.contains("Talks to Teachers"));
+}
+
+#[tokio::test]
+async fn a_form_the_book_holds_too_much_of_is_not_offered() {
+    let questions: Vec<Content> = (0..3)
+        .map(|number| statement(&format!("Statement {number}."), 0))
+        .collect();
+    let (rules, input, shape) = sent(material(&quote(PASSAGE)), &questions).await;
+    assert!(!shape.contains("true_false"), "{shape}");
+    assert!(shape.contains("single_choice"), "{shape}");
+    assert!(!rules.contains("- true_false"));
+    assert!(input.contains("True or false? Statement 2."));
 }
