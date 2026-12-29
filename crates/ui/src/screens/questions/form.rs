@@ -55,12 +55,12 @@ pub(crate) fn QuestionForm(
             for quote in passage {
                 blockquote { "{quote.text}" }
             }
-            Fields { draft }
+            fieldset { class: "writing", disabled: (sending.busy)(), Fields { draft } }
             if editing {
                 p { "Saving starts the progress of this question again." }
             }
-            if let Some(why) = (sending.failed)() {
-                p { class: "failed", role: "alert", {why} }
+            if let Some(failed) = (sending.failed)() {
+                Said { failed }
             }
             div { class: "actions",
                 button { class: "main", r#type: "submit", disabled: (sending.busy)(), {submit} }
@@ -70,11 +70,42 @@ pub(crate) fn QuestionForm(
     }
 }
 
+/// Why a draft was not saved.
+#[derive(Clone, PartialEq)]
+enum Failed {
+    Missing(&'static str),
+    Refused(String),
+}
+
+/// A refusal takes the focus, because the field that had it was closed while
+/// the draft was on its way.
+#[component]
+fn Said(failed: Failed) -> Element {
+    let refused = matches!(failed, Failed::Refused(_));
+    let why = match failed {
+        Failed::Missing(why) => why.to_owned(),
+        Failed::Refused(why) => why,
+    };
+    rsx! {
+        p {
+            class: "failed",
+            role: "alert",
+            tabindex: "-1",
+            onmounted: move |mounted| async move {
+                if refused {
+                    drop(mounted.set_focus(true).await);
+                }
+            },
+            {why}
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Sending {
     send: Callback<()>,
     busy: Signal<bool>,
-    failed: Signal<Option<String>>,
+    failed: Signal<Option<Failed>>,
 }
 
 /// Sends the draft, under the same id for as long as it does not change.
@@ -98,7 +129,7 @@ fn use_sending(
         }
         let content = match draft().content(seed) {
             Ok(content) => content,
-            Err(missing) => return failed.set(Some(missing.to_owned())),
+            Err(missing) => return failed.set(Some(Failed::Missing(missing))),
         };
         let question = NewQuestion {
             id: intent.write().id_for(&content),
@@ -117,7 +148,7 @@ fn use_sending(
             busy.set(false);
             match saved {
                 Ok(card) => done.call(card),
-                Err(why) => failed.set(Some(refusal(&why))),
+                Err(why) => failed.set(Some(Failed::Refused(refusal(&why)))),
             }
         });
     });
