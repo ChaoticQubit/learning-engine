@@ -2,7 +2,7 @@ use align::{BookText, Passage};
 use contract::PageIndex;
 
 use crate::books::{as_strs, book, reading};
-use crate::one;
+use crate::{one, pages_of};
 
 /// The lines of one page of another edition: the end of page 4 and the start of
 /// page 5 here.
@@ -88,4 +88,19 @@ fn a_word_cut_by_the_end_of_a_page_has_a_part_on_each() {
 
     let expected = [(1, "plas".to_owned()), (2, "ticity".to_owned())];
     assert_eq!(texts(&pages, &passage), expected);
+}
+
+/// A long page stands before and after a short one, so either pair fits.
+#[test]
+fn two_pairs_of_pages_that_share_one_are_both_named() {
+    let pages = book(2);
+    let short: Vec<&str> = pages[1].split_whitespace().take(40).collect();
+    let short = short.join(" ");
+    let index = BookText::new(vec![pages[0].clone(), short.clone(), pages[0].clone()]);
+    let both = format!("{} {short}", pages[0]);
+    let read: Vec<&str> = both.split_whitespace().collect();
+
+    assert_eq!(pages_of(&index.page_of(&read)), [0, 2]);
+    let found = index.page_near(&read, PageIndex::new(2));
+    assert_eq!(one(found).page().get(), 2);
 }
