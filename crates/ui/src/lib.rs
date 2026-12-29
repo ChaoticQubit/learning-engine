@@ -24,6 +24,7 @@ mod questions;
 mod refusal;
 mod response;
 mod routes;
+mod scenery;
 mod score_shown;
 #[cfg(target_arch = "wasm32")]
 mod screens;
@@ -62,6 +63,10 @@ pub use routes::{
     accept, answer_ruling, answers, book, books, drafts, judgements, labels, model, new_question,
     page, picture, questions, quote, reject, replace, restore, score, study_cards,
 };
+pub use scenery::cover::Cover;
+pub use scenery::curve::{hill, smooth};
+pub use scenery::mood::Mood;
+pub use scenery::trail::{Spot, today_spot, today_trail};
 pub use score_shown::{ScoreShown, ScoreWords, score_shown};
 #[cfg(target_arch = "wasm32")]
 pub use screens::app::start;

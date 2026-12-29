@@ -16,8 +16,10 @@ fn said(score: BookScore) -> ScoreShown {
 }
 
 fn words(points: &str, answered: &str, due: &str) -> ScoreWords {
+    let share = points.split(' ').next().unwrap_or_default();
     ScoreWords {
         points: points.to_owned(),
+        lasts: format!("{share}% will last a month"),
         answered: answered.to_owned(),
         due: due.to_owned(),
         unreadable: None,
