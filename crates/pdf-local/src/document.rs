@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use contract::PageIndex;
-use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, Picture};
+use contract::{LongestSide, PageIndex, Picture};
+use gateway_pdf::{PageWords, PdfDocument, PdfError};
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page;
 

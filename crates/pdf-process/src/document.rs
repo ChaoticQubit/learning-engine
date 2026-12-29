@@ -2,8 +2,8 @@ use std::io;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use contract::PageIndex;
-use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, Picture};
+use contract::{LongestSide, PageIndex, Picture};
+use gateway_pdf::{PageWords, PdfDocument, PdfError};
 
 use crate::limits::no_later_than;
 use crate::process::{Pipes, Process};

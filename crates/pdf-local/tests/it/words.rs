@@ -1,5 +1,5 @@
-use contract::Rect;
-use gateway_pdf::{LongestSide, PageWords, PdfDocument};
+use contract::{LongestSide, Rect};
+use gateway_pdf::{PageWords, PdfDocument};
 
 use crate::pdf_file::{FIRST, Page, document, document_with, open, opened, page, stream};
 
