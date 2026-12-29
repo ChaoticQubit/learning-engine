@@ -1,4 +1,4 @@
-use contract::QuestionKind;
+use contract::{Content, QuestionKind};
 use feature_drafts::{Dropped, sift};
 use quiz::QuizError;
 use serde_json::{Value, json};
@@ -110,6 +110,23 @@ fn a_blank_needs_exactly_one_gap() {
         blank["answer"] = json!("ordinance");
         assert_eq!(why(&[blank]), [Some(Dropped::NoGap)], "{question}");
     }
+}
+
+#[test]
+fn a_gap_drawn_longer_than_three_marks_is_still_one_gap() {
+    let mut blank = with(
+        "question",
+        json!("Habit keeps us within the bounds of _______."),
+    );
+    blank["kind"] = json!("blank");
+    blank["answer"] = json!("ordinance");
+    let json = reply(&[blank]).expect("a reply");
+    let sifted = sift(PASSAGE, &wish(1), &json).expect("the asked shape");
+    let [Ok(Content::Cloze(cloze))] = &sifted[..] else {
+        panic!("one blank is kept, not {sifted:?}")
+    };
+    let around = (cloze.before.as_str(), cloze.after.as_str());
+    assert_eq!(around, ("Habit keeps us within the bounds of ", "."));
 }
 
 #[test]

@@ -123,7 +123,8 @@ fn content(proposed: Proposed) -> Result<Content, Dropped> {
 
 fn cloze(sentence: &str, answer: String) -> Result<ClozeContent, Dropped> {
     let (before, after) = sentence.split_once(GAP).ok_or(Dropped::NoGap)?;
-    if after.contains(GAP) || after.starts_with('_') {
+    let after = after.trim_start_matches('_');
+    if after.contains(GAP) {
         return Err(Dropped::NoGap);
     }
     Ok(ClozeContent {
