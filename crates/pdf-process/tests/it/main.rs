@@ -74,6 +74,7 @@ fn an_error_of_the_reader_arrives_as_it_was() {
         (9, PdfError::Damaged),
         (10, PdfError::Locked),
         (11, PdfError::Failed),
+        (13, PdfError::Lost),
         (50, missing),
     ];
 
@@ -87,8 +88,8 @@ fn an_error_of_the_reader_arrives_as_it_was() {
 fn ends_the_document(reader: &ProcessPdf, page: u32) {
     let document = open(reader, "a").expect("a document");
 
-    assert_eq!(text(document.as_ref(), page), Err(PdfError::Failed));
-    assert_eq!(text(document.as_ref(), 0), Err(PdfError::Failed));
+    assert_eq!(text(document.as_ref(), page), Err(PdfError::Lost));
+    assert_eq!(text(document.as_ref(), 0), Err(PdfError::Lost));
     let again = open(reader, "b").expect("a new document");
     assert_eq!(text(again.as_ref(), 0), Ok("b".to_owned()));
 }
@@ -116,8 +117,8 @@ fn an_answer_over_the_limit_is_an_error() {
 
     assert!(document.picture(PageIndex::new(0), side(most)).is_ok());
     let longer = document.picture(PageIndex::new(0), side(most + 1));
-    assert_eq!(longer.err(), Some(PdfError::Failed));
-    assert_eq!(text(document.as_ref(), 0), Err(PdfError::Failed));
+    assert_eq!(longer.err(), Some(PdfError::Lost));
+    assert_eq!(text(document.as_ref(), 0), Err(PdfError::Lost));
 }
 
 #[test]
@@ -135,7 +136,7 @@ fn an_open_that_hangs_is_an_error_after_its_limit() {
     let reader = started_with("serve", SHORT, LONG);
     let started = Instant::now();
 
-    assert_eq!(open(&reader, "hang").err(), Some(PdfError::Failed));
+    assert_eq!(open(&reader, "hang").err(), Some(PdfError::Lost));
     assert!(started.elapsed() < LONG, "{:?}", started.elapsed());
     assert!(open(&reader, "a").is_ok());
 }
@@ -146,7 +147,7 @@ fn a_program_that_takes_no_input_is_an_error_after_the_limit() {
     let started = Instant::now();
     let file: Arc<[u8]> = vec![0; 4 << 20].into();
 
-    assert_eq!(reader.open(file).err(), Some(PdfError::Failed));
+    assert_eq!(reader.open(file).err(), Some(PdfError::Lost));
     assert!(started.elapsed() < LONG, "{:?}", started.elapsed());
 }
 
@@ -161,7 +162,7 @@ fn a_program_that_ends_at_once_or_is_not_there_is_an_error() {
     let absent = ProcessPdf::new(PathBuf::from("no/such/program"), Vec::new(), limits);
 
     for reader in [ends, absent] {
-        assert_eq!(open(&reader, "a").err(), Some(PdfError::Failed));
+        assert_eq!(open(&reader, "a").err(), Some(PdfError::Lost));
     }
 }
 

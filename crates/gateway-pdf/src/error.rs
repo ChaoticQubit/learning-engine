@@ -14,7 +14,10 @@ pub enum PdfError {
         count: u32,
     },
     PageTooLarge,
+    /// One call failed. The document answers on.
     Failed,
+    /// The document is gone and gives nothing more. Opening it again may help.
+    Lost,
 }
 
 impl fmt::Display for PdfError {
@@ -29,6 +32,7 @@ impl fmt::Display for PdfError {
             ),
             Self::PageTooLarge => f.write_str("the page is too large"),
             Self::Failed => f.write_str("the PDF could not be read"),
+            Self::Lost => f.write_str("reading the PDF stopped"),
         }
     }
 }

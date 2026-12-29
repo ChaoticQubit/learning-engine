@@ -20,6 +20,7 @@ pub(crate) enum Refusal {
     NoSuchPage { page: PageIndex, count: u32 },
     PageTooLarge,
     Failed,
+    Lost,
 }
 
 impl From<PdfError> for Refusal {
@@ -29,6 +30,7 @@ impl From<PdfError> for Refusal {
             PdfError::Locked => Self::Locked,
             PdfError::NoSuchPage { page, count } => Self::NoSuchPage { page, count },
             PdfError::PageTooLarge => Self::PageTooLarge,
+            PdfError::Lost => Self::Lost,
             _ => Self::Failed,
         }
     }
@@ -42,6 +44,7 @@ impl From<Refusal> for PdfError {
             Refusal::NoSuchPage { page, count } => Self::NoSuchPage { page, count },
             Refusal::PageTooLarge => Self::PageTooLarge,
             Refusal::Failed => Self::Failed,
+            Refusal::Lost => Self::Lost,
         }
     }
 }

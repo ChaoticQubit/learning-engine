@@ -60,6 +60,7 @@ impl PdfDocument for Document {
             9 => Err(PdfError::Damaged),
             10 => Err(PdfError::Locked),
             11 => Err(PdfError::Failed),
+            13 => Err(PdfError::Lost),
             #[cfg(unix)]
             12 => one_word(&own_group()?),
             _ => Err(PdfError::NoSuchPage {

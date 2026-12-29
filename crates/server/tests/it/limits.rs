@@ -4,8 +4,9 @@ use tempfile::TempDir;
 
 use crate::{Answer, Server};
 
-/// Longer than the server gives one page, with room for a busy computer.
-const WITHIN_THE_TIME: Duration = Duration::from_secs(75);
+/// Longer than the two reads the server gives a page that loses its document,
+/// with room for a busy computer.
+const WITHIN_THE_TIME: Duration = Duration::from_secs(120);
 
 /// Pages that all draw what `stream` says, with `more` as the objects from 4.
 fn pages(count: usize, more: &[String], stream: usize, resources: &str) -> Vec<u8> {

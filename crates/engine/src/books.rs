@@ -100,7 +100,7 @@ impl Books {
         Ok(quote(page, &view, range)?)
     }
 
-    /// Runs `job` on the open book. A book whose document failed may give
+    /// Runs `job` on the open book. A book whose document is lost gives
     /// nothing more, so it is forgotten and the next request opens it again.
     async fn on_open<T: Send + 'static>(
         &self,
@@ -110,7 +110,7 @@ impl Books {
     ) -> Result<T, EngineError> {
         let open = self.open(scope, book).await?;
         let done = blocking(move || Ok(job(&open))).await?;
-        if matches!(done, Err(LibraryError::Pdf(PdfError::Failed))) {
+        if matches!(done, Err(LibraryError::Pdf(PdfError::Lost))) {
             self.shelf.forget((*scope, book));
         }
         Ok(done?)

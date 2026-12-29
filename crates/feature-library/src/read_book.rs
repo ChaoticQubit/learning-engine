@@ -11,7 +11,9 @@ use crate::LibraryError;
 /// The most bytes the file of a book may have.
 pub const LARGEST_FILE: usize = 500_000_000;
 const MOST_PAGES: u32 = 5000;
-const MOST_REOPENINGS: u32 = 3;
+/// A page that loses its document each time costs two, so three such pages do
+/// not refuse a book.
+const MOST_REOPENINGS: u32 = 6;
 
 /// A file that has been read and is ready to be added.
 pub struct ReadBook {
@@ -86,23 +88,27 @@ impl<'a> Reading<'a> {
         })
     }
 
-    /// The text of `page`, and whether it has a word.
+    /// The text of `page`, and whether it has a word. A document may be lost
+    /// for a reason that is not the page, so the page is read once more.
     fn text(&mut self, page: PageIndex) -> Result<(String, bool), LibraryError> {
-        match self.document.words(page) {
-            Ok(words) => Ok((words.text().to_owned(), !words.words().is_empty())),
-            Err(PdfError::Failed) => {
+        let mut words = self.document.words(page);
+        if matches!(words, Err(PdfError::Lost)) {
+            self.reopen()?;
+            words = self.document.words(page);
+            if matches!(words, Err(PdfError::Lost)) {
                 self.reopen()?;
-                Ok((String::new(), false))
             }
-            Err(_) => Ok((String::new(), false)),
         }
+        Ok(match words {
+            Ok(words) => (words.text().to_owned(), !words.words().is_empty()),
+            Err(_) => (String::new(), false),
+        })
     }
 
-    /// A document that has failed may give nothing more, so the next page is
-    /// read from a new one.
+    /// A lost document gives nothing more, so it is replaced by a new one.
     fn reopen(&mut self) -> Result<(), LibraryError> {
         if self.reopenings == MOST_REOPENINGS {
-            return Err(PdfError::Failed.into());
+            return Err(PdfError::Lost.into());
         }
         self.reopenings += 1;
         self.document = self.reader.open(Arc::clone(self.pdf))?;
