@@ -1,5 +1,7 @@
 mod books;
+mod drafts;
 mod failing;
+mod real_model;
 mod score;
 
 use std::path::Path;

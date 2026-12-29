@@ -64,7 +64,7 @@ fn status(code: Code) -> StatusCode {
         Code::BadFile | Code::BadRequest => StatusCode::BAD_REQUEST,
         Code::WrongContentType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
         Code::NotAllowed => StatusCode::UNAUTHORIZED,
-        Code::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
+        Code::Unavailable | Code::NoModel => StatusCode::SERVICE_UNAVAILABLE,
         Code::Internal | Code::Unknown => StatusCode::INTERNAL_SERVER_ERROR,
     }
 }

@@ -17,6 +17,8 @@ pub enum Code {
     WrongContentType,
     /// The caller may not use the app.
     NotAllowed,
+    /// No model is set up, or the one set up is not there.
+    NoModel,
     /// A code of a newer app.
     #[serde(other)]
     Unknown,

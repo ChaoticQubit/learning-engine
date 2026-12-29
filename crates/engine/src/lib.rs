@@ -1,18 +1,24 @@
 mod books;
 mod clock;
+mod drafts;
 mod engine;
 mod error;
+mod ollama;
 mod png;
 mod questions;
 mod shelf;
 mod study;
+mod turns;
 
 pub use books::Books;
 pub use clock::Clock;
+pub use drafts::Drafts;
 pub use engine::{Engine, Parts};
 pub use error::EngineError;
 /// The most bytes the file of a book may have.
 pub use feature_library::LARGEST_FILE as LARGEST_BOOK;
+/// What a model given to [`Engine::with_model`] is made of.
+pub use gateway_model::{Completion, Model, ModelError, Prompt, Usage};
 /// The reader of this machine, and the two sides of one that reads in a process
 /// of its own. A program that can start one gives it to [`Engine::open_with`].
 pub use pdf_local::LocalPdf;
