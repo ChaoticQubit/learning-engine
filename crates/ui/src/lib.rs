@@ -6,6 +6,9 @@ mod error;
 mod event;
 #[cfg(target_arch = "wasm32")]
 mod http;
+#[cfg(target_arch = "wasm32")]
+mod kept_key;
+mod key;
 mod keys;
 mod nearest;
 mod new_id;
@@ -33,6 +36,7 @@ pub use error::BackendError;
 pub use event::{Event, Given};
 #[cfg(target_arch = "wasm32")]
 pub use http::HttpBackend;
+pub use key::key_in;
 pub use keys::{Action, Focus, Press, action};
 pub use new_id::new_id;
 pub use outgoing::{Outgoing, send};

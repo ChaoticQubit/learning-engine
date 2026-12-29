@@ -13,6 +13,9 @@ pub fn refusal(why: &BackendError) -> String {
         Code::BadFile => "This file is damaged, or it is not a PDF.",
         Code::NotReadable => "This could not be read.",
         Code::WrongContentType => "Only a PDF can be added.",
+        Code::NotAllowed => {
+            "This window cannot use the app. Start the app again, or use the window it opened."
+        }
         _ => return sentence(&body.message),
     };
     words.to_owned()

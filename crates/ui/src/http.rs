@@ -1,8 +1,8 @@
 use async_trait::async_trait;
 use contract::{
     AddedBook, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
-    DraftQuestions, DraftsRequest, ErrorBody, Judgement, ModelState, NewQuestion, PageIndex,
-    PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
+    DraftQuestions, DraftsRequest, ErrorBody, Judgement, KEY_HEADER, KEY_SCHEME, ModelState,
+    NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
 };
 use gloo_net::Error;
 use gloo_net::http::Request;
@@ -12,6 +12,7 @@ use serde::de::DeserializeOwned;
 use crate::abort::Abort;
 use crate::backend::Backend;
 use crate::error::BackendError;
+use crate::kept_key;
 use crate::response::{check, parse};
 use crate::routes;
 
@@ -135,9 +136,14 @@ async fn read<T: DeserializeOwned>(request: Result<Request, Error>) -> Result<T,
     parse(&sent(request).await?)
 }
 
-/// The body of a successful answer to `request`.
+/// The body of a successful answer to `request`. Every call goes through here,
+/// which is where it gets the key.
 async fn sent(request: Result<Request, Error>) -> Result<Vec<u8>, BackendError> {
     let request = request.map_err(|_| unsendable())?;
+    if let Some(key) = kept_key::kept() {
+        let said = format!("{KEY_SCHEME}{key}");
+        request.headers().set(KEY_HEADER, &said);
+    }
     let response = request.send().await.map_err(|_| BackendError::NotThere)?;
     let status = response.status();
     let body = response.binary().await;
