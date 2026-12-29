@@ -1,5 +1,5 @@
 use contract::{Grade, Reading, Ruling, Timestamp, Verdict};
-use ui::{Light, Mark, Mood, Tone, back, marks};
+use ui::{Light, Mark, Mood, Tone, back, ended_line, marks, next_question};
 
 fn verdict(grade: Grade, ruling: Option<Ruling>) -> Verdict {
     Verdict {
@@ -63,4 +63,25 @@ fn when_a_question_comes_back_is_said_only_if_it_is_known() {
     assert_eq!(back(None, 0), None);
     assert_eq!(back(at(600_000), 0).as_deref(), Some("Back in 10 minutes"));
     assert_eq!(back(at(0), 5).as_deref(), Some("Back now"));
+}
+
+#[test]
+fn a_time_that_is_not_known_is_left_out() {
+    let at = |millis| Some(Timestamp::from_millis(millis));
+    assert_eq!(ended_line("Not right", None, 0), "Not right");
+    assert_eq!(
+        ended_line("Not right", at(600_000), 0),
+        "Not right, in 10 minutes"
+    );
+}
+
+#[test]
+fn the_end_says_when_the_next_question_comes() {
+    let at = |millis| Some(Timestamp::from_millis(millis));
+    let dues = [at(432_000_000), None, at(600_000)];
+    assert_eq!(
+        next_question(dues, 0).as_deref(),
+        Some("Next question in 10 minutes.")
+    );
+    assert_eq!(next_question([None], 0), None);
 }

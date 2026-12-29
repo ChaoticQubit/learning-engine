@@ -6,8 +6,7 @@ use crate::screens::chosen::AfterRound;
 use crate::screens::heading::Heading;
 use crate::session::Session;
 use crate::study::ask_text::ask_text;
-use crate::study::result::Tone;
-use crate::study::when::when;
+use crate::study::result::{Tone, ended_line, next_question};
 
 /// The most questions named at the end; the rest are only counted.
 const NAMED: usize = 6;
@@ -27,12 +26,7 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
         .filter(|(_, end)| end.grade != Some(Grade::Good) || end.partly)
         .collect();
     let unnamed = dark.len().saturating_sub(NAMED);
-    let lit = session
-        .results()
-        .filter(|(_, end)| end.grade == Some(Grade::Good) && !end.partly);
-    let soonest = lit
-        .filter_map(|(_, end)| end.due)
-        .min_by_key(|due| due.as_millis());
+    let next = next_question(session.results().map(|(_, end)| end.due), now);
     rsx! {
         Heading { text: title }
         if session.total() > 0 {
@@ -47,7 +41,7 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
                 for (card, end) in dark.into_iter().take(NAMED) {
                     li { key: "{card.question.uuid()}",
                         p { {ask_text(&card.ask)} }
-                        p { class: "back", "{ended(end)}, {when(end.due, now)}" }
+                        p { class: "back", {ended_line(ended(end), end.due, now)} }
                     }
                 }
             }
@@ -55,8 +49,8 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
         if unnamed > 0 {
             p { class: "back", "And {unnamed} more." }
         }
-        if let Some(due) = soonest {
-            p { class: "back", "Next lit one {when(Some(due), now)}." }
+        if let Some(next) = next {
+            p { class: "back", {next} }
         }
         if session.left_out() > 0 {
             p { class: "failed", "Questions that cannot be read: {session.left_out()}." }

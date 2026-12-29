@@ -82,7 +82,7 @@ pub use screens::app::start;
 pub use selection::{Point, Selection, Step};
 pub use session::Session;
 pub use study::ask_text::ask_text;
-pub use study::result::{Mark, Tone, back, marks};
+pub use study::result::{Mark, Tone, back, ended_line, marks, next_question};
 pub use study::strip::{Stop, Strip, light_of, strip};
 pub use study::walk::{Walk, walk};
 pub use study::when::when;

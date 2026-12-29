@@ -86,3 +86,23 @@ pub fn back(due: Option<Timestamp>, now: i64) -> Option<String> {
     }
     Some(format!("Back {}", when(Some(due), now)))
 }
+
+/// How one card ended, and when it comes back if that is known.
+pub fn ended_line(mark: &str, due: Option<Timestamp>, now: i64) -> String {
+    match due {
+        Some(_) => format!("{mark}, {}", when(due, now)),
+        None => mark.to_owned(),
+    }
+}
+
+/// When the first of `dues` comes, `None` when none is known.
+pub fn next_question(
+    dues: impl IntoIterator<Item = Option<Timestamp>>,
+    now: i64,
+) -> Option<String> {
+    let soonest = dues
+        .into_iter()
+        .flatten()
+        .min_by_key(|due| due.as_millis())?;
+    Some(format!("Next question {}.", when(Some(soonest), now)))
+}
