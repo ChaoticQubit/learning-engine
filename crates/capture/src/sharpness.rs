@@ -1,15 +1,13 @@
 use contract::{Grey, Picture};
 
-/// The part of each side left out at each edge, as one of so many parts.
-const EDGE: usize = 8;
-
 /// The variance of the Laplacian in the middle of the frame. It is 0 where the
 /// middle holds no pixel with four neighbours.
-pub(crate) fn sharpness(frame: &Picture<Grey>) -> f64 {
+pub(crate) fn sharpness(frame: &Picture<Grey>, parts: usize) -> f64 {
     let width = usize::try_from(frame.width()).unwrap_or(0);
     let height = usize::try_from(frame.height()).unwrap_or(0);
     let pixels = frame.pixels();
-    let inner = |side: usize| (side / EDGE).max(1)..side.saturating_sub((side / EDGE).max(1));
+    let edge = |side: usize| (side / parts.max(1)).max(1);
+    let inner = |side: usize| edge(side)..side.saturating_sub(edge(side));
     let (mut count, mut sum, mut squares) = (0_u64, 0_i64, 0_i64);
     for y in inner(height) {
         for x in inner(width) {

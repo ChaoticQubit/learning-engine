@@ -18,6 +18,10 @@ pub(crate) struct View {
     pub(crate) hand: Option<i32>,
     /// The next page, and from which column on it already shows.
     pub(crate) turned: Option<(u32, i32)>,
+    /// The next page shows with no hand at its edge.
+    pub(crate) bare: bool,
+    /// A patterned table that leaves only the middle of the picture to the page.
+    pub(crate) table: bool,
 }
 
 impl View {
@@ -28,6 +32,8 @@ impl View {
         blur: 0,
         hand: None,
         turned: None,
+        bare: false,
+        table: false,
     };
 }
 
@@ -38,10 +44,16 @@ fn mixed(parts: [i32; 3]) -> u32 {
     })
 }
 
+/// A page from here on holds one line and is blank else.
+pub(crate) const NEARLY_BLANK: u32 = 90;
+
 /// Pages share margins, lines and line count. Only the words differ.
 fn ink(page: u32, x: i32, y: i32) -> bool {
     let (left, top) = (x - 24, y - 36);
     if !(0..222).contains(&left) || !(0..408).contains(&top) || top % 12 >= 7 {
+        return false;
+    }
+    if page >= NEARLY_BLANK && top / 12 != 16 {
         return false;
     }
     let line = mixed([page.cast_signed(), top / 12, -1]);
@@ -59,9 +71,13 @@ fn surface(page: u32, view: View, x: i32, y: i32) -> i32 {
     if hand {
         return i32::from(SKIN) + (x + y) / 40;
     }
+    if view.table && !(182..298).contains(&y) {
+        let wood = mixed([x / 3, y / 3, 11]) % 90;
+        return i32::try_from(wood).unwrap_or(0) + 60;
+    }
     let shown = match view.turned {
         Some((next, edge)) if x >= edge => next,
-        Some((_, edge)) if x >= edge - 24 => return i32::from(SKIN),
+        Some((_, edge)) if !view.bare && x >= edge - 24 => return i32::from(SKIN),
         _ => page,
     };
     let (dx, dy) = view.shift;

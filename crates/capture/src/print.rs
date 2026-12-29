@@ -5,6 +5,7 @@ use crate::Thresholds;
 /// A frame made small and smoothed, each pixel less the mean of its own line
 /// around it. Smoothing lets it match when it lies half a pixel off. The mean
 /// takes away light, shadows and the dark bands of lines of text.
+#[derive(Clone)]
 pub(crate) struct Print {
     pub(crate) width: usize,
     pub(crate) height: usize,
