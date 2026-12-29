@@ -45,8 +45,11 @@ fn running(passage: &str) -> String {
     running
 }
 
+/// The plain hyphen, the one of its own and the one shown only at a line end.
+const HYPHENS: [char; 3] = ['-', '\u{2010}', '\u{ad}'];
+
 fn breaks_a_word(line: &str) -> bool {
-    let before = line.strip_suffix('-');
+    let before = line.strip_suffix(HYPHENS);
     before.is_some_and(|before| before.ends_with(char::is_alphabetic))
 }
 

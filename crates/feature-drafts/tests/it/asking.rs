@@ -70,12 +70,22 @@ async fn the_passage_is_data_between_marks_it_does_not_hold() {
 
 #[tokio::test]
 async fn the_model_reads_running_text_and_broken_words_are_joined() {
-    let lines = "Habit is the fly-\nwheel of soci-\r\nety,  its\nmost precious agent.";
-    let model = Scripted::saying([reply(&[good()]), reply(&[good()])]);
-    let _made = drafts(&model).propose(&quote(lines), wish(1)).await;
-    let asked = model.asked.lock().expect("not poisoned");
-    let running = "\nHabit is the fly-wheel of soci-ety, its most precious agent.\n";
-    assert!(asked[0].input().contains(running), "{}", asked[0].input());
+    let cases = [
+        (
+            "the fly-\nwheel of soci-\r\nety,  its\nmost",
+            "the fly-wheel of soci-ety, its most",
+        ),
+        ("the fly\u{2010}\nwheel", "the fly\u{2010}wheel"),
+        ("the fly\u{ad}\nwheel", "the fly\u{ad}wheel"),
+        ("one -\ntwo", "one - two"),
+    ];
+    for (lines, running) in cases {
+        let model = Scripted::saying([reply(&[good()]), reply(&[good()])]);
+        let _made = drafts(&model).propose(&quote(lines), wish(1)).await;
+        let asked = model.asked.lock().expect("not poisoned");
+        let input = asked[0].input();
+        assert!(input.contains(&format!("\n{running}\n")), "{input}");
+    }
 }
 
 #[tokio::test]
