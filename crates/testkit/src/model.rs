@@ -20,6 +20,8 @@ pub struct ScriptedModel {
     /// The replies given to prompts for questions, when the model agrees to
     /// every check of them.
     written: Option<Mutex<Vec<String>>>,
+    loads: AtomicUsize,
+    stuck: bool,
 }
 
 impl ScriptedModel {
@@ -59,6 +61,19 @@ impl ScriptedModel {
             written: Some(Mutex::default()),
             ..self
         }
+    }
+
+    /// Like [`Self::saying`], but it is never done loading.
+    pub fn never_loaded(replies: impl IntoIterator<Item = Result<String, ModelError>>) -> Self {
+        Self {
+            stuck: true,
+            ..Self::saying(replies)
+        }
+    }
+
+    /// How often it was asked to load.
+    pub fn loads(&self) -> usize {
+        self.loads.load(Ordering::SeqCst)
     }
 
     pub fn release(&self) {
@@ -121,6 +136,14 @@ fn locked<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
 
 #[async_trait]
 impl Model for ScriptedModel {
+    async fn load(&self) -> Result<(), ModelError> {
+        self.loads.fetch_add(1, Ordering::SeqCst);
+        if self.stuck {
+            pending::<()>().await;
+        }
+        Ok(())
+    }
+
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
         locked(&self.asked).push(prompt.clone());
         let _open = Open::of(&self.open);

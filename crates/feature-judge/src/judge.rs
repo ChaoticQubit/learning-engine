@@ -28,6 +28,11 @@ impl Judge {
         Self { model }
     }
 
+    /// Has the model loaded ahead of the first answer.
+    pub async fn load(&self) -> Result<(), ModelError> {
+        self.model.load().await
+    }
+
     /// Asks once. What the learner wrote can never come back but as the
     /// sentence, which is plain text of at most 300 characters.
     pub async fn judge(&self, case: &Case<'_>) -> Result<Reading, JudgeError> {
