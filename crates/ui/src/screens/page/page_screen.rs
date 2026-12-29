@@ -4,8 +4,9 @@ use dioxus::prelude::*;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 use crate::screens::page::leaf::Leaf;
+use crate::screens::page::page_turner::PageTurner;
 
-/// A book opened at one page.
+/// A book opened at one page. The way to other pages stays while they load.
 #[component]
 pub(crate) fn PageScreen(book: BookId, page: u32) -> Element {
     let view = use_load("the book", move |backend| async move {
@@ -17,6 +18,7 @@ pub(crate) fn PageScreen(book: BookId, page: u32) -> Element {
     };
     rsx! {
         Heading { text: view.book.title.clone() }
+        PageTurner { book, page, count: view.pages }
         for page in [page] {
             Leaf { key: "{page}", book, page, count: view.pages, title: view.book.title.clone() }
         }

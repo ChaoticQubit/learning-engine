@@ -79,6 +79,20 @@ impl Selection {
         (self.first..=self.last).contains(&index)
     }
 
+    /// Whether every word of `other` is one of these.
+    pub fn covers(self, other: Self) -> bool {
+        self.contains(other.first) && self.contains(other.last)
+    }
+
+    /// The middle of the first word, to drag from.
+    pub fn start(self, page: &PageView) -> Option<Point> {
+        let place = page.words.get(self.first)?.place;
+        Some(Point {
+            x: f64::midpoint(place.left(), place.right()),
+            y: f64::midpoint(place.top(), place.bottom()),
+        })
+    }
+
     /// The characters to ask a quote for; `None` if the page has no such words.
     pub fn range(self, page: &PageView) -> Option<CharRange> {
         debug_assert!(self.first <= self.last, "a selection ends before it starts");
