@@ -182,3 +182,17 @@ fn most_runs_of_a_bad_reading_are_exact_and_the_rest_one_word_off() {
     assert!(exact * 100 >= all * 90, "{exact} of {all} exact");
     assert!(near * 100 >= all * 97, "{near} of {all} within a word");
 }
+
+#[test]
+fn a_reading_of_a_very_long_page_is_still_laid_on_it() {
+    let page = book(8).join("\n");
+    let read: Vec<&str> = page.split_whitespace().collect();
+    let found = matched(&page, &read);
+    let last = read.len() - 1;
+
+    assert_eq!(said(&page, &found, 20, 22), read[20..=22].join(" "));
+    assert_eq!(
+        said(&page, &found, last - 1, last),
+        read[last - 1..].join(" ")
+    );
+}

@@ -4,8 +4,8 @@ const SKIPPED: i32 = -3;
 /// Below this many letters in a row a likeness can be chance.
 pub(crate) const LEAST_LETTERS: usize = 12;
 const LEAST_SCORE: i32 = SAME * LEAST_LETTERS as i32;
-/// A table larger than this is not made; no page of a book comes near it.
-const MOST_CELLS: usize = 1 << 26;
+/// A table larger than this is not made, so a long reading is laid in pieces.
+pub(crate) const MOST_CELLS: usize = 1 << 26;
 
 #[derive(Clone, Copy)]
 enum Step {

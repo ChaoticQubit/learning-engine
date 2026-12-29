@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use crate::local::{LEAST_LETTERS, best_block};
+use crate::local::{LEAST_LETTERS, MOST_CELLS, best_block};
 
 /// How many letters on each side tell whether a letter's place can be trusted.
 const AROUND: usize = 6;
@@ -13,7 +13,11 @@ const LEAST_RUN: usize = 3;
 /// read in another order than the page's text are found too.
 pub(crate) fn matched(read: &[char], page: &[char]) -> Vec<Option<usize>> {
     let mut places = vec![None; read.len()];
-    let mut left: Vec<Range<usize>> = std::iter::once(0..read.len()).collect();
+    let most = (MOST_CELLS / page.len().max(1)).max(LEAST_LETTERS);
+    let starts = (0..read.len()).step_by(most);
+    let mut left: Vec<Range<usize>> = starts
+        .map(|start| start..read.len().min(start + most))
+        .collect();
     while let Some(stretch) = left.pop() {
         let Some(block) = best_block(&read[stretch.clone()], page) else {
             continue;
