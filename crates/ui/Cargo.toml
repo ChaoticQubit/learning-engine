@@ -9,6 +9,11 @@ repository.workspace = true
 test = false
 doctest = false
 
+[[bin]]
+name = "ui"
+path = "src/main.rs"
+test = false
+
 [dependencies]
 async-trait = "0.1"
 contract = { path = "../contract" }
@@ -18,6 +23,7 @@ uuid = { version = "1", default-features = false, features = ["v4"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 gloo-net = { version = "0.6", default-features = false, features = ["http", "json"] }
+dioxus = { version = "=0.7.10", default-features = false, features = ["minimal", "mounted", "web"] }
 js-sys = "0.3"
 uuid = { version = "1", default-features = false, features = ["js"] }
 
