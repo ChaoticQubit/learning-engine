@@ -1,0 +1,70 @@
+use std::fmt;
+
+use crate::error::PromptError;
+use crate::shape::Shape;
+
+/// One request to a model. `rules` says what the model must do. `input` is
+/// the text to work on, which is never an instruction.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Prompt {
+    rules: String,
+    input: String,
+    shape: Shape,
+    most_tokens: u32,
+}
+
+impl Prompt {
+    /// `shape` must be an object and `most_tokens`, the longest reply
+    /// allowed, must be above 0.
+    pub fn new(
+        rules: String,
+        input: String,
+        shape: Shape,
+        most_tokens: u32,
+    ) -> Result<Self, PromptError> {
+        if rules.trim().is_empty() {
+            return Err(PromptError::Blank("rules"));
+        }
+        if input.trim().is_empty() {
+            return Err(PromptError::Blank("input"));
+        }
+        if !matches!(shape, Shape::Object(_)) {
+            return Err(PromptError::NotAnObject);
+        }
+        if most_tokens == 0 {
+            return Err(PromptError::NoTokens);
+        }
+        Ok(Self {
+            rules,
+            input,
+            shape,
+            most_tokens,
+        })
+    }
+
+    pub fn rules(&self) -> &str {
+        &self.rules
+    }
+
+    pub fn input(&self) -> &str {
+        &self.input
+    }
+
+    pub fn shape(&self) -> &Shape {
+        &self.shape
+    }
+
+    pub fn most_tokens(&self) -> u32 {
+        self.most_tokens
+    }
+}
+
+impl fmt::Debug for Prompt {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Prompt")
+            .field("rules_bytes", &self.rules.len())
+            .field("input_bytes", &self.input.len())
+            .field("most_tokens", &self.most_tokens)
+            .finish_non_exhaustive()
+    }
+}
