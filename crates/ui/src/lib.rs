@@ -86,4 +86,4 @@ pub use study::result::{Mark, Tone, back, marks};
 pub use study::strip::{Stop, Strip, light_of, strip};
 pub use study::walk::{Walk, walk};
 pub use study::when::when;
-pub use study::wick_line::{asking_line, marked_line};
+pub use study::wick_line::{asking_line, done_line, marked_line};

@@ -9,6 +9,7 @@ use crate::book::promised::MOST_IN_A_ROUND;
 use crate::error::BackendError;
 use crate::place::Place;
 use crate::screens::count::out_of_date;
+use crate::screens::icon::{Icon, Picture};
 use crate::screens::load::{Failed, Waiting};
 use crate::screens::practice::Practice;
 use crate::screens::study::studying::Round;
@@ -97,7 +98,12 @@ fn back_to(choice: &Choice) -> Option<Place> {
 pub(crate) fn AfterRound() -> Element {
     let Some(mut after) = try_use_context::<After>() else {
         return rsx! {
-            a { class: "button main", href: Place::Today.address(), "Back to Today" }
+            div { class: "actions",
+                a { class: "button main", href: Place::Today.address(),
+                    "Back to Today"
+                    Icon { picture: Picture::Go }
+                }
+            }
         };
     };
     let back = back_to(&after.choice);

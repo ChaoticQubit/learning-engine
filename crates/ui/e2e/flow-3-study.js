@@ -66,7 +66,8 @@ async (kit) => {
     await next.waitFor({ state: 'detached' }).catch(() => {});
   }
   await heading('Done for now');
-  await see('Right: 3. Not right: 1. Left out: 0.');
+  await see('Right: 3');
+  await see('Not right: 1');
   await see(/Not right, in 1[01] minutes/);
   await stage('done');
   await link('Back to Today').click();

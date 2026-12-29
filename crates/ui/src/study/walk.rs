@@ -32,9 +32,16 @@ fn title(due: usize) -> String {
     match due {
         0 => "Nothing is due".to_owned(),
         1 => "One stop today".to_owned(),
-        due if due <= COUNTED.len() => format!("{} stops today", COUNTED[due - 1]),
-        due if due < MOST_ASKED_FOR as usize => format!("{due} stops today"),
+        due if due < MOST_ASKED_FOR as usize => format!("{} stops today", counted(due)),
         due => format!("{due} or more stops today"),
+    }
+}
+
+/// A number above 0, in words while it is small.
+pub(crate) fn counted(number: usize) -> String {
+    match COUNTED.get(number.wrapping_sub(1)) {
+        Some(word) => (*word).to_owned(),
+        None => number.to_string(),
     }
 }
 

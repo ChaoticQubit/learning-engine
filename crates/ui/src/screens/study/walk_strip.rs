@@ -17,6 +17,11 @@ pub(crate) fn WalkStrip(session: Signal<Session>) -> Element {
     let session = session.read();
     let Strip { stops, walker } = shown(&session);
     let count = stops.len();
+    let way = if session.outcomes().len() < session.total() {
+        "on-way"
+    } else {
+        "on-way home-again"
+    };
     rsx! {
         div { class: "land round",
             Land { trail: round_trail(count), house: HOUSE,
@@ -29,7 +34,7 @@ pub(crate) fn WalkStrip(session: Signal<Session>) -> Element {
                         here: stop.here,
                     }
                 }
-                Walker { class: "on-way", spot: walker }
+                Walker { class: way, spot: walker }
             }
         }
     }
