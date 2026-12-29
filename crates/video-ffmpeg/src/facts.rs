@@ -26,6 +26,7 @@ impl Facts {
         if !said.contains_key("codec_name") && !said.contains_key("width") {
             return Err(VideoError::NoPicture);
         }
+        no_more_than_allowed(&said, limits)?;
         let width = side(&said, "width", limits)?;
         let height = side(&said, "height", limits)?;
         let turned = said
@@ -57,6 +58,18 @@ impl Facts {
         };
         (fit(self.width), fit(self.height))
     }
+}
+
+/// A file of a few bytes can say it holds millions of frames or many tracks,
+/// which the programs make lists for.
+fn no_more_than_allowed(said: &HashMap<&str, &str>, limits: Limits) -> Result<(), VideoError> {
+    let number = |name: &str| said.get(name).and_then(|held| held.parse::<u64>().ok());
+    let tracks = number("nb_streams").ok_or(VideoError::Damaged)?;
+    let frames = number("nb_frames").unwrap_or(0);
+    if tracks > u64::from(limits.tracks) || frames > limits.frames {
+        return Err(VideoError::TooLarge);
+    }
+    Ok(())
 }
 
 fn side(said: &HashMap<&str, &str>, name: &str, limits: Limits) -> Result<u32, VideoError> {

@@ -7,6 +7,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use crate::container::Container;
+use crate::limits::{MOST_BLOCK_OF_FFMPEG, MOST_BLOCK_OF_FFPROBE};
 
 macro_rules! video_codecs {
     () => {
@@ -22,8 +23,6 @@ const WITH_SOUND: &str = concat!(
     video_codecs!(),
     ",aac,opus,libopus,vorbis,mp3,pcm_s16le,pcm_s16be"
 );
-
-const MOST_BLOCK: u32 = 512 << 20;
 
 /// Each thread of a decoder holds frames of its own.
 const THREADS: &str = "4";
@@ -64,19 +63,20 @@ impl Source<'_> {
     }
 }
 
-fn quiet(program: &Path) -> Command {
+fn quiet(program: &Path, most_block: u32) -> Command {
     let mut command = Command::new(program);
-    command.args(["-v", "quiet", "-max_alloc", &MOST_BLOCK.to_string()]);
+    command.args(["-v", "quiet", "-max_alloc", &most_block.to_string()]);
     command
 }
 
 pub(crate) fn probe(program: &Path, source: &Source<'_>) -> Command {
-    let mut command = quiet(program);
+    let mut command = quiet(program, MOST_BLOCK_OF_FFPROBE);
     source.guard(&mut command, WITH_SOUND);
     command.args(["-select_streams", "v:0", "-of", "default=nw=1"]);
     command.args([
         "-show_entries",
-        "stream=codec_name,width,height:stream_side_data=rotation:format=duration",
+        "stream=codec_name,width,height,nb_frames:stream_side_data=rotation:\
+         format=duration,nb_streams",
     ]);
     command.arg(source.name());
     command
@@ -96,7 +96,7 @@ pub(crate) struct Output {
 }
 
 pub(crate) fn decode(program: &Path, source: &Source<'_>, part: Part, output: &Output) -> Command {
-    let mut command = quiet(program);
+    let mut command = quiet(program, MOST_BLOCK_OF_FFMPEG);
     command.args(["-nostdin", "-xerror", "-filter_threads", "1"]);
     command.args(["-timelimit", MOST_SECONDS_OF_WORK]);
     command.args(["-reinit_filter", "0", "-threads", THREADS]);

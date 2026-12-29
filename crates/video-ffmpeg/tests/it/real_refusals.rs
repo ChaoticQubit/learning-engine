@@ -138,23 +138,28 @@ fn a_turned_video_comes_out_upright() {
     assert_eq!(top_and_bottom(still.pixels()), [false, true]);
 }
 
+/// Up to the 4K of a phone, which stays within the limits on memory.
 #[test]
 #[ignore = "needs ffmpeg and ffprobe"]
 fn hevc_of_10_bits_is_read() {
     let folder = Folder::new();
-    let words = "-f lavfi -i testsrc=size=1280x720:rate=30:duration=1 -c:v libx265 \
-                 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=none";
-    let video = videos()
-        .open(&folder.make(words, "ten.mp4"))
-        .expect("a video");
+    for (width, height) in [(1280, 720), (3840, 2160)] {
+        let words = format!(
+            "-f lavfi -i testsrc=size={width}x{height}:rate=30:duration=1 -c:v libx265 \
+             -preset ultrafast -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=none"
+        );
+        let video = videos()
+            .open(&folder.make(&words, &format!("{width}.mp4")))
+            .expect("a video");
 
-    let frames: Vec<_> = video.frames(wanted()).collect();
-    let still = video.still(Duration::from_millis(400)).expect("a still");
+        let frames: Vec<_> = video.frames(wanted()).collect();
+        let still = video.still(Duration::from_millis(400)).expect("a still");
 
-    assert_eq!(frames.len(), 5);
-    let (_, grey) = frames[0].as_ref().expect("a frame");
-    assert_eq!((grey.width(), grey.height()), (960, 540));
-    assert_eq!((still.width(), still.height()), (1280, 720));
+        assert!(frames.len() == 5 && frames.iter().all(Result::is_ok));
+        let (_, grey) = frames[0].as_ref().expect("a frame");
+        assert_eq!((grey.width(), grey.height()), (960, 540));
+        assert_eq!((still.width(), still.height()), (width, height));
+    }
 }
 
 #[test]
