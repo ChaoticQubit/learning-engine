@@ -32,16 +32,43 @@ pub enum Dropped {
     Repeated,
 }
 
+/// A kept question with what the model showed for it.
+pub(crate) struct Proven {
+    pub(crate) content: Content,
+    pub(crate) question: String,
+    pub(crate) proof: String,
+}
+
 /// Each question of the reply `json`, kept or with the reason to drop it.
 /// `None` when the reply is not of the asked shape.
 pub fn sift(passage: &str, wanted: &Wanted, json: &str) -> Option<Vec<Result<Content, Dropped>>> {
+    let judged = judged(passage, wanted, json, &mut HashSet::new())?;
+    let contents = judged
+        .into_iter()
+        .map(|one| one.map(|proven| proven.content));
+    Some(contents.collect())
+}
+
+/// Like [`sift`], where `asked` holds the questions of earlier replies, so
+/// that none of them is kept again.
+pub(crate) fn judged(
+    passage: &str,
+    wanted: &Wanted,
+    json: &str,
+    asked: &mut HashSet<String>,
+) -> Option<Vec<Result<Proven, Dropped>>> {
     let reply: Reply = serde_json::from_str(json).ok()?;
-    let mut asked = HashSet::new();
     let judged = reply.questions.into_iter().map(|proposed| {
-        let question = asked_as(&proposed.question);
+        let (question, proof) = (proposed.question.clone(), proposed.proof.clone());
         let content = judge(passage, wanted, proposed)?;
-        let new = asked.insert(question);
-        new.then_some(content).ok_or(Dropped::Repeated)
+        if !asked.insert(asked_as(&question)) {
+            return Err(Dropped::Repeated);
+        }
+        Ok(Proven {
+            content,
+            question,
+            proof,
+        })
     });
     Some(judged.collect())
 }

@@ -81,7 +81,9 @@ async fn show(number: usize, passage: String) {
     let model = recorded();
     let began = Instant::now();
     let drafts = Drafts::new(model.clone());
-    let made = drafts.propose(&quote, wanted.clone()).await;
+    let mut made = Vec::new();
+    let done = drafts.propose(&quote, wanted.clone(), &mut made).await;
+    done.expect("the model answers");
     let taken = began.elapsed().as_secs_f64();
     println!("\n=== passage {number}, {taken:.1} s\n{passage}");
     for (said, seconds) in model.replies.lock().expect("not poisoned").iter() {
@@ -91,7 +93,7 @@ async fn show(number: usize, passage: String) {
             Err(why) => println!("no reply: {why}"),
         }
     }
-    println!("--- kept: {}", made.expect("the model answers").len());
+    println!("--- kept: {}", made.len());
 }
 
 fn judged(passage: &str, wanted: &Wanted, json: &str) {

@@ -1302,12 +1302,12 @@ dependencies = [
 name = "feature-drafts"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "contract",
  "gateway-model",
  "quiz",
  "serde",
  "serde_json",
+ "testkit",
  "text",
  "tokio",
 ]
