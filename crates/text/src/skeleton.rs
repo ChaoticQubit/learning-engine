@@ -38,6 +38,7 @@ pub(crate) fn spelled_out(letter: char) -> Option<&'static str> {
         '\u{127}' => "h",
         '\u{167}' => "t",
         '\u{131}' => "i",
+        '\u{3c2}' => "\u{3c3}",
         _ => return None,
     })
 }

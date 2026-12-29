@@ -35,6 +35,13 @@ fn a_ligature_and_an_accent_in_two_parts_do_not_move_the_places() {
 }
 
 #[test]
+fn a_greek_word_reads_the_same_in_capitals() {
+    let small = read("\u{3bb}\u{3cc}\u{3b3}\u{3bf}\u{3c2}");
+    let capitals = read("\u{39b}\u{39f}\u{393}\u{39f}\u{3a3}");
+    assert_eq!(small, capitals);
+}
+
+#[test]
 fn a_hyphen_at_the_end_of_a_line_joins_the_two_parts() {
     assert_eq!(
         read("an exam-\nple of it"),
