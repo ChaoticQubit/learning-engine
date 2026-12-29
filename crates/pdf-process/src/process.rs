@@ -53,6 +53,7 @@ impl Process {
         command.args(words).stderr(Stdio::null());
         command.stdin(Stdio::piped()).stdout(Stdio::piped());
         keep_apart(&mut command);
+        pass_on_only_what_it_needs(&mut command);
         let turn = STARTING.lock().unwrap_or_else(PoisonError::into_inner);
         let mut child = command.spawn()?;
         drop(turn);
@@ -111,6 +112,18 @@ fn end_when_late(child: &mut Child, done: &Receiver<()>, limit: Duration) -> boo
 fn end(child: &mut Child) {
     drop(child.kill());
     drop(child.wait());
+}
+
+/// The process reads a file of a stranger, so it gets none of the variables of
+/// the app, except those without which the system cannot run it.
+fn pass_on_only_what_it_needs(command: &mut Command) {
+    let needed: &[&str] = if cfg!(windows) { &["SystemRoot"] } else { &[] };
+    command.env_clear();
+    command.envs(
+        needed
+            .iter()
+            .filter_map(|name| Some((name, std::env::var_os(name)?))),
+    );
 }
 
 /// Ctrl+C in a terminal is for the app, which then lets a running call end.

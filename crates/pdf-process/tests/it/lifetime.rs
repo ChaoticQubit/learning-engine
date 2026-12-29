@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 
-use crate::{LONG, SHORT, child, reader, started_with, text};
+use crate::{LONG, SHORT, child, open, reader, started_with, text};
 
 /// Where a PDF process says that it lives, by connecting and staying.
 struct Watch {
@@ -116,4 +116,13 @@ fn a_killed_app_takes_a_process_in_the_middle_of_a_page_with_it() {
 
     killed(app);
     assert_ends(stream);
+}
+
+#[test]
+fn a_process_starts_without_the_variables_of_the_app() {
+    assert!(std::env::vars_os().next().is_some(), "nothing to inherit");
+
+    let started = open(&started_with("alone", LONG, LONG), "a");
+
+    assert_eq!(started.err(), None);
 }

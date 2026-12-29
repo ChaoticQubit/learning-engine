@@ -20,6 +20,7 @@ fn main() -> ExitCode {
     let mut words = std::env::args().skip(1);
     let done = match words.next().as_deref() {
         Some("serve") => serve_fake(),
+        Some("alone") if inherited_nothing() => serve_fake(),
         Some("deaf") => sleep_for_good(),
         Some("app") => app(words.next(), words.next()),
         _ => Err(io::ErrorKind::InvalidInput.into()),
@@ -28,6 +29,10 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(_) => ExitCode::FAILURE,
     }
+}
+
+fn inherited_nothing() -> bool {
+    std::env::vars_os().all(|(name, _)| cfg!(windows) && name.eq_ignore_ascii_case("SystemRoot"))
 }
 
 fn serve_fake() -> io::Result<()> {
