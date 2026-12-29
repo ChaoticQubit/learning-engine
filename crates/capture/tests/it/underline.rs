@@ -23,10 +23,16 @@ pub(crate) fn marks_of(pages: &[&Page]) -> Vec<Mark> {
     find_marks(&frames, &page).expect("drawn pages are within the limits")
 }
 
+/// The one stretch of words that a mark holds.
+pub(crate) fn only(mark: &Mark) -> Range<u32> {
+    assert_eq!(mark.words.len(), 1, "one unbroken stretch");
+    mark.words[0].clone()
+}
+
 pub(crate) fn underlined(page: &Page) -> Vec<Range<u32>> {
     let marks = marks_of(&[page]);
     assert!(marks.iter().all(|mark| mark.kind == MarkKind::Underline));
-    marks.into_iter().map(|mark| mark.words).collect()
+    marks.iter().map(only).collect()
 }
 
 fn page_with(line: usize, span: [usize; 2], stroke: Stroke) -> Page {
@@ -141,7 +147,7 @@ fn a_line_seen_in_two_of_three_frames_is_kept_and_in_one_is_not() {
     let marked = page_with(3, [1, 4], Stroke::PENCIL);
     let blank = Page::new();
     let twice = marks_of(&[&blank, &marked, &marked]);
-    assert_eq!(twice[0].words, words(3, [1, 4]));
+    assert_eq!(only(&twice[0]), words(3, [1, 4]));
     assert_eq!(twice[0].outline.frame, 0);
     assert_eq!(marks_of(&[&blank, &blank, &marked]).len(), 0);
 }

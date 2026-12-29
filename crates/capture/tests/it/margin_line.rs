@@ -1,7 +1,7 @@
 use capture::MarkKind;
 
 use crate::page::{Page, WORDS, upright, words};
-use crate::underline::marks_of;
+use crate::underline::{marks_of, only};
 
 fn beside(lines: [usize; 2], left: f32, bars: f32) -> Page {
     let mut page = Page::new();
@@ -11,10 +11,7 @@ fn beside(lines: [usize; 2], left: f32, bars: f32) -> Page {
 
 fn lines_marked(page: &Page) -> Vec<(MarkKind, std::ops::Range<u32>)> {
     let marks = marks_of(&[page]);
-    marks
-        .into_iter()
-        .map(|mark| (mark.kind, mark.words))
-        .collect()
+    marks.iter().map(|mark| (mark.kind, only(mark))).collect()
 }
 
 fn whole([from, to]: [usize; 2]) -> std::ops::Range<u32> {
@@ -26,7 +23,7 @@ fn a_line_in_the_margin_marks_the_lines_beside_it() {
     let marks = marks_of(&[&beside([2, 5], 82.0, 0.0)]);
     assert_eq!(marks.len(), 1);
     assert_eq!(marks[0].kind, MarkKind::MarginLine);
-    assert_eq!(marks[0].words, whole([2, 5]));
+    assert_eq!(only(&marks[0]), whole([2, 5]));
     let [top, foot] = marks[0].outline.stroke.expect("a margin line has a stroke");
     assert!((top[0] - 82.5).abs() < 2.0 && foot[1] - top[1] > 130.0);
     assert!(marks[0].sure > 0.8);
@@ -57,7 +54,7 @@ fn a_margin_line_has_to_show_in_two_of_three_frames() {
     assert_eq!(marks_of(&[&blank, &blank, &marked]), []);
     let twice = marks_of(&[&blank, &marked, &marked]);
     assert_eq!(twice.len(), 1);
-    assert_eq!(twice[0].words, whole([2, 5]));
+    assert_eq!(only(&twice[0]), whole([2, 5]));
     assert_eq!(twice[0].outline.frame, 1);
 }
 
@@ -76,11 +73,16 @@ fn a_short_margin_line_beside_a_long_one_stays_its_own_mark() {
 }
 
 #[test]
-fn scattered_words_beside_one_line_give_one_mark_of_their_longest_stretch() {
+fn words_beside_one_line_that_are_apart_in_the_page_are_one_mark() {
     let mut page = beside([2, 4], 82.0, 0.0);
+    for word in &mut page.lines[8].words {
+        word.page_word = None;
+    }
     for (at, word) in page.lines[4].words.iter_mut().enumerate() {
         word.page_word = (at < 3).then(|| 60 + at as u32);
     }
-    let found: Vec<_> = lines_marked(&page).into_iter().map(|m| m.1).collect();
-    assert_eq!(found, [whole([2, 3])]);
+    let marks = marks_of(&[&page]);
+    assert_eq!(marks.len(), 1);
+    assert_eq!(marks[0].words, [whole([2, 3]), 60..63]);
+    assert_eq!(marks[0].outline.words.len(), 2 * WORDS + 3);
 }

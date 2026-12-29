@@ -3,7 +3,7 @@ use super::numbers::highlight as number;
 use super::quantile::median;
 use super::reading::{Point, ReadLine};
 use super::runs::runs;
-use super::underline::Run;
+use super::words::{Run, Words};
 
 /// A measured word with its middle on the frame.
 struct Placed<'a> {
@@ -37,7 +37,10 @@ pub(crate) fn highlights(lines: &[ReadLine], measures: &[Measure], count: u32) -
         .map(|run| {
             let mean = said[run.clone()].iter().sum::<f32>() / run.len() as f32;
             let sure = (mean / number::LIMIT).clamp(0.0, 1.0);
-            (run.start as u32..run.end as u32, sure)
+            (
+                Words(std::iter::once(run.start as u32..run.end as u32).collect()),
+                sure,
+            )
         })
         .collect()
 }

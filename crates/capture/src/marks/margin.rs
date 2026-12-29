@@ -1,20 +1,18 @@
-use std::ops::Range;
-
 use super::baseline::TextLine;
 use super::ends::Ends;
 use super::ink::Ink;
 use super::numbers::margin as number;
 use super::quantile::{median, middle};
 use super::reading::{Point, ReadLine};
-use super::underline::Run;
 use super::upright::{Upright, uprights};
+use super::words::{Run, Words};
 
 /// The margin lines that one frame shows: the words beside each and the two
 /// ends of its stroke.
 #[derive(Default)]
 pub(crate) struct MarginLines {
     pub(crate) runs: Vec<Run>,
-    pub(crate) strokes: Vec<(Range<u32>, [Point; 2])>,
+    pub(crate) strokes: Vec<(Words, [Point; 2])>,
 }
 
 /// An upright stroke with the lines of text that it stands beside.
@@ -162,19 +160,11 @@ fn add(marks: &mut MarginLines, one: &Beside, lines: &[TextLine], read: &[ReadLi
     };
     let few = (words.len() as f32) * number::HOLES + number::HOLES_MORE;
     let part = if ((last - first) as f32) < few {
-        first..last + 1
+        Words::of(first..last + 1)
     } else {
-        longest_stretch(&words)
+        Words::of(words.iter().copied())
     };
     let ends = [one.stroke.top, one.stroke.foot].map(|row| [one.stroke.column(row), row]);
     marks.strokes.push((part.clone(), ends));
     marks.runs.push((part, one.stroke.fill));
-}
-
-/// The longest unbroken stretch of sorted word numbers.
-fn longest_stretch(words: &[u32]) -> Range<u32> {
-    let stretches = words.chunk_by(|a, b| a + 1 == *b);
-    let longest = stretches.max_by_key(|stretch| stretch.len()).unwrap_or(&[]);
-    let first = longest.first().copied().unwrap_or(0);
-    first..first + longest.len() as u32
 }

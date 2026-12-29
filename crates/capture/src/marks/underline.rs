@@ -1,12 +1,8 @@
-use std::ops::Range;
-
 use super::evidence::Said;
 use super::numbers::run as number;
 use super::quantile::median;
 use super::runs::{fill_holes, runs};
-
-/// Marked words of a page and how sure their mark is, from 0 to 1.
-pub(crate) type Run = (Range<u32>, f32);
+use super::words::{Run, Words};
 
 /// The underlined runs of a page from what all its frames say.
 pub(crate) fn underlines(said: &[Said], count: u32) -> Vec<Run> {
@@ -31,7 +27,10 @@ pub(crate) fn underlines(said: &[Said], count: u32) -> Vec<Run> {
             let gaps: f32 = onward[run.start..run.end - 1].iter().sum();
             let mean = (words + gaps) / (2 * run.len() - 1) as f32;
             let range = run.start as u32..run.end as u32;
-            (range, mean.clamp(0.0, 1.0))
+            (
+                Words(std::iter::once(range).collect()),
+                mean.clamp(0.0, 1.0),
+            )
         })
         .collect()
 }
