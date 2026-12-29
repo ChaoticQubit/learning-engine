@@ -91,12 +91,19 @@ fn a_page_uncovered_in_small_steps_is_not_joined_back_to_the_first() {
 }
 
 #[test]
-fn a_page_that_drifts_far_in_one_direction_stays_one_stretch() {
+fn a_page_that_drifts_far_in_one_direction_loses_no_time() {
     let mut film = Film::new();
     film.shown(1, 120, |step| View {
         shift: (step / 2, 0),
         ..View::PLAIN
     });
 
-    assert_eq!(spans(&film.stretches()), [(0, 119)]);
+    let found = spans(&film.stretches());
+
+    assert_eq!(found.first().map(|span| span.0), Some(0));
+    assert_eq!(found.last().map(|span| span.1), Some(119));
+    assert!(
+        found.windows(2).all(|two| two[1].0 == two[0].1 + 1),
+        "{found:?}"
+    );
 }

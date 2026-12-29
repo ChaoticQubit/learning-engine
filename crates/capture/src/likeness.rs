@@ -114,7 +114,6 @@ impl Pair<'_> {
             Some((correlation, shift)) if correlation >= self.limits.tile_match => {
                 Verdict::Matches(shift)
             }
-            _ if lines(self.then, tile, self.around).is_none() => Verdict::Empty,
             _ => Verdict::Differs,
         }
     }
