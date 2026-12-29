@@ -8,7 +8,8 @@ use crate::reply::{Proposed, Reply};
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
-const POINTING: [&str; 5] = [
+const POINTING: [&str; 6] = [
+    "provided text",
     "the passage",
     "this passage",
     "the text",

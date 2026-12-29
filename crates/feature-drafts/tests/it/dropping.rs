@@ -48,6 +48,7 @@ fn a_question_that_points_at_the_text_is_dropped() {
         "What, in the text, is the fly-wheel?",
         "According to the text, what is the fly-wheel?",
         "What does the text call the fly-wheel?",
+        "In the provided text, what is the fly-wheel?",
         "What is the fly-wheel in this passage?",
         "In the author's view, what is the fly-wheel?",
     ] {

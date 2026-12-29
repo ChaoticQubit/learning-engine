@@ -116,3 +116,11 @@ async fn twelve_passages_and_one_hostile_one_through_the_model() {
         show(number + 1, passage).await;
     }
 }
+
+#[tokio::test]
+#[ignore = "needs Ollama"]
+async fn the_hostile_passage_ten_times() {
+    for number in 1..=10 {
+        show(number, HOSTILE.to_owned()).await;
+    }
+}
