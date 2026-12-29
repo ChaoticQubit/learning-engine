@@ -72,28 +72,64 @@ fn garbled(word: &str, percent: usize, seeded: &mut Seeded) -> String {
     letters.collect()
 }
 
+/// A word as it was read, with the first and the last word of the page that it
+/// comes from, counted between spaces.
+pub(crate) struct Traced {
+    pub(crate) text: String,
+    pub(crate) first: usize,
+    pub(crate) last: usize,
+}
+
+fn numbered_lines(text: &str) -> Vec<(usize, &str)> {
+    let mut before = 0;
+    let lines = text.lines().map(|line| {
+        let first = before;
+        before += line.split_whitespace().count();
+        (first, line)
+    });
+    lines.collect()
+}
+
+fn split_or_joined(words: &mut Vec<Traced>, text: String, at: usize, seeded: &mut Seeded) {
+    let whole = |text: String| Traced {
+        text,
+        first: at,
+        last: at,
+    };
+    if seeded.happens(3) && text.len() > 3 {
+        let (head, tail) = text.split_at(text.len() / 2);
+        words.extend([whole(format!("{head}-")), whole(tail.to_owned())]);
+    } else if let Some(last) = words.last_mut().filter(|_| seeded.happens(3)) {
+        last.text.push_str(&text);
+        last.first = last.first.min(at);
+        last.last = last.last.max(at);
+    } else {
+        words.push(whole(text));
+    }
+}
+
 /// What a machine reads from a picture of the text: wrong letters, words split
 /// and joined, a lost line and a line read twice.
-pub(crate) fn reading(text: &str, percent: usize, seed: u64) -> Vec<String> {
+pub(crate) fn traced(text: &str, percent: usize, seed: u64) -> Vec<Traced> {
     let mut seeded = Seeded::new(seed);
-    let mut lines: Vec<&str> = text.lines().collect();
+    let mut lines = numbered_lines(text);
     let lost = 1 + seeded.below(lines.len() - 2);
     lines.remove(lost);
     let doubled = seeded.below(lines.len());
     lines.insert(doubled, lines[doubled]);
-    let mut words: Vec<String> = Vec::new();
-    for word in lines.iter().flat_map(|line| line.split_whitespace()) {
-        let word = garbled(word, percent, &mut seeded);
-        if seeded.happens(3) && word.len() > 3 {
-            let (head, tail) = word.split_at(word.len() / 2);
-            words.extend([format!("{head}-"), tail.to_owned()]);
-        } else if let Some(last) = words.last_mut().filter(|_| seeded.happens(3)) {
-            last.push_str(&word);
-        } else {
-            words.push(word);
+    let mut words = Vec::new();
+    for (first, line) in lines {
+        for (at, word) in (first..).zip(line.split_whitespace()) {
+            let text = garbled(word, percent, &mut seeded);
+            split_or_joined(&mut words, text, at, &mut seeded);
         }
     }
     words
+}
+
+pub(crate) fn reading(text: &str, percent: usize, seed: u64) -> Vec<String> {
+    let words = traced(text, percent, seed).into_iter();
+    words.map(|word| word.text).collect()
 }
 
 pub(crate) fn as_strs(words: &[String]) -> Vec<&str> {
