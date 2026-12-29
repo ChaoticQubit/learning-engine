@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{FromRequest, FromRequestParts, Path, Query, Request};
+use axum::extract::{Extension, FromRequest, FromRequestParts, Path, Query, Request};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
-use contract::Code;
+use contract::{BookId, Code, Scope};
 use engine::LARGEST_BOOK;
 use serde::de::DeserializeOwned;
 
@@ -20,6 +20,20 @@ impl<T: DeserializeOwned + Send, S: Send + Sync> FromRequestParts<S> for Ids<T> 
         let path = Path::<T>::from_request_parts(parts, state).await;
         path.map(|Path(ids)| Self(ids))
             .map_err(|_| ApiError::not_found())
+    }
+}
+
+/// Whose request it is and the book its path names.
+pub(crate) struct OwnBook(pub(crate) Scope, pub(crate) BookId);
+
+impl<S: Send + Sync> FromRequestParts<S> for OwnBook {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        let scope = Extension::<Scope>::from_request_parts(parts, state).await;
+        let Extension(scope) = scope.map_err(|_| ApiError::not_found())?;
+        let Ids(book) = Ids::from_request_parts(parts, state).await?;
+        Ok(Self(scope, book))
     }
 }
 
