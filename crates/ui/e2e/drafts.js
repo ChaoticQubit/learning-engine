@@ -196,6 +196,8 @@ async (kit) => {
 
   await kit.toPage(number);
   await choose(40, 80);
+  await propose();
+  await button('Stop waiting').press('Enter');
   await app.locator('.how-many select').evaluate((select) => select.closest('details').open = true);
   await app.locator('.how-many select').selectOption('5');
   await writing(ask);
@@ -231,11 +233,11 @@ async (kit) => {
   ensure(stopped > 0 && (await cards.count()) === stopped, 'a question came after stopping');
   await writing(ask);
 
-  await app.getByRole('link', { name: 'Questions of this book' }).press('Enter');
+  await app.getByRole('link', { name: 'Back to the book' }).press('Enter');
   await app.locator('.proposals').waitFor({ state: 'detached' });
   await app.goBack();
-  await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
-  await writing(whole);
+  await app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
+  await writing(app.locator('#ask-page'));
   await button('Stop waiting').press('Enter');
 
   const content = { format: 'typed', prompt: 'Half an answer?', accepted: ['yes'], wrong: [] };
