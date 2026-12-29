@@ -38,6 +38,33 @@ fn word_text_counts_characters_not_bytes() {
 }
 
 #[test]
+fn an_accent_of_its_own_counts_as_a_character() {
+    let words = page("cafe\u{301} noir", &[(0, 5), (6, 10)]).expect("valid words");
+
+    assert_eq!(read(&words), ["cafe\u{301}", "noir"]);
+}
+
+#[test]
+fn errors_say_what_was_wrong() {
+    let count = PdfError::NoSuchPage {
+        page: PageIndex::new(7),
+        count: 5,
+    };
+    let pixels = Picture::new(2, 3, vec![0; 5]).expect_err("too few bytes");
+    let side = LongestSide::new(8_001).expect_err("too long");
+    let cases = [
+        (count.to_string(), vec!["index 7", "5 pages"]),
+        (PdfError::Locked.to_string(), vec!["password"]),
+        (pixels.to_string(), vec!["5 bytes", "2 x 3"]),
+        (side.to_string(), vec!["8001", "1 to 8000"]),
+    ];
+
+    for (text, parts) in cases {
+        assert!(parts.iter().all(|part| text.contains(part)), "{text}");
+    }
+}
+
+#[test]
 fn a_page_without_words_is_valid() {
     for text in ["", " \n "] {
         let words = page(text, &[]).expect("a scan has no words");
