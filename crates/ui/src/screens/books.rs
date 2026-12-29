@@ -3,15 +3,15 @@ use std::rc::Rc;
 use contract::BookCard;
 use dioxus::prelude::*;
 
+use crate::backend::Backend;
 use crate::place::Place;
+use crate::score_shown::score_shown;
 use crate::screens::add_book::AddBook;
 use crate::screens::book_row::BookRow;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 use crate::screens::scenery::land::Land;
 use crate::screens::scenery::walker::Walker;
-use crate::backend::Backend;
-use crate::score_shown::score_shown;
 
 /// The books of the learner, and the way to add one.
 #[component]

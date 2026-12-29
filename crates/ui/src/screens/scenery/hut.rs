@@ -5,10 +5,7 @@ use crate::scenery::trail::Spot;
 /// The house at the end of the trail.
 #[component]
 pub(crate) fn Hut(spot: Spot) -> Element {
-    let (left, top) = (
-        format!("{}%", spot.x * 100.0),
-        format!("{}%", spot.y * 100.0),
-    );
+    let (left, top) = spot.shares();
     rsx! {
         span { class: "hut", left, top,
             svg { view_box: "-28 -58 56 58",

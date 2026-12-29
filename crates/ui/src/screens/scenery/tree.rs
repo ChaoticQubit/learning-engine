@@ -1,9 +1,11 @@
 use dioxus::prelude::*;
 
+use crate::scenery::trail::Spot;
+
 /// A fir, its foot at the shares `x` and `y` of the land.
 #[component]
 pub(crate) fn Tree(x: f64, y: f64, size: f64) -> Element {
-    let (left, top) = (format!("{}%", x * 100.0), format!("{}%", y * 100.0));
+    let (left, top) = Spot { x, y }.shares();
     let width = format!("{}rem", size * 1.375);
     rsx! {
         span { class: "tree", left, top, width,
