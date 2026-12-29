@@ -1,0 +1,17 @@
+[package]
+name = "schedule"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+contract = { path = "../contract" }
+fsrs = "=7.0.0"
+
+[lints]
+workspace = true
