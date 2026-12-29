@@ -21,4 +21,5 @@ mod score_shown;
 mod selection;
 mod session;
 mod study;
+mod walk;
 mod wish;

@@ -68,5 +68,5 @@ pub use screens::app::start;
 pub use selection::{Point, Selection, Step};
 pub use session::Session;
 pub use study::ask_text::ask_text;
-pub use study::waiting::waiting;
+pub use study::walk::{Walk, walk};
 pub use study::when::when;

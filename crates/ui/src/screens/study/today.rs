@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::place::Place;
 use crate::screens::load::use_load;
 use crate::screens::study::today_top::TodayTop;
-use crate::study::waiting::{MOST_ASKED_FOR, waiting};
+use crate::study::walk::{MOST_ASKED_FOR, walk};
 
 /// The first screen.
 #[component]
@@ -43,7 +43,7 @@ fn Due() -> Element {
     rsx! {
         TodayTop {
             title: "Today",
-            line: waiting(&cards),
+            line: walk(&cards).title,
             action,
             href: to.address(),
         }
