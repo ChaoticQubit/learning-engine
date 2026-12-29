@@ -16,6 +16,9 @@ pub(crate) mod paper {
     pub(crate) const SMALLEST_BLOCK: usize = 8;
     pub(crate) const BRIGHT_SHARE_OF_BLOCK: f32 = 0.85;
     pub(crate) const SMOOTHING_SHARE: f32 = 0.6;
+    /// Darkness below this belongs to bare paper and shows the noise of it.
+    pub(crate) const BARE: f32 = 0.1;
+    pub(crate) const NOISE_GAIN: f32 = 1.2;
     /// Red, green and blue in the brightness of a pixel.
     pub(crate) const LIGHT: [f32; 3] = [0.35, 0.5, 0.15];
 }
@@ -44,4 +47,120 @@ pub(crate) mod flat {
     /// The middle share of the weighed slopes that is averaged.
     pub(crate) const MIDDLE: [f32; 2] = [0.25, 0.75];
     pub(crate) const ROW_STEP: usize = 4;
+}
+
+/// How the line that the letters stand on is found under a read line. Sizes
+/// are in heights of a word box, unless the name says letters.
+pub(crate) mod baseline {
+    pub(crate) const SHORTEST_LINE: f32 = 4.0;
+    pub(crate) const SAMPLE_STEP: f32 = 2.0;
+    pub(crate) const ABOVE_BOX_FOOT: f32 = 2.6;
+    pub(crate) const BELOW_BOX_FOOT: f32 = 2.0;
+    pub(crate) const DARKEST_COUNTED: f32 = 0.7;
+    /// Depth of the rows of letter feet, and of the rows below them.
+    pub(crate) const FOOT_ROWS: f32 = 0.18;
+    pub(crate) const UNDER_FOOT_ROWS: f32 = 0.09;
+    /// Rows at the top of the small letters, and above that.
+    pub(crate) const TOP_ROWS: f32 = 0.15;
+    pub(crate) const OVER_TOP_ROWS: [f32; 2] = [0.14, 0.02];
+    pub(crate) const TOP_WEIGHT: f32 = 1.4;
+    pub(crate) const FIT_STEP: f32 = 0.25;
+    /// Lines longer than this may rise, and longer than that may bend.
+    pub(crate) const MAY_RISE: f32 = 3.0;
+    pub(crate) const MAY_BEND: f32 = 8.0;
+    pub(crate) const LETTER_HEIGHTS: [f32; 6] = [0.28, 0.32, 0.36, 0.40, 0.44, 0.48];
+    /// How far a letter height may be from that of the lines around it.
+    pub(crate) const AROUND: [f32; 3] = [0.94, 1.0, 1.06];
+    pub(crate) const BELIEVED_AROUND: [f32; 2] = [0.6, 1.45];
+    pub(crate) const FEWEST_AROUND: usize = 5;
+    pub(crate) const MOST_AROUND: usize = 15;
+    pub(crate) const SHIFT_STEPS: [i16; 2] = [-8, 4];
+    pub(crate) const SHIFT_STEP: f32 = 0.07;
+    pub(crate) const RISE_STEP: f32 = 0.1;
+    pub(crate) const RISE_STEPS: i16 = 2;
+    pub(crate) const BEND_STEPS: i16 = 3;
+    pub(crate) const USUAL_SHIFT: f32 = -0.12;
+    pub(crate) const SHIFT_COST: f32 = 0.02;
+    pub(crate) const TILT_COST: f32 = 0.12;
+    pub(crate) const KNOT_EVERY: f32 = 2.0;
+    pub(crate) const KNOT_HALF_WIDTH: f32 = 1.5;
+    pub(crate) const KNOT_STEP: f32 = 0.03;
+    pub(crate) const KNOT_STEPS: i16 = 6;
+    pub(crate) const KNOT_COST: f32 = 0.3;
+}
+
+/// How a thin dark line is followed below a line of text. Sizes are in letter
+/// heights.
+pub(crate) mod track {
+    pub(crate) const FROM: f32 = 0.16;
+    pub(crate) const TO: f32 = 1.25;
+    pub(crate) const SHALLOWEST_TO: f32 = 0.6;
+    /// The clear room that a stroke keeps above the next line of text.
+    pub(crate) const ABOVE_NEXT_LINE: f32 = 1.2;
+    /// How far above and below a stroke it has to be lighter.
+    pub(crate) const SIDE: f32 = 0.26;
+    pub(crate) const NARROWEST_SIDE: f32 = 2.0;
+    pub(crate) const DOWN_STEP: f32 = 0.5;
+    pub(crate) const ALONG: f32 = 0.12;
+    pub(crate) const CLIP: [f32; 2] = [-0.02, 0.12];
+    pub(crate) const BEND_COST: f32 = 0.03;
+    /// The darkness along the baseline, for strokes that touch the letters.
+    pub(crate) const NEAR_FROM: f32 = -0.1;
+    pub(crate) const NEAR_TO: f32 = 0.45;
+    pub(crate) const NEAR_CLIP: f32 = 0.2;
+    pub(crate) const NEAR_BEND_COST: f32 = 0.1;
+    pub(crate) const PAST_ENDS: f32 = 1.0;
+}
+
+/// What is measured under one word. Sizes are in letter heights.
+pub(crate) mod word {
+    pub(crate) const INSET: f32 = 0.25;
+    pub(crate) const NOISE_GAIN: f32 = 4.0;
+    pub(crate) const FAINTEST_STROKE: f32 = 0.02;
+    pub(crate) const GAP_SAMPLES: usize = 3;
+    pub(crate) const NEAR_GAP: f32 = 0.22;
+    pub(crate) const NEAR_LOW_SHARE: f32 = 0.15;
+    /// The next line of text overlaps at least this share of the shorter one.
+    pub(crate) const OVERLAP: f32 = 0.15;
+    pub(crate) const UNLIKE_HEIGHT: f32 = 0.6;
+    pub(crate) const CLOSEST_NEXT_LINE: f32 = 1.5;
+    pub(crate) const NO_NEXT_LINE: f32 = 9.0;
+}
+
+/// How the measures of a word speak for or against a mark.
+pub(crate) mod evidence {
+    pub(crate) const COVER_EVEN: f32 = 0.6;
+    pub(crate) const COVER_GAIN: f32 = 5.0;
+    pub(crate) const NEAR_FROM_USUAL: [f32; 2] = [0.055, 1.3];
+    pub(crate) const NEAR_EVEN: [f32; 2] = [0.07, 0.18];
+    pub(crate) const NEAR_GAIN: f32 = 16.0;
+    pub(crate) const NEAR_AGAINST: f32 = 2.0;
+    pub(crate) const NARROWEST_SPREAD: f32 = 0.02;
+    /// A word narrower than this, in letters, says less.
+    pub(crate) const FULL_WIDTH: f32 = 2.5;
+    pub(crate) const LEAST_WEIGHT: f32 = 0.3;
+    pub(crate) const WORD_LIMIT: f32 = 2.0;
+    /// A stroke this far down, and alone, may belong to the next line.
+    pub(crate) const DEEP: f32 = 0.8;
+    pub(crate) const ABOVE_NEXT_LINE: f32 = 1.45;
+    pub(crate) const DEEP_WEIGHT: f32 = 0.5;
+    pub(crate) const TIED_GAP: f32 = 0.1;
+    pub(crate) const GAP_EVEN: f32 = 0.03;
+    pub(crate) const DEEP_GAP_EVEN: f32 = 0.1;
+    pub(crate) const GAP_GAIN: f32 = 90.0;
+    pub(crate) const NEAR_GAP_EVEN: f32 = 0.04;
+    pub(crate) const NEAR_GAP_GAIN: f32 = 45.0;
+    pub(crate) const GAP_LIMITS: [f32; 2] = [-2.5, 0.8];
+}
+
+/// How the words of a page are joined into marked runs.
+pub(crate) mod run {
+    /// What it costs to start or to end a run.
+    pub(crate) const TURN: f32 = 0.9;
+    /// Holes of at most this many words are filled, if the runs on both sides
+    /// have this many times as many words together.
+    pub(crate) const HOLE: usize = 1;
+    pub(crate) const AROUND_HOLE: usize = 4;
+    /// What a word that no frame shows counts as.
+    pub(crate) const UNSEEN: f32 = -0.3;
 }

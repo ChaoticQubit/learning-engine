@@ -1,20 +1,19 @@
 use std::ops::Range;
 
+use super::baseline::lay_all;
+use super::evidence::{Said, underline_evidence};
+use super::ink::Ink;
 use super::limits::check;
-use super::reading::{Corners, Frame, PageWords};
+use super::measure::measure_all;
+use super::numbers::paper;
+use super::reading::{Corners, Frame, PageWords, letter_of};
+use super::underline::underlines;
 use crate::CaptureError;
 
 /// What kind of marking a passage has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkKind {
     Underline,
-}
-
-/// Where a mark shows on one of the frames that were given.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Outline {
-    pub frame: usize,
-    pub words: Vec<Corners>,
 }
 
 /// A marked passage of a page.
@@ -27,8 +26,64 @@ pub struct Mark {
     pub outline: Outline,
 }
 
-/// The marked passages of a page, from up to three frames of it.
+/// The marked passages of a page, from up to three frames of it. The pictures
+/// are best made level with `flatten` first. Outlines are in the pixels of the
+/// pictures given here.
 pub fn find_marks(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<Vec<Mark>, CaptureError> {
     check(frames, page)?;
-    Ok(Vec::new())
+    let reads: Vec<_> = frames.iter().map(read).collect();
+    let said: Vec<_> = reads.iter().flat_map(|r| r.under.iter().copied()).collect();
+    let marks = underlines(&said, page.count)
+        .into_iter()
+        .map(|(words, sure)| Mark {
+            kind: MarkKind::Underline,
+            outline: Outline::of(frames, &words),
+            words,
+            sure,
+        });
+    Ok(marks.collect())
+}
+
+/// Where a mark shows on one of the frames that were given.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Outline {
+    pub frame: usize,
+    pub words: Vec<Corners>,
+}
+
+impl Outline {
+    /// The words of a range on the first frame that shows the most of them.
+    pub(crate) fn of(frames: &[Frame<'_>], range: &Range<u32>) -> Self {
+        let mut best = Self {
+            frame: 0,
+            words: Vec::new(),
+        };
+        for (frame, shown) in frames.iter().enumerate() {
+            let read = shown.lines.iter().flat_map(|line| &line.words);
+            let mut inside: Vec<(u32, Corners)> = read
+                .filter_map(|w| Some((w.page_word?, w.corners)))
+                .filter(|(word, _)| range.contains(word))
+                .collect();
+            inside.sort_by_key(|x| x.0);
+            if inside.len() > best.words.len() {
+                let words = inside.into_iter().map(|x| x.1).collect();
+                best = Self { frame, words };
+            }
+        }
+        best
+    }
+}
+
+/// What one frame shows of the words of the page.
+pub(crate) struct FrameRead {
+    pub(crate) under: Vec<Said>,
+}
+
+pub(crate) fn read(frame: &Frame<'_>) -> FrameRead {
+    let ink = Ink::new(frame.picture, letter_of(frame.lines) * paper::LETTER_OF_BOX);
+    let lines = lay_all(&ink, frame.lines);
+    let measures = measure_all(&ink, &lines);
+    FrameRead {
+        under: underline_evidence(frame.lines, &measures),
+    }
 }

@@ -1,14 +1,21 @@
+mod baseline;
 mod between;
+mod curve_fit;
+mod evidence;
 mod flat_map;
 mod flatten;
 mod ink;
 mod limits;
 mod mark;
+mod measure;
 mod numbers;
 mod quantile;
 mod reading;
+mod runs;
 mod slope;
 mod slope_field;
+mod track;
+mod underline;
 
 pub use flat_map::FlatMap;
 pub use flatten::{Flattened, flatten};
