@@ -43,7 +43,7 @@ pub(crate) fn Sheet(
             Words { loaded: Rc::clone(&loaded), book, page, count, label, picking, boxes }
             aside { class: "choice",
                 WordButtons { loaded, picking }
-                Passage { found: found.clone(), retry: move |()| quote.clone().restart() }
+                Passage { found: found.clone(), picked: range().is_some(), retry: move |()| quote.clone().restart() }
                 MakeQuestion { book, quote: found.and_then(Result::ok) }
             }
         }

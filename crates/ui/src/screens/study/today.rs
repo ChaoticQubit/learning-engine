@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::place::Place;
 use crate::screens::load::use_load;
 use crate::screens::study::today_top::TodayTop;
+use crate::study::waiting::{MOST_ASKED_FOR, waiting};
 
 /// The first screen.
 #[component]
@@ -22,12 +23,29 @@ pub(crate) fn Today() -> Element {
             }
         };
     }
+    rsx! { Due {} }
+}
+
+#[component]
+fn Due() -> Element {
+    let due = use_load("what is due", |backend| async move {
+        backend.cards(MOST_ASKED_FOR).await
+    });
+    let cards = match due {
+        Ok((cards, _)) => cards,
+        Err(shown) => return shown,
+    };
+    let (action, to) = if cards.cards.is_empty() {
+        ("Go to books", Place::Books)
+    } else {
+        ("Study", Place::Study)
+    };
     rsx! {
         TodayTop {
             title: "Today",
-            line: "Your books are ready.",
-            action: "Go to books",
-            href: Place::Books.address(),
+            line: waiting(&cards),
+            action,
+            href: to.address(),
         }
     }
 }

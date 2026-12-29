@@ -1,26 +1,24 @@
-use contract::{Ask, Help};
+use contract::Ask;
 use dioxus::prelude::*;
 
 use crate::event::{Event, Given};
 use crate::new_id::new_id;
+use crate::screens::study::attempt::Attempt;
 use crate::screens::study::focus::take_focus;
 use crate::session::Session;
 use crate::study::ask_text::ask_text;
 
 /// One question, waiting for the reply.
 #[component]
-pub(crate) fn Asking(session: Signal<Session>, step: Callback<Event>) -> Element {
+pub(crate) fn Asking(session: Signal<Session>, step: Callback<Event>, attempt: Attempt) -> Element {
     let ask = session.read().card().map(|card| card.ask.clone());
-    let since = use_hook(js_sys::Date::now);
-    let mut guessing = use_signal(|| false);
+    use_hook(|| attempt.begin());
     let reply = use_callback(move |given| {
-        let help = if guessing() { Help::Used } else { Help::None };
-        let taken = (js_sys::Date::now() - since).clamp(0.0, f64::from(u32::MAX));
         step.call(Event::Reply {
             id: new_id(),
             given,
-            help,
-            taken_ms: taken as u32,
+            help: attempt.help(),
+            taken_ms: attempt.taken_ms(),
         });
     });
     let Some(ask) = ask else {
@@ -41,8 +39,8 @@ pub(crate) fn Asking(session: Signal<Session>, step: Callback<Event>) -> Element
         label { class: "guess",
             input {
                 r#type: "checkbox",
-                checked: guessing(),
-                onchange: move |event| guessing.set(event.checked()),
+                checked: attempt.is_guess(),
+                onchange: move |event| attempt.guess(event.checked()),
             }
             "I am guessing"
         }

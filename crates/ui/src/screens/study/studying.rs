@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use contract::{Grade, Help, StudyCards};
+use contract::{Grade, StudyCards};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
@@ -10,6 +10,7 @@ use crate::outgoing::send;
 use crate::phase::Phase;
 use crate::screens::load::{Waiting, use_load};
 use crate::screens::study::asking::Asking;
+use crate::screens::study::attempt::{Attempt, use_attempt};
 use crate::screens::study::done::Done;
 use crate::screens::study::failed::SendFailed;
 use crate::screens::study::keyboard::asked_by;
@@ -36,6 +37,7 @@ pub(crate) fn Study() -> Element {
 fn Round(cards: StudyCards) -> Element {
     let session = use_signal(|| Session::new(cards.clone()));
     let step = use_step(session);
+    let attempt = use_attempt();
     let number = session.read().outcomes().len();
     let total = session.read().total();
     rsx! {
@@ -46,14 +48,15 @@ fn Round(cards: StudyCards) -> Element {
                 let asked = asked_by(&session.read(), &event);
                 if let Some(action) = asked {
                     event.prevent_default();
-                    step.call(Event::of(action, new_id(), Help::None, 0));
+                    let (help, taken) = (attempt.help(), attempt.taken_ms());
+                    step.call(Event::of(action, new_id(), help, taken));
                 }
             },
             p { class: "announce", role: "status", {announced(session.read().phase())} }
             if number < total {
                 p { class: "count", "Question {number + 1} of {total}" }
                 for number in [number] {
-                    Card { key: "{number}", session, step }
+                    Card { key: "{number}", session, step, attempt }
                 }
             } else {
                 Done { session }
@@ -99,11 +102,11 @@ fn use_step(mut session: Signal<Session>) -> Callback<Event> {
 
 /// The card being asked, in whatever state it is.
 #[component]
-fn Card(session: Signal<Session>, step: Callback<Event>) -> Element {
+fn Card(session: Signal<Session>, step: Callback<Event>, attempt: Attempt) -> Element {
     let phase = session.read().phase().clone();
     rsx! {
         match phase {
-            Phase::Asking => rsx! { Asking { session, step } },
+            Phase::Asking => rsx! { Asking { session, step, attempt } },
             Phase::Sending(_) => rsx! { Waiting { what: "the result" } },
             Phase::Failed(pending, why) => rsx! {
                 SendFailed { session, step, pending, why }
