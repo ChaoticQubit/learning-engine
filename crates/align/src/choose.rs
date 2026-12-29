@@ -2,6 +2,8 @@ use crate::found::{Found, PageMatch};
 
 /// Pages the index puts first that are looked at letter by letter.
 const CANDIDATES: usize = 5;
+/// With pages that tie for the last of these places, still no more than this.
+const MOST_CANDIDATES: usize = 32;
 /// A page that the index scores below this share of the first is not one.
 const WORTH_A_LOOK: f64 = 0.3;
 const LEAST_SAME: usize = 20;
@@ -17,8 +19,10 @@ pub(crate) struct Judged {
 
 pub(crate) fn candidates(ranked: &[(u32, f64)], last: Option<u32>, count: u32) -> Vec<u32> {
     let first = ranked.first().map_or(0.0, |&(_, score)| score);
-    let likely = ranked.iter().take(CANDIDATES);
-    let likely = likely.filter(|&&(_, score)| score >= first * WORTH_A_LOOK);
+    let last_place = ranked.get(CANDIDATES - 1).map_or(0.0, |&(_, score)| score);
+    let least = last_place.max(first * WORTH_A_LOOK);
+    let likely = ranked.iter().take(MOST_CANDIDATES);
+    let likely = likely.filter(|&&(_, score)| score >= least);
     let mut pages: Vec<u32> = likely.map(|&(page, _)| page).collect();
     let near = last.into_iter().filter(|&page| page < count);
     pages.extend(near.flat_map(|page| page.saturating_sub(1)..count.min(page + 2)));

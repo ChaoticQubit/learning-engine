@@ -86,6 +86,17 @@ fn pages_with_the_same_words_are_all_named() {
     assert_eq!(pages_of(&found), [4, 15]);
 }
 
+/// The index cannot tell these pages apart, so none may go unseen.
+#[test]
+fn a_page_repeated_many_times_is_named_each_time() {
+    let mut pages = book(20);
+    let again = pages[7].clone();
+    pages.extend(std::iter::repeat_n(again, 8));
+    let read = reading(&pages[7], 2, 5);
+    let found = BookText::new(pages).page_of(&as_strs(&read));
+    assert_eq!(pages_of(&found), [7, 20, 21, 22, 23, 24, 25, 26, 27]);
+}
+
 #[test]
 fn the_last_page_decides_only_between_pages_the_text_cannot_tell_apart() {
     let (pages, index) = with_one_page_twice();
