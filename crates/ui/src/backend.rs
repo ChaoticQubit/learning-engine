@@ -1,0 +1,47 @@
+use async_trait::async_trait;
+use contract::{
+    AddedBook, BookCard, BookId, BookQuestions, BookView, CharRange, Judgement, NewQuestion,
+    PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
+};
+
+use crate::error::BackendError;
+
+/// Everything a screen asks the program for. A browser has one thread, so the
+/// calls need not be `Send`.
+#[async_trait(?Send)]
+pub trait Backend {
+    async fn add_book(&self, title: &str, pdf: Vec<u8>) -> Result<AddedBook, BackendError>;
+    async fn books(&self) -> Result<Vec<BookCard>, BackendError>;
+    async fn book(&self, book: BookId) -> Result<BookView, BackendError>;
+    async fn page(&self, book: BookId, page: PageIndex) -> Result<PageView, BackendError>;
+
+    /// The PNG of a page, `side` pixels on its longer side.
+    async fn picture(
+        &self,
+        book: BookId,
+        page: PageIndex,
+        side: u32,
+    ) -> Result<Vec<u8>, BackendError>;
+
+    async fn quote(
+        &self,
+        book: BookId,
+        page: PageIndex,
+        range: CharRange,
+    ) -> Result<Quote, BackendError>;
+
+    async fn questions(&self, book: BookId) -> Result<BookQuestions, BackendError>;
+    async fn save(&self, question: &NewQuestion) -> Result<QuestionCard, BackendError>;
+
+    async fn replace(
+        &self,
+        old: QuestionId,
+        question: &NewQuestion,
+    ) -> Result<QuestionCard, BackendError>;
+
+    async fn accept(&self, question: QuestionId) -> Result<(), BackendError>;
+    async fn reject(&self, question: QuestionId) -> Result<(), BackendError>;
+    async fn cards(&self, limit: u32) -> Result<StudyCards, BackendError>;
+    async fn answer(&self, reply: &Reply) -> Result<Verdict, BackendError>;
+    async fn judge(&self, said: &Judgement) -> Result<Verdict, BackendError>;
+}
