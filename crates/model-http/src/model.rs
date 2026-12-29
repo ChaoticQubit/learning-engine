@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use gateway_model::{Completion, Model, ModelError, Prompt};
 use reqwest::Url;
 use reqwest::redirect::Policy;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::reply::{Said, finished};
 use crate::send::{Address, send};
@@ -13,34 +13,42 @@ use crate::{anthropic, ollama, open_ai};
 
 const LONGEST_CONNECT: Duration = Duration::from_secs(10);
 const ANTHROPIC_VERSION: &str = "2023-06-01";
+/// Room for what Ollama tells about a model, in the tokens `send` counts in.
+const SHOWN_TOKENS: u32 = 4096;
 
 /// How one provider is spoken to.
 struct Protocol {
     path: &'static str,
     request: fn(&Prompt, &str) -> Value,
     said: fn(&Value) -> Result<Said<'_>, ModelError>,
+    /// The path that tells whether a model is there, where there is one.
+    shows: Option<&'static str>,
 }
 
 const ANTHROPIC: Protocol = Protocol {
     path: "messages",
     request: anthropic::request,
     said: anthropic::said,
+    shows: None,
 };
 const OPEN_AI: Protocol = Protocol {
     path: "chat/completions",
     request: open_ai::request,
     said: open_ai::said,
+    shows: None,
 };
 const OLLAMA: Protocol = Protocol {
     path: "api/chat",
     request: ollama::request,
     said: ollama::said,
+    shows: Some("api/show"),
 };
 
 /// A model reached over HTTP.
 pub struct HttpModel {
     client: reqwest::Client,
     address: Address,
+    shown: Option<Address>,
     protocol: Protocol,
     model: String,
 }
@@ -53,14 +61,18 @@ impl HttpModel {
             Provider::OpenAi | Provider::OpenAiCompatible => OPEN_AI,
             Provider::Ollama => OLLAMA,
         };
-        Ok(Self {
-            client: http_client(&endpoint, settings.longest_wait)?,
-            address: Address {
+        let address = |path: &str| {
+            Ok(Address {
                 url: endpoint
-                    .join(protocol.path)
+                    .join(path)
                     .map_err(|_| SettingsError::BadEndpoint)?,
                 headers: headers(&settings)?,
-            },
+            })
+        };
+        Ok(Self {
+            client: http_client(&endpoint, settings.longest_wait)?,
+            address: address(protocol.path)?,
+            shown: protocol.shows.map(address).transpose()?,
             protocol,
             model: settings.model,
         })
@@ -76,6 +88,15 @@ impl Model for HttpModel {
         let body = serde_json::from_slice(&reply);
         let body = body.map_err(|_| ModelError::Rejected { status: None })?;
         finished((self.protocol.said)(&body)?, prompt.shape(), &self.model)
+    }
+
+    async fn ready(&self) -> Result<(), ModelError> {
+        let Some(address) = &self.shown else {
+            return Ok(());
+        };
+        let asked = json!({"model": self.model});
+        let shown = send(&self.client, address, &asked, SHOWN_TOKENS).await;
+        shown.map(drop)
     }
 }
 

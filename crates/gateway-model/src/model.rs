@@ -10,4 +10,10 @@ use crate::prompt::Prompt;
 #[async_trait]
 pub trait Model: Send + Sync {
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError>;
+
+    /// Whether a call can be expected to reach the model, without making one.
+    /// A provider that cannot tell says that it can.
+    async fn ready(&self) -> Result<(), ModelError> {
+        Ok(())
+    }
 }
