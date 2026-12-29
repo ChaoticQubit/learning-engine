@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use contract::{
-    AddedBook, BookCard, BookId, BookQuestions, BookView, CharRange, Judgement, NewQuestion,
-    PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
+    AddedBook, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Judgement,
+    NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
 };
 
 use crate::error::BackendError;
@@ -13,6 +13,7 @@ pub trait Backend {
     async fn add_book(&self, title: &str, pdf: Vec<u8>) -> Result<AddedBook, BackendError>;
     async fn books(&self) -> Result<Vec<BookCard>, BackendError>;
     async fn book(&self, book: BookId) -> Result<BookView, BackendError>;
+    async fn score(&self, book: BookId) -> Result<BookScore, BackendError>;
     async fn page(&self, book: BookId, page: PageIndex) -> Result<PageView, BackendError>;
 
     /// The PNG of a page, `side` pixels on its longer side.

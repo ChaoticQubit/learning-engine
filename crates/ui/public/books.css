@@ -22,6 +22,19 @@
   overflow-wrap: anywhere;
 }
 
+.score {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-small) var(--gap);
+  color: var(--quiet);
+}
+
+.score strong {
+  color: var(--ink);
+}
+
 .add {
   margin-top: var(--gap);
 }

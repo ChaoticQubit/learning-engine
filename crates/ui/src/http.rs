@@ -1,7 +1,8 @@
 use async_trait::async_trait;
 use contract::{
-    AddedBook, BookCard, BookId, BookQuestions, BookView, CharRange, Code, ErrorBody, Judgement,
-    NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
+    AddedBook, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code, ErrorBody,
+    Judgement, NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply,
+    StudyCards, Verdict,
 };
 use gloo_net::Error;
 use gloo_net::http::Request;
@@ -34,6 +35,10 @@ impl Backend for HttpBackend {
 
     async fn book(&self, book: BookId) -> Result<BookView, BackendError> {
         get(&routes::book(book)).await
+    }
+
+    async fn score(&self, book: BookId) -> Result<BookScore, BackendError> {
+        get(&routes::score(book)).await
     }
 
     async fn page(&self, book: BookId, page: PageIndex) -> Result<PageView, BackendError> {

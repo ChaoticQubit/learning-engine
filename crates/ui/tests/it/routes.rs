@@ -45,6 +45,11 @@ fn the_routes_of_questions_and_study() {
 }
 
 #[test]
+fn the_route_of_the_score_of_a_book() {
+    assert_eq!(ui::score(book()), format!("/v1/books/{ID}/score"));
+}
+
+#[test]
 fn a_title_cannot_change_the_address() {
     let title = "A&B=C? #1 +50% / \u{e9}.pdf~_-";
     assert_eq!(
