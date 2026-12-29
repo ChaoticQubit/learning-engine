@@ -15,7 +15,7 @@ pub enum LibraryError {
     TooMuchText,
     TooSlow,
     NoWords,
-    PassageTooLong,
+    PassageTooLong(u32),
     Pdf(PdfError),
     Store(StoreError),
 }
@@ -31,7 +31,7 @@ impl fmt::Display for LibraryError {
             Self::TooMuchText => f.write_str("this book has too much text"),
             Self::TooSlow => f.write_str("reading this book takes too long"),
             Self::NoWords => f.write_str("the range has no word"),
-            Self::PassageTooLong => f.write_str("the passage is over 2000 characters"),
+            Self::PassageTooLong(most) => write!(f, "the passage is over {most} characters"),
             Self::Pdf(why) => why.fmt(f),
             Self::Store(why) => why.fmt(f),
         }
