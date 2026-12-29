@@ -1,4 +1,5 @@
 mod asking;
+mod checking;
 mod dropping;
 mod forming;
 mod forms;

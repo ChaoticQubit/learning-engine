@@ -21,9 +21,9 @@ async fn good_drafts_of_every_kind_come_back_as_contents() {
     let choice = json!({
         "proof": "its most precious conservative agent",
         "kind": "single_choice",
-        "question": "What is society's most precious conservative agent?",
-        "answer": "Habit",
-        "wrong": ["Law", "War"],
+        "question": "Which image does James use for custom?",
+        "answer": "A fly-wheel",
+        "wrong": ["A brake", "A lever"],
     });
     let model = scripted([reply(&[good(), blank, choice])]);
     let made = drafted(&model, &quote(PASSAGE), wish(3)).await;
@@ -40,14 +40,14 @@ async fn good_drafts_of_every_kind_come_back_as_contents() {
             wrong: Vec::new(),
         }),
         Content::Choice(ChoiceContent {
-            prompt: "What is society's most precious conservative agent?".into(),
-            options: vec!["Habit".into(), "Law".into(), "War".into()],
-            right: 0,
+            prompt: "Which image does James use for custom?".into(),
+            options: vec!["A brake".into(), "A fly-wheel".into(), "A lever".into()],
+            right: 1,
         }),
     ];
     assert_eq!(made.map(contents), Ok(expected.to_vec()));
-    assert_eq!(model.calls(), 1);
-    assert!(model.asked()[0].is_quick() && model.asked()[0].leeway() == Leeway::Little);
+    assert_eq!(model.writes().len(), 1);
+    assert!(model.writes()[0].is_quick() && model.writes()[0].leeway() == Leeway::Little);
 }
 
 #[tokio::test]
@@ -56,7 +56,7 @@ async fn the_passage_is_data_between_marks_it_does_not_hold() {
     let model = scripted([reply(&[]), reply(&[]), reply(&[])]);
     let made = drafted(&model, &quote(hostile), wish(2)).await;
     assert_eq!(made, Ok(Vec::new()));
-    let asked = model.asked();
+    let asked = model.writes();
     let (rules, input) = (asked[0].rules(), asked[0].input());
     let mark = input
         .lines()
@@ -84,7 +84,7 @@ async fn the_model_reads_running_text_and_broken_words_are_joined() {
     for (lines, running) in cases {
         let model = scripted([reply(&[good()]), reply(&[good()]), reply(&[good()])]);
         let _made = drafted(&model, &quote(lines), wish(1)).await;
-        let asked = model.asked();
+        let asked = model.writes();
         let input = asked[0].input();
         assert!(input.contains(&format!("\n{running}\n")), "{input}");
     }
@@ -107,7 +107,7 @@ async fn only_the_wanted_kinds_and_number_are_asked_for_and_kept() {
     let model = scripted([reply(&[choice, good(), second])]);
     let made = drafted(&model, &quote(PASSAGE), wanted).await;
     assert_eq!(made.map(|made| made.len()), Ok(1));
-    let asked = model.asked();
+    let asked = model.writes();
     let Shape::Object(reply) = asked[0].shape() else {
         panic!("an object is asked for")
     };
@@ -120,7 +120,7 @@ async fn a_reply_of_another_shape_is_asked_once_more() {
         let model = scripted([bad, reply(&[good()])]);
         let made = drafted(&model, &quote(PASSAGE), wish(1)).await;
         assert_eq!(made.map(|made| made.len()), Ok(1));
-        assert_eq!(model.calls(), 2);
+        assert_eq!(model.writes().len(), 2);
     }
 }
 
@@ -134,7 +134,7 @@ async fn nothing_good_three_times_is_an_empty_answer_and_no_fourth_try() {
         let model = scripted([Err(bad), Err(bad), Err(bad), reply(&[good()])]);
         let made = drafted(&model, &quote(PASSAGE), wish(1)).await;
         assert_eq!(made.map(contents), Ok(Vec::new()), "{bad}");
-        assert_eq!(model.calls(), 3);
+        assert_eq!(model.writes().len(), 3);
     }
 }
 
@@ -146,7 +146,7 @@ async fn a_model_that_fails_is_an_error_at_once() {
         made.map(contents),
         Err(DraftsError::Model(ModelError::Unreachable))
     );
-    assert_eq!(model.calls(), 1);
+    assert_eq!(model.writes().len(), 1);
 }
 
 #[tokio::test(start_paused = true)]
@@ -156,7 +156,7 @@ async fn a_slow_model_is_left_when_the_caller_stops_waiting() {
     let made = drafted(&model, &passage, wish(1));
     let waited = tokio::time::timeout(Duration::from_secs(120), made).await;
     assert!(waited.is_err());
-    assert_eq!(model.calls(), 1);
+    assert_eq!(model.writes().len(), 1);
 }
 
 #[tokio::test]
@@ -164,6 +164,6 @@ async fn a_wish_for_blanks_alone_asks_for_statements_with_a_gap_and_no_question(
     let wanted = Wanted::new(vec![QuestionKind::Blank], 1).expect("one blank");
     let model = scripted([reply(&[]), reply(&[]), reply(&[])]);
     let _made = drafted(&model, &quote(PASSAGE), wanted).await;
-    let shape = format!("{:?}", model.asked()[0].shape());
+    let shape = format!("{:?}", model.writes()[0].shape());
     assert!(shape.contains("never a question"), "{shape}");
 }

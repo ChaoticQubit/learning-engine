@@ -13,24 +13,29 @@ use crate::engine;
 
 const SENTENCE: &str = "Habit is the enormous fly-wheel of society.";
 
-fn reply(questions: &[(&str, &str)]) -> Result<String, ModelError> {
-    let question = |&(question, proof): &(&str, &str)| {
+fn reply(questions: &[(&str, &str, &str)]) -> Result<String, ModelError> {
+    let question = |&(question, proof, answer): &(&str, &str, &str)| {
         json!({"proof": proof, "kind": "short", "question": question,
-            "answer": "Habit", "wrong": []})
+            "answer": answer, "wrong": []})
     };
     let questions: Vec<_> = questions.iter().map(question).collect();
     Ok(json!({ "questions": questions }).to_string())
+}
+
+fn bounds() -> Result<String, ModelError> {
+    reply(&[("Which limit is kept?", "It keeps us in bounds", "Bounds")])
 }
 
 fn fly_wheel() -> Result<String, ModelError> {
     reply(&[(
         "What is the fly-wheel of society?",
         "enormous fly-wheel of society",
+        "Habit",
     )])
 }
 
 fn scripted(replies: impl IntoIterator<Item = Result<String, ModelError>>) -> Arc<ScriptedModel> {
-    Arc::new(ScriptedModel::saying(replies))
+    Arc::new(ScriptedModel::saying(replies).agreeing())
 }
 
 /// A page wide enough for `line`, which is written small so that no word of
@@ -89,10 +94,7 @@ fn length(text: &str) -> u32 {
 #[tokio::test]
 async fn each_draft_quotes_the_sentence_of_its_proof_with_its_boxes() {
     let text = format!("Men walk. {SENTENCE} It keeps us in bounds.");
-    let model = scripted([
-        fly_wheel(),
-        reply(&[("What keeps us in bounds?", "It keeps us in bounds")]),
-    ]);
+    let model = scripted([fly_wheel(), bounds()]);
     let (_dir, engine, book) = app(model, &text).await;
     let made = ask(&engine, book, length(&text)).await.expect("two drafts");
     let texts: Vec<&str> = made.iter().map(|new| new.quotes[0].text.as_str()).collect();
@@ -140,7 +142,7 @@ async fn more_than_a_dense_page_is_refused_and_the_model_is_not_asked() {
 
 #[tokio::test(start_paused = true)]
 async fn what_was_kept_survives_the_end_of_the_time() {
-    let model = Arc::new(ScriptedModel::silent_after([fly_wheel()]));
+    let model = Arc::new(ScriptedModel::silent_after([fly_wheel()]).agreeing());
     let (_dir, engine, book) = app(model, SENTENCE).await;
     let began = tokio::time::Instant::now();
     let made = ask(&engine, book, length(SENTENCE)).await;
@@ -155,7 +157,7 @@ async fn a_mark_is_read_in_its_sentence_with_the_title_and_what_stands_around() 
     let (_dir, engine, book) = app(model.clone(), &text).await;
     let made = ask_marked(&engine, book, &text, "Habit").await;
     assert_eq!(made.map(|made| made.len()), Ok(1));
-    let input = model.asked()[0].input().to_owned();
+    let input = model.writes()[0].input().to_owned();
     for data in [
         format!("<<<PAGE\n{SENTENCE}\n"),
         "<<<PAGE-TITLE\nA book\n".into(),
@@ -169,7 +171,7 @@ async fn a_mark_is_read_in_its_sentence_with_the_title_and_what_stands_around() 
 
 #[tokio::test]
 async fn the_questions_of_the_book_are_told_to_the_model_without_the_rejected() {
-    let second = reply(&[("What keeps us in bounds?", "It keeps us in bounds")]);
+    let second = bounds();
     let text = format!("{SENTENCE} It keeps us in bounds.");
     let model = scripted([fly_wheel(), second, reply(&[]), reply(&[]), reply(&[])]);
     let (_dir, engine, book) = app(model.clone(), &text).await;
@@ -189,7 +191,7 @@ async fn the_questions_of_the_book_are_told_to_the_model_without_the_rejected() 
         other => panic!("a typed question, not {other:?}"),
     };
     let _again = ask(&engine, book, length(&text)).await;
-    let input = model.asked()[2].input().to_owned();
+    let input = model.writes()[2].input().to_owned();
     let written = input.split("<<<PAGE-WRITTEN\n").nth(1).expect("told");
     assert_eq!(written, format!("- {kept}\nPAGE-WRITTEN>>>"));
 }

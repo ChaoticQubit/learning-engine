@@ -5,11 +5,15 @@ use contract::{CharRange, Content, Quote, Wanted};
 use gateway_model::{Model, ModelError, Prompt};
 
 use crate::error::DraftsError;
+use crate::fence::running;
 use crate::form::{Form, open_forms};
 use crate::material::Material;
 use crate::prompt::{Wish, prompt};
 use crate::proof::stand;
+use crate::repeats::Known;
+use crate::shown::stem;
 use crate::sift::{Asked, Proven, judged};
+use crate::{key, look};
 
 /// The most calls one wish makes.
 const ASKS: usize = 3;
@@ -48,15 +52,19 @@ struct Round {
     forms: Vec<Form>,
     seen: HashSet<String>,
     given: Vec<String>,
+    known: Known,
+    wanted: usize,
 }
 
 impl Round {
-    fn new(book: Book) -> Self {
+    fn new(book: Book, wanted: u8) -> Self {
         let told = book.questions.iter().rev().take(TOLD);
         Self {
             forms: book.questions.iter().map(Form::of).collect(),
             seen: HashSet::new(),
-            given: told.map(|content| stem(content).to_owned()).collect(),
+            given: told.map(stem).collect(),
+            known: Known::of(book.questions),
+            wanted: wanted.into(),
         }
     }
 }
@@ -67,7 +75,7 @@ impl Drafts {
     }
 
     /// Adds to `made` until it holds as many as `wanted`, each with its proof
-    /// in the passage, asking again for what is missing. What is in `made`
+    /// in the passage and past both checks, asking again for what is missing. What is in `made`
     /// stays there when a later call fails or the caller stops waiting.
     pub async fn propose(
         &self,
@@ -76,9 +84,9 @@ impl Drafts {
         book: Book<'_>,
         made: &mut Vec<Draft>,
     ) -> Result<(), DraftsError> {
-        let mut round = Round::new(book);
+        let mut round = Round::new(book, wanted.count());
         for _ in 0..ASKS {
-            let missing = usize::from(wanted.count()).saturating_sub(made.len());
+            let missing = round.wanted.saturating_sub(made.len());
             if missing == 0 {
                 break;
             }
@@ -91,17 +99,66 @@ impl Drafts {
             let prompt = prompt(material, &wish).quickly().closely();
             let reply = match self.reply(&prompt).await {
                 Ok(reply) => reply,
-                Err(why) if made.is_empty() => return Err(why),
-                Err(_) => break,
+                Err(why) => return unless_made(made, why),
             };
             let proven = self.sifted(material, &forms, &reply, &mut round.seen);
-            for proven in proven.into_iter().take(missing) {
-                round.given.push(proven.question.clone());
-                round.forms.push(Form::of(&proven.content));
+            if let Err(why) = self.keep(material, proven, &mut round, made).await {
+                return unless_made(made, why);
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds to `made` each of `proven` that passes, at once, up to the wished
+    /// number.
+    async fn keep(
+        &self,
+        material: &Material,
+        proven: Vec<Proven>,
+        round: &mut Round,
+        made: &mut Vec<Draft>,
+    ) -> Result<(), DraftsError> {
+        for proven in proven {
+            if made.len() >= round.wanted {
+                break;
+            }
+            if self.checked(material, &proven, round).await? {
                 made.extend(draft(&material.passage, proven));
             }
         }
         Ok(())
+    }
+
+    /// Whether the question asks something new and passes the second look and
+    /// the check of its key.
+    async fn checked(
+        &self,
+        material: &Material,
+        proven: &Proven,
+        round: &mut Round,
+    ) -> Result<bool, DraftsError> {
+        let content = &proven.content;
+        round.given.push(proven.question.clone());
+        if round.known.repeats(content) {
+            return Ok(false);
+        }
+        let Ok(looking) = look::prompt(content) else {
+            return Ok(false);
+        };
+        if !look::passes(&self.reply(&looking.quickly().exactly()).await?) {
+            return Ok(false);
+        }
+        let around = [&material.before, &material.passage.text, &material.after];
+        let text = running(&around.map(String::as_str).join("\n"));
+        let Ok(answering) = key::prompt(&text, content) else {
+            return Ok(false);
+        };
+        let agrees = key::agrees(content, &self.reply(&answering.quickly().exactly()).await?);
+        if agrees {
+            round.known.add(content);
+            round.forms.push(Form::of(content));
+        }
+        Ok(agrees)
     }
 
     fn sifted(
@@ -132,13 +189,9 @@ impl Drafts {
     }
 }
 
-/// What a question asks, without its answer.
-fn stem(content: &Content) -> &str {
-    match content {
-        Content::Choice(choice) => &choice.prompt,
-        Content::Typed(typed) => &typed.prompt,
-        Content::Cloze(cloze) => &cloze.before,
-    }
+/// A later failure keeps what was made. With nothing made it is the answer.
+fn unless_made(made: &[Draft], why: DraftsError) -> Result<(), DraftsError> {
+    if made.is_empty() { Err(why) } else { Ok(()) }
 }
 
 fn draft(passage: &Quote, proven: Proven) -> Option<Draft> {

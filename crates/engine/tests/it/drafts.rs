@@ -8,6 +8,7 @@ use tempfile::TempDir;
 use tokio::sync::Semaphore;
 
 use crate::{add_book, engine};
+use testkit::agreeing;
 use testkit::samples::scope;
 
 const LINE: &str = "Habit is the enormous fly-wheel of society";
@@ -15,7 +16,7 @@ const REPLY: &str = r#"{"questions":[
 {"proof":"the enormous fly-wheel of society","kind":"short",
 "question":"What is the fly-wheel of society?","answer":"Habit","wrong":[]},
 {"proof":"the enormous fly-wheel of society","kind":"short",
-"question":"What does habit drive like a fly-wheel?","answer":"Society","wrong":[]}]}"#;
+"question":"Which word names people living together?","answer":"Society","wrong":[]}]}"#;
 
 /// A model that answers once the test lets it pass.
 struct Gated {
@@ -40,18 +41,25 @@ impl Gated {
     }
 }
 
+fn said(json: String) -> Completion {
+    Completion {
+        json,
+        model: "gated".into(),
+        usage: Usage::default(),
+    }
+}
+
 #[async_trait]
 impl Model for Gated {
-    async fn complete(&self, _: &Prompt) -> Result<Completion, ModelError> {
+    async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
+        if let Some(json) = agreeing(prompt, &[REPLY.into()]) {
+            return Ok(said(json));
+        }
         self.asked.fetch_add(1, Ordering::SeqCst);
         self.gate.acquire().await.expect("never closed").forget();
         match self.failing {
             Some(why) => Err(why),
-            None => Ok(Completion {
-                json: REPLY.into(),
-                model: "gated".into(),
-                usage: Usage::default(),
-            }),
+            None => Ok(said(REPLY.into())),
         }
     }
 

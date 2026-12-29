@@ -238,5 +238,5 @@ async fn an_invented_quote_never_comes_back_however_often_it_is_said() {
     let model = scripted([again(), again(), again()]);
     let made = drafted(&model, &quote(PASSAGE), wish(1)).await;
     assert_eq!(made.map(contents), Ok(Vec::new()));
-    assert_eq!(model.calls(), 3);
+    assert_eq!(model.writes().len(), 3);
 }
