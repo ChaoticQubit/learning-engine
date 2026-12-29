@@ -184,3 +184,19 @@ pub(crate) fn highlight(page: &mut Page, line: usize, span: [usize; 2], through:
         }
     }
 }
+
+/// Draws an upright stroke beside some lines, `left` pixels from the left edge
+/// of the page, with bars at its ends that reach `bars` pixels to the right.
+pub(crate) fn upright(page: &mut Page, lines: [usize; 2], left: f32, bars: f32) {
+    let top = page.baseline(lines[0], left) - LETTER;
+    let foot = page.baseline(lines[1], left);
+    for y in top as u32..=foot as u32 {
+        page.paint(left, y as f32, [105; 3]);
+        page.paint(left + 1.0, y as f32, [105; 3]);
+    }
+    for x in 0..bars as u32 {
+        for y in [top, top + 1.0, foot - 1.0, foot] {
+            page.paint(left + x as f32, y, [105; 3]);
+        }
+    }
+}

@@ -216,3 +216,69 @@ pub(crate) mod agreement {
     /// are as many.
     pub(crate) const FRAMES: usize = 2;
 }
+
+/// How upright strokes are found. Sizes are in letter heights.
+pub(crate) mod upright {
+    /// The rows of a line that its print covers, from the baseline.
+    pub(crate) const PRINT_ROWS: [f32; 2] = [-1.75, 0.6];
+    pub(crate) const FIRST_INSET: f32 = 0.45;
+    pub(crate) const LAST_INSET: f32 = 0.25;
+    /// In pixels, small enough to leave no hole.
+    pub(crate) const MASK_STEP: f32 = 0.7;
+    pub(crate) const SIDE: f32 = 0.28;
+    pub(crate) const ROWS: f32 = 0.4;
+    pub(crate) const DARKEST_COUNTED: f32 = 0.6;
+    pub(crate) const NOISE_GAIN: f32 = 4.0;
+    pub(crate) const FAINTEST: f32 = 0.028;
+    pub(crate) const REACH: f32 = 0.35;
+    pub(crate) const LEAST_HEIGHT: f32 = 2.6;
+    pub(crate) const FILL: f32 = 0.85;
+    /// Columns that it may lean for each row.
+    pub(crate) const LEAN: f32 = 0.35;
+    pub(crate) const BEND_OF_HEIGHT: f32 = 0.05;
+    pub(crate) const BEND: f32 = 0.15;
+    /// Strokes of one picture that are looked at.
+    pub(crate) const MOST: usize = 200;
+}
+
+/// What is looked for at the ends of an upright. Sizes are in letter heights.
+pub(crate) mod ends {
+    pub(crate) const PROBE_STEP: f32 = 0.12;
+    pub(crate) const PROBE_ROWS: i16 = 6;
+    pub(crate) const PROBE_COLUMNS: [i16; 2] = [2, 6];
+    pub(crate) const STARTS: i16 = 5;
+    pub(crate) const START_STEP: f32 = 0.15;
+    pub(crate) const FROM: f32 = 0.25;
+    pub(crate) const FAR: f32 = 6.0;
+    pub(crate) const SIDE: f32 = 0.28;
+    pub(crate) const WANDER: f32 = 0.75;
+    pub(crate) const SEEN: f32 = 0.025;
+    pub(crate) const BREAK: f32 = 0.6;
+}
+
+/// Which upright is a margin line or bracket. Sizes are in letter heights.
+pub(crate) mod margin {
+    pub(crate) const FIRST_INSET: f32 = 0.4;
+    pub(crate) const LAST_INSET: f32 = 0.3;
+    pub(crate) const PAST_ENDS: f32 = 0.35;
+    /// How near and how far the print beside a stroke may be.
+    pub(crate) const SIDE: [f32; 2] = [-0.1, 7.0];
+    pub(crate) const BEHIND: f32 = 5.0;
+    pub(crate) const NOWHERE: f32 = 99.0;
+    pub(crate) const LEAN_GAIN: f32 = 1.2;
+    pub(crate) const EQUAL: f32 = 1.2;
+    pub(crate) const APART_LEAST: f32 = 1.0;
+    pub(crate) const APART_MOST: f32 = 12.0;
+    /// An end bar longer than this points away from the print.
+    pub(crate) const AWAY_BAR: f32 = 2.5;
+    pub(crate) const LONG_BAR: f32 = 3.0;
+    /// Bars to both sides of one end.
+    pub(crate) const CROSSED: f32 = 1.5;
+    /// A stroke this near or this far has to be tall to be believed.
+    pub(crate) const DOUBTFUL_APART: [f32; 2] = [0.3, 3.0];
+    pub(crate) const SURE_HEIGHT: f32 = 5.0;
+    /// Words may be missing between the first and the last beside a stroke:
+    /// this many for each word, and some more.
+    pub(crate) const HOLES: f32 = 1.5;
+    pub(crate) const HOLES_MORE: f32 = 5.0;
+}

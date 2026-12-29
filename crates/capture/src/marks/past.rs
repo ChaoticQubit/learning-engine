@@ -1,4 +1,5 @@
 use super::baseline::TextLine;
+use super::follow::Follow;
 use super::ink::Ink;
 use super::numbers::{past as number, track as tracking};
 use super::track::Track;
@@ -18,8 +19,14 @@ pub(crate) fn past_ends(ink: &Ink, line: &TextLine, stroke: &Track) -> [f32; 2] 
 fn follow(ink: &Ink, line: &TextLine, (start, depth): (f32, f32), way: f32) -> f32 {
     let letter = line.letter;
     let side = (tracking::SIDE * letter).max(tracking::NARROWEST_SIDE);
-    let (mut v, mut u, mut last) = (depth, 0.0, 0.0);
-    while u < number::FAR * letter {
+    let rule = Follow {
+        from: 0.0,
+        far: number::FAR * letter,
+        wander: number::WANDER,
+        seen: number::SEEN,
+        gap: number::BREAK * letter,
+    };
+    let reached = rule.reach(depth, |u, v| {
         let x = start + way * u;
         let darkness = |v: f32| {
             let on = x.clamp(0.0, line.length);
@@ -27,17 +34,7 @@ fn follow(ink: &Ink, line: &TextLine, (start, depth): (f32, f32), way: f32) -> f
             let beyond = x - on;
             ink.at(px + beyond * line.along[0], py + beyond * line.along[1])
         };
-        let thin = |v: f32| darkness(v) - darkness(v - side).max(darkness(v + side));
-        let best = [-number::WANDER, 0.0, number::WANDER]
-            .map(|d| (thin(v + d), v + d))
-            .into_iter()
-            .max_by(|a, b| a.0.total_cmp(&b.0));
-        match best {
-            Some((strength, row)) if strength > number::SEEN => (v, last) = (row, u),
-            _ if u - last > number::BREAK * letter => break,
-            _ => {}
-        }
-        u += 1.0;
-    }
-    last / letter
+        darkness(v) - darkness(v - side).max(darkness(v + side))
+    });
+    reached / letter
 }

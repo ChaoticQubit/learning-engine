@@ -2,6 +2,7 @@ mod draw;
 mod film;
 mod flatten;
 mod highlight;
+mod margin_line;
 mod moments;
 mod no_mark;
 mod page;
