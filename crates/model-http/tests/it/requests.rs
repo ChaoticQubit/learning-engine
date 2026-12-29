@@ -61,13 +61,17 @@ fn prompt() -> Prompt {
 }
 
 async fn sent(provider: Provider, keyed: bool) -> Request {
+    sent_of(prompt(), provider, keyed).await
+}
+
+async fn sent_of(prompt: Prompt, provider: Provider, keyed: bool) -> Request {
     let server = Server::start(reply(provider, "{}"));
     let mut asked = settings(provider, &server.url);
     if !keyed {
         asked.key = None;
     }
     let model = HttpModel::new(asked).expect("good settings");
-    let _wrong_shape = model.complete(&prompt()).await;
+    let _wrong_shape = model.complete(&prompt).await;
     let mut requests = server.requests();
     assert_eq!(requests.len(), 1);
     requests.remove(0)
@@ -141,5 +145,17 @@ async fn the_request_to_ollama_is_held() {
     for keyed in [true, false] {
         let request = sent(Provider::Ollama, keyed).await;
         check(&request, "/api/chat", &[JSON_TYPE, ACCEPT], &body);
+    }
+}
+
+#[tokio::test]
+async fn a_quick_prompt_turns_thinking_off_where_that_is_a_choice() {
+    let quick = sent_of(prompt().quickly(), Provider::Ollama, false).await;
+    let slow = sent(Provider::Ollama, false).await;
+    let body = slow.body.strip_suffix('}').expect("an object");
+    assert_eq!(quick.body, format!(r#"{body},"think":false}}"#));
+    for provider in [Provider::Anthropic, Provider::OpenAi] {
+        let quick = sent_of(prompt().quickly(), provider, true).await;
+        assert_eq!(quick.body, sent(provider, true).await.body);
     }
 }

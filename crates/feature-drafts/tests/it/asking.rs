@@ -45,6 +45,7 @@ async fn good_drafts_of_every_kind_come_back_as_contents() {
     ];
     assert_eq!(made, Ok(expected.to_vec()));
     assert_eq!(model.calls(), 1);
+    assert!(model.asked.lock().expect("not poisoned")[0].is_quick());
 }
 
 #[tokio::test]

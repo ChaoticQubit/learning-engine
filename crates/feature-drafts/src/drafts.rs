@@ -27,7 +27,7 @@ impl Drafts {
         quote: &Quote,
         wanted: Wanted,
     ) -> Result<Vec<Content>, DraftsError> {
-        let prompt = prompt(&quote.text, &wanted);
+        let prompt = prompt(&quote.text, &wanted).quickly();
         for _ in 0..TRIES {
             let kept = self.ask(&prompt, &quote.text, &wanted).await?;
             if !kept.is_empty() {
