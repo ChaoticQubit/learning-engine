@@ -19,6 +19,9 @@ pub enum Code {
     NotAllowed,
     /// No model is set up, or the one set up is not there.
     NoModel,
+    /// What the request names has changed since the screen read it, so the
+    /// screen reads it again.
+    OutOfDate,
     /// A code of a newer app.
     #[serde(other)]
     Unknown,

@@ -4,6 +4,7 @@ mod drafts;
 mod error;
 mod picture;
 mod question;
+mod round;
 mod section;
 mod session;
 

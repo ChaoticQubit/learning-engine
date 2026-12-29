@@ -22,16 +22,19 @@ pub fn section_list(
     }
     let ends = ends(&sections, &tree);
     let made = sections.into_iter().zip(ends).zip(counts);
-    made.map(|((section, end), (questions, due))| Section {
-        title: section.title,
-        level: section.level,
-        role: section.role,
-        start: section.start,
-        end,
-        questions,
-        due,
-    })
-    .collect()
+    let numbered = (0_u32..).zip(made);
+    numbered
+        .map(|(number, ((section, end), (questions, due)))| Section {
+            number,
+            title: section.title,
+            level: section.level,
+            role: section.role,
+            start: section.start,
+            end,
+            questions,
+            due,
+        })
+        .collect()
 }
 
 /// `None` for a question that is not counted. Counted and due are those of

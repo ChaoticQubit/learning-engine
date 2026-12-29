@@ -157,6 +157,15 @@ fn only_questions_of_the_book_that_are_kept_count() {
 }
 
 #[test]
+fn each_section_has_its_place_in_the_list_as_its_number() {
+    let made = list(&two_chapters(), &[]);
+
+    let got: Vec<u32> = made.iter().map(|section| section.number).collect();
+
+    assert_eq!(got, [0, 1, 2, 3]);
+}
+
+#[test]
 fn a_book_without_sections_has_an_empty_list() {
     assert_eq!(list(&[], &[asked(at(0, 0))]), []);
 }
