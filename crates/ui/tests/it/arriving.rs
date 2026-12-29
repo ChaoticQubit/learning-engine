@@ -125,3 +125,14 @@ fn a_question_of_a_wish_given_up_never_lands() {
     proposing.came(old, question(1));
     assert!(proposing.proposals().is_empty());
 }
+
+#[test]
+fn an_answer_that_breaks_off_after_some_questions_says_so_in_one_sentence() {
+    let (mut proposing, ticket) = writing(&[1]);
+    proposing.ended(ticket, Err(BackendError::NotThere));
+
+    assert_eq!(
+        proposing.round,
+        Round::Failed("The writing broke off.".to_owned())
+    );
+}

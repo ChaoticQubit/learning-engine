@@ -241,7 +241,7 @@ async (kit) => {
   const content = { format: 'typed', prompt: 'Half an answer?', accepted: ['yes'], wrong: [] };
   const late = { code: 'unavailable', message: 'the model took too long' };
   const breaks = [
-    [whole, '', 'The program is not running.'],
+    [whole, '', 'The writing broke off.'],
     [button('Try again'), `${JSON.stringify({ error: late })}\n`, 'The model took too long.'],
   ];
   for (const [press, last, words] of breaks) {

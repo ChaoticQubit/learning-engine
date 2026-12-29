@@ -70,6 +70,9 @@ impl Proposing {
             return;
         }
         self.round = match reply {
+            Err(BackendError::NotThere) if !self.proposals.is_empty() => {
+                Round::Failed("The writing broke off.".to_owned())
+            }
             Err(why) => Round::Failed(refusal(&why)),
             Ok(()) if self.arrived == 0 => Round::NoneFound,
             Ok(()) if self.proposals.is_empty() => Round::Idle,
