@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
-use contract::{CharRange, ChoiceContent, Content};
+use contract::{CharRange, ChoiceContent, Content, TypedContent};
 use feature_drafts::{Asked, Book, Drafts, Dropped, Material, sift, surroundings};
 use serde_json::{Value, json};
 
-use crate::scripted::{EVERY_FORM, PASSAGE, contents, material, quote, reply, scripted, wish};
+use crate::scripted::{
+    EVERY_FORM, PASSAGE, contents, material, quote, reply, scripted, typed, wish,
+};
 
 const FALSE: &str = "Habit frees the children of fortune from the bounds of ordinance.";
 const TRUE: &str = "Habit keeps the children of fortune within the bounds of ordinance.";
@@ -52,6 +54,33 @@ fn statements_that_say_the_same_are_dropped() {
     let again = TRUE.to_uppercase();
     let dropped = judged(PASSAGE, truth(&again, TRUE), true);
     assert_eq!(dropped, Err(Dropped::SameStatements));
+}
+
+fn answered(passage: &str, question: &str, answer: &str) -> Result<Content, Dropped> {
+    let mut asked = typed(question, answer);
+    asked["proof"] = json!("is read by the drive");
+    judged(passage, asked, true)
+}
+
+#[test]
+fn an_abbreviation_is_an_answer_only_when_the_question_spells_it_out() {
+    let passage = "A compact disc, or CD, is read by the drive.";
+    let hidden = answered(passage, "What does the drive read?", "CD");
+    assert_eq!(hidden, Err(Dropped::Abbreviation));
+    let spelled = "Which short name has a compact disc?";
+    assert!(answered(passage, spelled, "CD").is_ok());
+}
+
+#[test]
+fn a_short_form_the_passage_gives_is_accepted_as_well() {
+    let passage = "A light emitting diode (LED) is read by the drive.";
+    let made = answered(passage, "What glows on the drive?", "light emitting diode");
+    let expected = Content::Typed(TypedContent {
+        prompt: "What glows on the drive?".into(),
+        accepted: vec!["light emitting diode".into(), "LED".into()],
+        wrong: Vec::new(),
+    });
+    assert_eq!(made, Ok(expected));
 }
 
 #[test]
