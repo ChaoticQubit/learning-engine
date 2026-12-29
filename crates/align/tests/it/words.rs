@@ -105,6 +105,17 @@ fn a_read_word_that_the_page_lacks_has_no_number() {
 }
 
 #[test]
+fn a_word_read_mostly_wrong_has_no_number_though_it_stands_in_place() {
+    let mut read = spaced();
+    let poor = at(&read, "carries");
+    read[poor] = "cqqqqqs";
+    let found = matched(&read);
+
+    assert_eq!(found.word_of(poor), None);
+    assert!(found.word_of(poor + 1).is_some());
+}
+
+#[test]
 fn words_of_the_other_page_of_a_spread_have_no_number() {
     let pages = book(12);
     let index = BookText::new(pages.clone());
