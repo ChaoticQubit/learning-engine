@@ -1,8 +1,9 @@
+use contract::Ask;
 use serde::{Deserialize, Serialize};
 
 use crate::answers::Answers;
 use crate::error::QuizError;
-use crate::format::{Ask, Format, Match, within_limit};
+use crate::format::{Format, Match, within_limit};
 
 /// A text with one gap to fill, kept as what stands before and after the gap.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

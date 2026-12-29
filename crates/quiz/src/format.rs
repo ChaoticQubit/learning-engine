@@ -1,35 +1,8 @@
-use contract::Grade;
-use serde::Serialize;
+use contract::{Ask, Grade, Help};
 
 use crate::error::QuizError;
 
 pub(crate) const LONGEST_TEXT: usize = 2000;
-
-/// What a screen may show before the answer. It never holds the solution, the
-/// accepted answers or the known wrong ones.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "format", rename_all = "lowercase")]
-pub enum Ask {
-    Choice {
-        prompt: String,
-        options: Vec<String>,
-    },
-    Cloze {
-        before: String,
-        after: String,
-    },
-    Typed {
-        prompt: String,
-    },
-}
-
-/// Whether the learner had help with a reply.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Help {
-    None,
-    /// A hint was shown, or the learner said the reply was a guess.
-    Used,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Match {

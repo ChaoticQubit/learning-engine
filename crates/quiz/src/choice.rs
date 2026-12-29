@@ -1,8 +1,9 @@
+use contract::Ask;
 use serde::{Deserialize, Serialize};
 use text::{Closeness, Phrase};
 
 use crate::error::QuizError;
-use crate::format::{Ask, Format, Match, count_within, filled};
+use crate::format::{Format, Match, count_within, filled};
 
 const OPTIONS: (usize, usize) = (2, 8);
 

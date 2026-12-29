@@ -1,8 +1,8 @@
 use std::fmt::Write;
 
-use contract::Grade;
+use contract::{Ask, Grade, Help};
 use pinned::{pinned, refusal};
-use quiz::{Ask, Choice, Cloze, Help, Quiz, QuizError, Typed};
+use quiz::{Choice, Cloze, Quiz, QuizError, Typed};
 
 const CHOICE: &str = r#"{"prompt":"Capital of France?","options":["Paris","Lyon"],"right":0}"#;
 const CLOZE: &str = r#"{"before":"Water taken into a sponge is","after":"at work.","accepted":["absorption","soaking up"],"wrong":["adsorption"]}"#;
