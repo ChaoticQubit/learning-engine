@@ -1,16 +1,20 @@
 use contract::BookCard;
 use dioxus::prelude::*;
 
+use crate::add_book::AddBook;
 use crate::book_row::BookRow;
 use crate::heading::Heading;
 use crate::load::use_load;
 
-/// The books of the learner.
+/// The books of the learner, and the way to add one.
 #[component]
 pub(crate) fn Books() -> Element {
     let books = use_load("your books", |backend| async move { backend.books().await });
     let shown = match books {
-        Ok((cards, _)) => rsx! { BookList { cards } },
+        Ok((cards, added)) => rsx! {
+            BookList { cards: cards.clone() }
+            AddBook { known: cards, added }
+        },
         Err(shown) => shown,
     };
     rsx! {
@@ -22,7 +26,7 @@ pub(crate) fn Books() -> Element {
 #[component]
 fn BookList(cards: Vec<BookCard>) -> Element {
     if cards.is_empty() {
-        return rsx! { p { class: "empty", "No books yet." } };
+        return rsx! { p { class: "empty", "No books yet. Add a PDF to begin." } };
     }
     rsx! {
         ul { class: "books",

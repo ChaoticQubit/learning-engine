@@ -1,3 +1,5 @@
+#[cfg(target_arch = "wasm32")]
+mod add_book;
 mod adding;
 #[cfg(target_arch = "wasm32")]
 mod address;
@@ -29,11 +31,13 @@ mod session;
 #[cfg(target_arch = "wasm32")]
 mod shell;
 #[cfg(target_arch = "wasm32")]
+mod title_form;
+#[cfg(target_arch = "wasm32")]
 mod today;
 #[cfg(target_arch = "wasm32")]
 mod today_top;
 
-pub use adding::{added_note, title_from_file};
+pub use adding::{added_note, title_from_file, too_large};
 #[cfg(target_arch = "wasm32")]
 pub use app::start;
 pub use backend::Backend;

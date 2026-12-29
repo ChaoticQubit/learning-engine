@@ -1,4 +1,21 @@
-use contract::{AddedBook, BookCard};
+use contract::{AddedBook, BookCard, Code, ErrorBody};
+
+use crate::error::BackendError;
+use crate::refusal::refusal;
+
+/// The most bytes the program takes for one book.
+const LARGEST_FILE: u64 = 500_000_000;
+
+/// Why a file of `size` bytes is not sent. Said here, because the program stops
+/// reading such a file half way, and a browser may then not hear its answer.
+pub fn too_large(size: u64) -> Option<String> {
+    (size > LARGEST_FILE).then(|| {
+        refusal(&BackendError::Answered(ErrorBody {
+            code: Code::TooLarge,
+            message: String::new(),
+        }))
+    })
+}
 
 /// The title a file name suggests, for the learner to change.
 pub fn title_from_file(name: &str) -> String {
