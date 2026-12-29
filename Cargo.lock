@@ -1532,9 +1532,6 @@ dependencies = [
 [[package]]
 name = "gateway-ocr"
 version = "0.0.0"
-dependencies = [
- "contract",
-]
 
 [[package]]
 name = "gateway-pdf"

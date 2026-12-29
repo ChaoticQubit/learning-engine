@@ -9,8 +9,5 @@ repository.workspace = true
 test = false
 doctest = false
 
-[dependencies]
-contract = { path = "../contract" }
-
 [lints]
 workspace = true
