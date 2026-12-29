@@ -1,0 +1,26 @@
+[package]
+name = "server"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "server"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+api = { path = "../api" }
+contract = { path = "../contract" }
+engine = { path = "../engine" }
+tokio = { version = "1", features = ["net", "rt-multi-thread", "signal"] }
+uuid = { version = "1", default-features = false }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

@@ -56,6 +56,10 @@ fn assert_guarded(answer: &Answer) {
     }
     assert_eq!(answer.headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
     assert_eq!(answer.headers[header::REFERRER_POLICY], "no-referrer");
+    assert_eq!(
+        answer.headers["cross-origin-resource-policy"],
+        "same-origin"
+    );
     assert!(
         !answer
             .headers
