@@ -1,3 +1,21 @@
+.land.today .head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-small);
+  padding: 0 var(--side);
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.head p {
+  margin: 0;
+}
+
 .walker.start {
   left: 26%;
   top: 76%;
@@ -24,4 +42,201 @@
 .land.strip .walker.home {
   left: 92%;
   top: 76%;
+}
+
+button.wick.on-trail {
+  position: absolute;
+  top: 79%;
+  left: 20%;
+  z-index: 2;
+  min-width: 0;
+  transform: translate(-50%, -100%);
+}
+
+button.wick.on-trail:hover,
+button.wick.on-trail:active {
+  transform: translate(-50%, -100%);
+}
+
+.on-trail .goat {
+  width: 4.5rem;
+  height: 4.25rem;
+}
+
+.on-trail .goat .o {
+  stroke-width: 5;
+}
+
+.on-trail .plate {
+  position: absolute;
+  top: 100%;
+}
+
+.shelf {
+  margin-top: var(--space-6);
+}
+
+.shelf h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+  column-gap: var(--gap-small);
+  overflow: hidden;
+  border: var(--edge) solid var(--raise-edge);
+  border-radius: var(--radius);
+  background: var(--raise-face);
+  box-shadow: 0 var(--lip) 0 var(--raise-edge);
+  transition:
+    transform var(--quick),
+    box-shadow var(--quick);
+}
+
+.tile:hover {
+  box-shadow: 0 calc(var(--lip) + 2px) 0 var(--raise-edge);
+  transform: translateY(-2px);
+}
+
+.tile:active {
+  box-shadow: 0 0 0 var(--raise-edge);
+  transform: translateY(var(--lip));
+}
+
+.tile:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.tile .cover {
+  grid-column: 1 / -1;
+  height: 14.75rem;
+}
+
+.tile-title {
+  grid-column: 1;
+  padding: var(--space-3) 0 0 var(--gap);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-weight: var(--strong);
+  text-decoration: none;
+}
+
+.tile-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.tile-title:focus-visible {
+  outline: 0;
+}
+
+.tile .score {
+  grid-column: 1;
+  align-self: start;
+  padding: 0.125rem 0 var(--space-3) var(--gap);
+  font-size: var(--size-small);
+}
+
+.tile .score button {
+  position: relative;
+  z-index: 1;
+}
+
+.tile > .icon {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  margin-right: var(--space-3);
+}
+
+.add-tile .cover {
+  display: grid;
+  place-items: center;
+}
+
+.add-tile .cover .icon {
+  width: 3.375rem;
+  height: 3.375rem;
+}
+
+.first {
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+  padding-top: var(--space-5);
+  text-align: center;
+}
+
+.first p,
+.first h1 {
+  margin: 0;
+}
+
+.first .bubble {
+  max-width: 21.25rem;
+}
+
+.wick.large .goat {
+  width: 10.5rem;
+  height: 10rem;
+}
+
+.quiet {
+  color: var(--quiet);
+}
+
+@media (max-width: 40rem) {
+  .land {
+    --banner: 12.875rem;
+  }
+
+  .land.tall {
+    --banner: 14.5rem;
+  }
+
+  .land.strip {
+    --banner: 4.75rem;
+  }
+
+  .land.today .hut {
+    display: none;
+  }
+
+  .land.today .head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .walker.start {
+    left: 21%;
+  }
+
+  button.wick.on-trail {
+    left: 8.5%;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .tile .cover {
+    height: 6.5rem;
+  }
 }

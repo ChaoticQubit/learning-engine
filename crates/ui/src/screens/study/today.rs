@@ -1,7 +1,9 @@
 use dioxus::prelude::*;
 
 use crate::place::Place;
+use crate::screens::first_start::FirstStart;
 use crate::screens::load::use_load;
+use crate::screens::shelf::Shelf;
 use crate::screens::study::today_top::TodayTop;
 use crate::study::walk::{MOST_ASKED_FOR, walk};
 
@@ -14,16 +16,12 @@ pub(crate) fn Today() -> Element {
         Err(shown) => return shown,
     };
     if cards.is_empty() {
-        return rsx! {
-            TodayTop {
-                title: "Start with a book",
-                line: "Add a PDF, pick a passage and make your first question.",
-                action: "Add a book",
-                href: Place::Books.address(),
-            }
-        };
+        return rsx! { FirstStart {} };
     }
-    rsx! { Due {} }
+    rsx! {
+        Due {}
+        Shelf { cards }
+    }
 }
 
 #[component]
@@ -38,14 +36,9 @@ fn Due() -> Element {
     let (action, to) = if cards.cards.is_empty() {
         ("Go to books", Place::Books)
     } else {
-        ("Study", Place::Study)
+        ("Set off", Place::Study)
     };
     rsx! {
-        TodayTop {
-            title: "Today",
-            line: walk(&cards).title,
-            action,
-            href: to.address(),
-        }
+        TodayTop { walk: walk(&cards), action, href: to.address() }
     }
 }
