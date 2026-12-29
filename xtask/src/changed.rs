@@ -56,3 +56,18 @@ fn next_user<'a>(members: &'a [Member], found: &BTreeSet<&str>) -> Option<&'a st
     });
     user.map(Member::name)
 }
+
+/// A copy of `affected` in which every name is changed.
+pub fn touched<'b>(repository: &'b Workspace, files: &[String]) -> Vec<&'b str> {
+    let crates = repository.members();
+    if files.iter().any(|file| reaches_every_crate(file)) {
+        let whole: BTreeSet<_> = crates.iter().map(Member::name).collect();
+        return whole.into_iter().collect();
+    }
+    let owners = files.iter().filter_map(|file| holder(repository, file));
+    let mut names: BTreeSet<_> = owners.map(Member::name).collect();
+    while let Some(more) = next_user(crates, &names) {
+        names.insert(more);
+    }
+    names.into_iter().collect()
+}

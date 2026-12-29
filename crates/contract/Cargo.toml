@@ -9,6 +9,7 @@ repository.workspace = true
 test = false
 
 [dependencies]
+itoa = "1"
 serde = { version = "1", features = ["derive"] }
 uuid = { version = "1", default-features = false, features = ["serde"] }
 
