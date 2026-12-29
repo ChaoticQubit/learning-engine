@@ -8,13 +8,16 @@ use crate::reply::{Proposed, Reply};
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
-const POINTING: [&str; 6] = [
+const POINTING: [&str; 9] = [
     "provided text",
     "the passage",
     "this passage",
     "the text",
     "this text",
     "the author",
+    "according to the page",
+    "on the page",
+    "this page",
 ];
 
 /// Why a proposed question never reaches the learner.

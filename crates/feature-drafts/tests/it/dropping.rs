@@ -51,6 +51,8 @@ fn a_question_that_points_at_the_text_is_dropped() {
         "In the provided text, what is the fly-wheel?",
         "What is the fly-wheel in this passage?",
         "In the author's view, what is the fly-wheel?",
+        "According to the page, what is the fly-wheel?",
+        "What is the fly-wheel on this page?",
     ] {
         let dropped = why(&[with("question", json!(question))]);
         assert_eq!(dropped, [Some(Dropped::PointsAtText)], "{question}");
