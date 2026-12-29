@@ -1,4 +1,5 @@
 pub(crate) mod asking;
+pub(crate) mod attempt;
 pub(crate) mod compare;
 pub(crate) mod done;
 pub(crate) mod failed;

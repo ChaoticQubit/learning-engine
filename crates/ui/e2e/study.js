@@ -68,10 +68,14 @@ async (page) => {
         const verdict = await response.json();
         await route.fulfill({ response, json: { ...verdict, needs_rewrite: true } });
       });
+      await app.getByLabel('I am guessing').press('Space');
       await step();
+      const sent = app.waitForRequest('**/v1/study/answers');
       await app.keyboard.press('1');
+      const { help, taken_ms: taken } = (await sent).postDataJSON();
       await heading('Not right');
       await app.unroute('**/v1/study/answers');
+      ensure(help === 'used' && taken >= 900, `a guess was sent as ${help}, ${taken} ms`);
       ensure((await button('I was right').count()) === 0, 'a choice was overruled');
       await button('Rewrite the question').press('Enter');
       await app.getByLabel('Question', { exact: true }).fill('Which of these is a derived unit?');
