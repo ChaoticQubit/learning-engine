@@ -40,6 +40,31 @@ pub struct PlacedQuestion {
     pub due: Option<Timestamp>,
 }
 
+/// The places of a book from `from` up to, but not with, `to`, which is
+/// `None` at the end of the book.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub from: Place,
+    pub to: Option<Place>,
+}
+
+/// What is chosen of one book: the questions that stand in `spans`, or with
+/// `None` all of them, also those without a place.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Part {
+    pub book: BookId,
+    pub spans: Option<Vec<Span>>,
+}
+
+/// The first questions of a round. `total` counts the active questions of the
+/// choice and `due` those of them that are due.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drawn {
+    pub questions: Vec<Question>,
+    pub total: u32,
+    pub due: u32,
+}
+
 /// Who decided the grade of an answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -115,6 +140,20 @@ pub trait StudyStore: Send + Sync {
         now: Timestamp,
         limit: u32,
     ) -> Result<Vec<Question>, StoreError>;
+
+    /// At most `limit` active questions of `chosen`. First those that are due,
+    /// in the order of `due`. Then the others, weakest first: the larger the
+    /// share of the wait from the last answer that was not `Unsure` to the due
+    /// time that is over at `now`, the earlier, then by due time and id. An
+    /// empty `chosen` is all the learner has and holds only what is due.
+    /// Parts and spans may overlap: a question counts once.
+    async fn round(
+        &self,
+        scope: &Scope,
+        chosen: &[Part],
+        now: Timestamp,
+        limit: u32,
+    ) -> Result<Drawn, StoreError>;
 
     /// `None` until a memory is recorded. `NotFound` for an unknown question.
     async fn memory(

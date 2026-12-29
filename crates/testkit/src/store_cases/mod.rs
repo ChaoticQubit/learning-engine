@@ -7,6 +7,7 @@ mod jobs;
 mod labels;
 mod library;
 mod places;
+mod rounds;
 mod sections;
 mod study;
 

@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use contract::{BookId, JobId, Memory, PageIndex, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, Claim, ContentHash, FileStore, Job, JobState, JobStore, LibraryStore, NewJob,
-    PlacedQuestion, Question, QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
+    Answer, Claim, ContentHash, Drawn, FileStore, Job, JobState, JobStore, LibraryStore, NewJob,
+    Part, PlacedQuestion, Question, QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
 };
 use testkit::{FailedCases, MemoryStore, check_store, run, samples};
 
@@ -237,6 +237,21 @@ impl StudyStore for Faulty {
         let now = self.now(now);
         let due = self.real.due(&self.scope(scope), now, limit).await?;
         Ok(self.listed(due))
+    }
+
+    async fn round(
+        &self,
+        scope: &Scope,
+        chosen: &[Part],
+        now: Timestamp,
+        limit: u32,
+    ) -> Result<Drawn, StoreError> {
+        let (scope, now) = (self.scope(scope), self.now(now));
+        let drawn = self.real.round(&scope, chosen, now, limit).await?;
+        Ok(Drawn {
+            questions: self.listed(drawn.questions),
+            ..drawn
+        })
     }
 
     async fn memory(

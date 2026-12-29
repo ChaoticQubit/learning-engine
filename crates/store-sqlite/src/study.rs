@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, NewJob, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
+    Answer, Drawn, NewJob, Part, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
 };
 use rusqlite::{Connection, Row, params};
 
@@ -14,6 +14,7 @@ use crate::record::{
     all, blob, column, damaged, exists, id, json, known, name, named, of_learner, optional_id,
     owner, parsed, require, run,
 };
+use crate::round;
 
 /// The questions of `due` that have a memory, the most overdue first.
 pub const DUE_REMEMBERED: &str = "SELECT * FROM questions
@@ -97,6 +98,18 @@ impl StudyStore for SqliteStore {
         self.step(READ, |connection| due(connection, scope, now, limit))
     }
 
+    async fn round(
+        &self,
+        scope: &Scope,
+        chosen: &[Part],
+        now: Timestamp,
+        limit: u32,
+    ) -> Result<Drawn, StoreError> {
+        self.step(READ, |connection| {
+            round::draw(connection, scope, chosen, now, limit)
+        })
+    }
+
     async fn memory(
         &self,
         scope: &Scope,
@@ -152,7 +165,7 @@ fn asked(connection: &Connection, scope: &Scope, id: QuestionId) -> Result<(), S
     require(found, StoreError::NotFound)
 }
 
-fn find(
+pub(crate) fn find(
     connection: &Connection,
     scope: &Scope,
     id: QuestionId,
@@ -203,7 +216,7 @@ fn insert_new(connection: &Connection, scope: &Scope, new: &Question) -> Result<
     run(connection, sql, values).map(|_| true)
 }
 
-fn due(
+pub(crate) fn due(
     connection: &Connection,
     scope: &Scope,
     now: Timestamp,
