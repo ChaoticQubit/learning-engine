@@ -2,6 +2,8 @@ use contract::{Grade, Verdict};
 use dioxus::prelude::*;
 
 use crate::event::Event;
+use crate::new_id::new_id;
+use crate::screens::questions::rewrite::Rewrite;
 use crate::screens::study::compare::Compare;
 use crate::screens::study::focus::take_focus;
 use crate::session::Session;
@@ -16,9 +18,17 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
         Grade::Again | Grade::Unsure => ("bad", "Not right"),
     };
     let next = if is_last { "Finish" } else { "Next question" };
+    let overrules = session.read().can_overrule();
+    let question = session.read().card().map(|card| card.question);
+    let worn = question
+        .zip(verdict.book)
+        .filter(|_| verdict.needs_rewrite && verdict.grade == Grade::Again);
     rsx! {
         h1 { class, {title} }
         Compare { said, verdict }
+        if let Some((question, book)) = worn {
+            Rewrite { book, question }
+        }
         div { class: "actions",
             button {
                 class: "main",
@@ -26,6 +36,13 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
                 onmounted: take_focus,
                 onclick: move |_| step.call(Event::Next),
                 {next}
+            }
+            if overrules {
+                button {
+                    r#type: "button",
+                    onclick: move |_| step.call(Event::Overrule { id: new_id(), taken_ms: 0 }),
+                    "I was right"
+                }
             }
         }
     }

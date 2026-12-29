@@ -5,3 +5,4 @@ pub(crate) mod item;
 pub(crate) mod list;
 pub(crate) mod make;
 pub(crate) mod removal;
+pub(crate) mod rewrite;
