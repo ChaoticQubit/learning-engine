@@ -1,6 +1,7 @@
 // Run on two programs with empty data folders: one at `base` started with
 // --ollama, one at `bare` without it. Settings for compose.sh:
-// { base, bare, pdf, videos }. `pdf` has running text on page `number`. It
+// { base, bare, pdf, videos }. `pdf` has running text on page `number`, and
+// 484 words in over 2,000 characters on page 42. It
 // gives back the proposals the model made.
 async (kit) => {
   const { app, ensure, button, field } = kit;
@@ -47,25 +48,28 @@ async (kit) => {
     await kit.waiting(() => button('Stop waiting').waitFor({ state: 'detached', timeout: 130000 }));
     await step();
   };
+  const ask = button('Make questions from the picked words');
+  const quoted = app.locator('.proposals .quoted');
   const propose = async () => {
-    await button('Propose questions').press('Enter');
+    await ask.press('Enter');
     await button('Stop waiting').waitFor();
   };
   const offered = async () => {
     await propose();
     await answered();
     await focused('Proposed questions');
-    const passage = await app.locator('.asked').innerText();
+    const passage = await quoted.first().innerText();
     made.push({ passage, proposals: await app.locator('.proposals li > p').allInnerTexts() });
   };
   kit.expect(/(failed|console) .*\/v1\/.*ERR_FAILED/);
   kit.expect(/failed .*\/drafts net::ERR_ABORTED/);
   await open(base);
   await choose(40, 80);
+  await app.getByText('Change kinds and number').press('Enter');
   await app.locator('.how-many select').selectOption('5');
   await offered();
   ensure((await cards.count()) >= 2, 'fewer than two proposals; run again');
-  await see('Written by a model on this computer. It may be wrong');
+  await see('Written by the AI on this computer. It may be wrong');
 
   const first = cards.nth(0);
   await first.getByRole('button', { name: /^Change: / }).press('Enter');
@@ -76,7 +80,7 @@ async (kit) => {
   await first.getByRole('button', { name: /^Change: / }).press('Enter');
   await app.getByRole('radio', { name: 'Blank a word' }).check();
   ensure((await app.locator('.gap-words button').count()) > 0, 'no words to blank');
-  await button('Propose questions').press('Enter');
+  await ask.press('Enter');
   await see('Finish the change you started first.');
   ensure((await cards.count()) >= 2, 'the proposals were replaced');
   await app.getByRole('radio', { name: 'Write a question' }).check();
@@ -125,14 +129,14 @@ async (kit) => {
   await propose();
   await shoot('waiting');
   await button('Stop waiting').press('Enter');
-  await focused('Propose questions');
+  await focused('Make questions');
   ensure((await app.locator('.proposals').count()) === 0, 'still waiting');
   await step();
   await offered();
   ensure((await app.getByText('already being written').count()) === 0, 'still busy');
   for (let left = await cards.count(); left > 0; left--) {
     await cards.nth(0).getByRole('button', { name: /^Remove: / }).press('Enter');
-    await focused(left > 1 ? 'Proposed questions' : 'Propose questions');
+    await focused(left > 1 ? 'Proposed questions' : 'Make questions');
     ensure((await cards.count()) === left - 1, 'not removed');
     await step();
   }
@@ -141,26 +145,41 @@ async (kit) => {
   await propose();
   await choose(5, 12);
   const picked = await app.locator('.passage blockquote').innerText();
-  await see('For the passage below, not the words picked now.');
   await shoot('other');
   await answered();
-  const asked = await app.locator('.asked').innerText();
+  const asked = await quoted.first().innerText();
   ensure(asked !== picked, 'the reply moved to the other passage');
-  await see('For the passage below, not the words picked now.');
+  const offers = await cards.count();
+  await choose(20, 6);
+  ensure((await cards.count()) === offers, 'picking words lost the proposals');
   await step();
 
   await choose(40, 2);
   await propose();
   await answered();
-  await see('No good question found in this passage.');
-  await focused('Propose questions');
+  await see('The AI found no good question here.');
+  await focused('Make questions');
   await shoot('none');
+  await step();
+
+  kit.expect(/(status|console|failed) .*\/pages\/41\/quote/);
+  await field('Go to page').fill('42');
+  await field('Go to page').press('Enter');
+  await see('Page 42 of');
+  await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+  await app.locator('#sheet').focus();
+  await app.keyboard.press('ArrowRight');
+  for (let i = 1; i < 484; i++) await app.keyboard.press('Shift+ArrowRight');
+  await see('The passage is over 2000 characters.');
+  await ask.waitFor();
+  ensure((await button('Make a question').count()) === 0, 'a question of a long passage');
+  await shoot('long');
   await step();
 
   await open(bare);
   await choose(40, 20);
-  await see('No model on this computer.');
-  ensure((await button('Propose questions').count()) === 0, 'a button without a model');
+  await see('The AI is off, so it cannot make questions now.');
+  ensure((await ask.count()) === 0, 'a button without a model');
   await shoot('bare');
   await step();
   return { made };
