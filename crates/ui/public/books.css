@@ -39,6 +39,11 @@
   margin-top: var(--gap);
 }
 
+.add form {
+  display: grid;
+  gap: var(--gap-small);
+}
+
 .drop {
   display: grid;
   gap: var(--gap-small);

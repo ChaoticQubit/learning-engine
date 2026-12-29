@@ -130,6 +130,7 @@
 }
 
 .how-many select {
+  width: auto;
   min-height: var(--target);
 }
 
