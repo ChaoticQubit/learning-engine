@@ -6,6 +6,7 @@ use reqwest::Url;
 use reqwest::redirect::Policy;
 use serde_json::{Value, json};
 
+use crate::holding::Holding;
 use crate::reply::{Said, finished};
 use crate::send::{Address, send};
 use crate::settings::{Provider, Settings, SettingsError, checked_endpoint};
@@ -23,6 +24,8 @@ struct Protocol {
     said: fn(&Value) -> Result<Said<'_>, ModelError>,
     /// The path that tells whether a model is there, where there is one.
     shows: Option<&'static str>,
+    /// Whether the model is loaded and kept as the requests ask.
+    holds: bool,
 }
 
 const ANTHROPIC: Protocol = Protocol {
@@ -30,18 +33,21 @@ const ANTHROPIC: Protocol = Protocol {
     request: anthropic::request,
     said: anthropic::said,
     shows: None,
+    holds: false,
 };
 const OPEN_AI: Protocol = Protocol {
     path: "chat/completions",
     request: open_ai::request,
     said: open_ai::said,
     shows: None,
+    holds: false,
 };
 const OLLAMA: Protocol = Protocol {
     path: "api/chat",
     request: ollama::request,
     said: ollama::said,
     shows: Some("api/show"),
+    holds: true,
 };
 
 /// A model reached over HTTP.
@@ -51,6 +57,7 @@ pub struct HttpModel {
     shown: Option<Address>,
     protocol: Protocol,
     model: String,
+    holding: Option<Holding>,
 }
 
 impl HttpModel {
@@ -75,14 +82,31 @@ impl HttpModel {
             shown: protocol.shows.map(address).transpose()?,
             protocol,
             model: settings.model,
+            holding: None,
         })
+    }
+
+    /// Asks for the model to be held so. Only Ollama can be asked: another
+    /// provider is sent the same requests as without.
+    pub fn holding(self, holding: Holding) -> Self {
+        Self {
+            holding: self.protocol.holds.then_some(holding),
+            ..self
+        }
+    }
+
+    fn hold(&self, request: &mut Value) {
+        if let Some(holding) = self.holding {
+            holding.ask(request);
+        }
     }
 }
 
 #[async_trait]
 impl Model for HttpModel {
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
-        let request = (self.protocol.request)(prompt, &self.model);
+        let mut request = (self.protocol.request)(prompt, &self.model);
+        self.hold(&mut request);
         let most_tokens = prompt.most_tokens();
         let reply = send(&self.client, &self.address, &request, most_tokens).await?;
         let body = serde_json::from_slice(&reply);
@@ -97,6 +121,16 @@ impl Model for HttpModel {
         let asked = json!({"model": self.model});
         let shown = send(&self.client, address, &asked, SHOWN_TOKENS).await;
         shown.map(drop)
+    }
+
+    async fn load(&self) -> Result<(), ModelError> {
+        if !self.protocol.holds {
+            return Ok(());
+        }
+        let mut asked = json!({"model": self.model, "messages": [], "stream": false});
+        self.hold(&mut asked);
+        let loaded = send(&self.client, &self.address, &asked, SHOWN_TOKENS).await;
+        loaded.map(drop)
     }
 }
 

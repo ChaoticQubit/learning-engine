@@ -16,4 +16,10 @@ pub trait Model: Send + Sync {
     async fn ready(&self) -> Result<(), ModelError> {
         Ok(())
     }
+
+    /// Has the model loaded before it is needed, without a call. A provider
+    /// that holds nothing ahead does nothing.
+    async fn load(&self) -> Result<(), ModelError> {
+        Ok(())
+    }
 }

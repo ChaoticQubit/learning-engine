@@ -1,5 +1,6 @@
 mod anthropic;
 mod failure;
+mod holding;
 mod key;
 mod model;
 mod ollama;
@@ -11,6 +12,7 @@ mod send;
 mod settings;
 mod shape_check;
 
+pub use holding::Holding;
 pub use key::Key;
 pub use model::HttpModel;
 pub use settings::{Provider, Settings, SettingsError};
