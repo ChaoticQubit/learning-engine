@@ -8,7 +8,7 @@ use contract::Code;
 use crate::error::ApiError;
 
 const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; \
-    object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; \
+    img-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; \
     frame-ancestors 'none'";
 const RESOURCE_POLICY: HeaderName = HeaderName::from_static("cross-origin-resource-policy");
 

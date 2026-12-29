@@ -1,3 +1,5 @@
+#[cfg(target_arch = "wasm32")]
+mod add_book;
 mod adding;
 #[cfg(target_arch = "wasm32")]
 mod address;
@@ -20,6 +22,7 @@ mod load;
 mod nearest;
 mod new_id;
 mod outgoing;
+mod page_size;
 mod place;
 mod refusal;
 mod response;
@@ -29,11 +32,13 @@ mod session;
 #[cfg(target_arch = "wasm32")]
 mod shell;
 #[cfg(target_arch = "wasm32")]
+mod title_form;
+#[cfg(target_arch = "wasm32")]
 mod today;
 #[cfg(target_arch = "wasm32")]
 mod today_top;
 
-pub use adding::{added_note, title_from_file};
+pub use adding::{added_note, title_from_file, too_large};
 #[cfg(target_arch = "wasm32")]
 pub use app::start;
 pub use backend::Backend;
@@ -44,6 +49,7 @@ pub use http::HttpBackend;
 pub use keys::{Action, Focus, Press, action};
 pub use new_id::new_id;
 pub use outgoing::{Outgoing, send};
+pub use page_size::{page_number, picture_side};
 pub use place::Place;
 pub use refusal::refusal;
 pub use response::{check, parse};

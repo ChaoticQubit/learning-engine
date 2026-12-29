@@ -1,5 +1,5 @@
 use contract::{AddedBook, BookCard, BookId, Timestamp};
-use ui::{added_note, title_from_file};
+use ui::{added_note, title_from_file, too_large};
 
 fn card(number: u8, title: &str) -> BookCard {
     BookCard {
@@ -55,4 +55,12 @@ fn a_book_without_text_is_said_to_have_none() {
         note,
         "“Scan” was added, but this book has no text, so there are no words to pick from."
     );
+}
+
+#[test]
+fn a_file_over_500_mb_is_refused_before_it_is_read() {
+    assert_eq!(too_large(500_000_000), None);
+    let said = too_large(500_000_000 + 1).expect("refused");
+
+    assert!(said.contains("too large"), "{said}");
 }

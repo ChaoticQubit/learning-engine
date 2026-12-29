@@ -50,6 +50,7 @@ fn assert_guarded(answer: &Answer) {
     for part in [
         "default-src 'self'",
         "'wasm-unsafe-eval'",
+        "img-src 'self' blob:;",
         "frame-ancestors 'none'",
     ] {
         assert!(policy.contains(part), "{policy}");
