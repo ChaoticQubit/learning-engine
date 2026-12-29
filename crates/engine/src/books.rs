@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use contract::{AddedBook, BookCard, BookId, CharRange, Code, PageIndex, PageView, Quote, Scope};
+use contract::{
+    AddedBook, BookCard, BookId, BookView, CharRange, Code, PageIndex, PageView, Quote, Scope,
+};
 use feature_library::{Library, LibraryError, OpenBook, quote};
 use gateway_pdf::{LongestSide, PdfReader};
 use gateway_store::Store;
@@ -52,8 +54,15 @@ impl Books {
         Ok(self.library.books(scope).await?)
     }
 
-    pub async fn page_count(&self, scope: &Scope, book: BookId) -> Result<u32, EngineError> {
-        Ok(self.open(scope, book).await?.page_count())
+    pub async fn view(&self, scope: &Scope, book: BookId) -> Result<BookView, EngineError> {
+        let pages = self.open(scope, book).await?.page_count();
+        let cards = self.list(scope).await?;
+        let found = cards.into_iter().find(|card| card.id == book);
+        let gone = || EngineError::new(Code::NotFound, "not found");
+        Ok(BookView {
+            book: found.ok_or_else(gone)?,
+            pages,
+        })
     }
 
     pub async fn page(
