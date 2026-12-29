@@ -1,0 +1,61 @@
+// Run on a program that program.sh started without --ollama and with an empty
+// data folder. Settings: { base, pdf, broken, big, partly, control }. `broken`
+// is no PDF, `big` needs more than the program allows, `partly` has one page
+// that cannot be read among pages that can.
+async (kit) => {
+  const { app, see, stage, button, field, settings } = kit;
+  const send = async (file, title) => {
+    await app.locator('input[type=file]').setInputFiles(file);
+    await field('Title').fill(title);
+    await button('Add book').click();
+  };
+  const refused = async (file, title, why, name) => {
+    await send(file, title);
+    await see(why);
+    await stage(name);
+    await button('Cancel').click();
+  };
+  kit.expect(/(status|console) \/v1\/books\?title=Broken.*4\d\d/);
+  kit.expect(/(status|console) \/v1\/books\?title=Heavy.*422/);
+  await app.goto(`${settings.base}/#/books`);
+  await see('No books yet. Add a PDF to begin.');
+  await refused(settings.broken, 'Broken', 'This file is damaged, or it is not a PDF.', 'no-pdf');
+  await send(settings.pdf, 'A first book');
+  await see('“A first book” was added.');
+  await send(settings.pdf, 'A first book');
+  await see('“A first book” was already in your books.');
+  kit.ensure((await app.locator('.book').count()) === 1, 'the book is there twice');
+  await stage('twice');
+  await refused(settings.big, 'Heavy', 'This could not be read.', 'too-much');
+
+  await send(settings.partly, 'Partly');
+  await kit.waiting(() => see('“Partly” was added. 1 page could not be read.'));
+  await stage('partly-added');
+  await kit.openBook('Partly');
+  await see('Page 1 of 3');
+  kit.expect(/(status|console) \/v1\/books\/[^/]+\/pages\/1.*422/);
+  await button('Next page').click();
+  await see('Page 2 of 3');
+  await see('This could not be read.');
+  await stage('unread-page');
+
+  kit.expect(/(failed|console) \/(v1\/|favicon).*ERR_(CONNECTION_REFUSED|EMPTY_RESPONSE)/);
+  await kit.program('stop');
+  await button('Next page').click();
+  await see('The program is not running.');
+  await stage('stopped');
+  await kit.program('start');
+  await button('Try again').click();
+  await see('Page 3 of 3');
+  await kit.picture();
+  await stage('running-again');
+
+  await app.getByRole('link', { name: 'Books', exact: true }).click();
+  await kit.openBook('A first book');
+  await kit.toPage(20);
+  await kit.choose(41, 20);
+  await see('No model on this computer.');
+  kit.ensure((await button('Propose questions').count()) === 0, 'a button without a model');
+  await stage('no-model');
+  return {};
+}
