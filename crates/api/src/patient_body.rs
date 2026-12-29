@@ -1,32 +1,31 @@
-use std::io::{Error, ErrorKind};
 use std::mem;
 use std::pin::Pin;
-use std::task::{Context, Poll, ready};
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use axum::body::{Body, Bytes, HttpBody, to_bytes};
 use axum::extract::Request;
 use http_body::{Frame, SizeHint};
 use tokio::runtime::Handle;
-use tokio::time::{Sleep, sleep, timeout};
+use tokio::time::timeout;
 
-/// How long a body may send nothing while it is waited for.
-const SILENCE: Duration = Duration::from_secs(30);
+use crate::silence::Silence;
+
 /// What is still read of a body that nobody wants, in time and in bytes.
 const REST_WAIT: Duration = Duration::from_secs(2);
 const MOST_REST: u64 = 1 << 20;
 
-/// A body that is given up when nothing of it arrives for [`SILENCE`]. One
+/// A body that is given up when nothing of it arrives for too long. One
 /// that keeps coming may take as long as it takes. Dropped before its end, it
 /// is read on for a moment: closing a connection on bytes that still arrive
 /// would take the answer away from the caller.
 struct PatientBody {
     body: Body,
-    silence: Option<Pin<Box<Sleep>>>,
+    silence: Silence,
 }
 
 pub(crate) async fn patient(request: Request) -> Request {
-    let silence = None;
+    let silence = Silence::default();
     request.map(|body| Body::new(PatientBody { body, silence }))
 }
 
@@ -39,13 +38,11 @@ impl HttpBody for PatientBody {
         context: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, axum::Error>>> {
         if let Poll::Ready(frame) = Pin::new(&mut self.body).poll_frame(context) {
-            self.silence = None;
+            self.silence.broken();
             return Poll::Ready(frame);
         }
-        let silence = self.silence.get_or_insert_with(|| Box::pin(sleep(SILENCE)));
-        ready!(silence.as_mut().poll(context));
-        let why = Error::from(ErrorKind::TimedOut);
-        Poll::Ready(Some(Err(axum::Error::new(why))))
+        let given_up = self.silence.too_long(context);
+        given_up.map(|why| Some(Err(axum::Error::new(why))))
     }
 
     fn is_end_stream(&self) -> bool {

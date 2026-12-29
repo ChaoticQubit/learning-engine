@@ -10,6 +10,9 @@ use crate::{Server, answer};
 /// As many as the program takes at once.
 const MOST: usize = 64;
 
+/// Megabytes. A system holds up to about ten for a caller who does not read.
+const MORE_THAN_THE_SYSTEM_HOLDS: usize = 24;
+
 /// How long the program kept `stream` open. It panics after a minute.
 fn closed_after(mut stream: TcpStream) -> Duration {
     let started = Instant::now();
@@ -124,4 +127,24 @@ fn a_refused_call_is_not_waited_for_long() {
     );
     let kept = closed_after(said(&server, &head));
     assert!(kept.as_secs() < 5, "{kept:?}");
+}
+
+#[test]
+fn callers_who_do_not_read_their_answers_are_given_up() {
+    let data = TempDir::new().expect("a folder");
+    let server = Server::with_start_page(data.path(), &vec![b'x'; 1 << 20]);
+    let ask = format!("GET / HTTP/1.1\r\nhost: {}\r\n\r\n", server.host());
+    let ask = ask.repeat(MORE_THAN_THE_SYSTEM_HOLDS);
+    let unread: Vec<_> = (0..MOST).map(|_| said(&server, &ask)).collect();
+    let mut learner = server.connect();
+    let wait = Some(Duration::from_secs(60));
+    learner.set_read_timeout(wait).expect("a timeout");
+    let head = format!(
+        "GET /v1/books HTTP/1.1\r\nhost: {}\r\nauthorization: {}\r\nconnection: close\r\n\r\n",
+        server.host(),
+        server.bearer()
+    );
+    learner.write_all(head.as_bytes()).expect("sent");
+    assert_eq!(answer(learner).status, 200);
+    drop(unread);
 }

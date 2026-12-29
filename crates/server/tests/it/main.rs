@@ -51,6 +51,17 @@ impl Server {
         Self::of(command, data)
     }
 
+    /// Starts with a folder of screens that holds only this start page.
+    fn with_start_page(data: &Path, page: &[u8]) -> Self {
+        let screens = data.join("screens");
+        std::fs::create_dir(&screens).expect("a folder");
+        std::fs::write(screens.join("index.html"), page).expect("a file");
+        let mut command = program();
+        command.arg("--data").arg(data);
+        command.arg("--screens").arg(screens);
+        Self::of(command, data)
+    }
+
     /// Runs `command` on a free port and waits for the line that says where.
     /// The key is read where the program leaves it, in its `data` folder.
     fn of(mut command: Command, data: &Path) -> Self {

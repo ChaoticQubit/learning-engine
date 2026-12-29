@@ -17,6 +17,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::access::Access;
 use crate::patient_body::patient;
+use crate::patient_stream::PatientStream;
 use crate::router::site;
 
 /// How long requests that are running get once the app is told to stop.
@@ -61,7 +62,7 @@ async fn take(listener: &TcpListener, app: Router, open: &GracefulShutdown) {
             continue;
         };
         let service = TowerToHyperService::new(app.clone());
-        let connection = http.serve_connection(TokioIo::new(stream), service);
+        let connection = http.serve_connection(TokioIo::new(PatientStream::new(stream)), service);
         let connection = open.watch(connection);
         tokio::spawn(async move {
             _ = connection.await;
