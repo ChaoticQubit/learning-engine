@@ -5,6 +5,7 @@ mod error;
 mod guard;
 mod input;
 mod pages;
+mod patient_body;
 mod questions;
 mod router;
 mod screens;
