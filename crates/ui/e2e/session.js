@@ -92,10 +92,13 @@ async (page, given) => {
     await link(`Open ${title}`).press('Enter');
     await picture();
   };
+  // A file with page numbers calls its pages by them, another by its sheets.
+  const shown = (number) => new RegExp(`^(Page|Sheet) ${number}( of the PDF)? · `);
+  const goTo = () => app.getByLabel(/^Go to (page|sheet)$/);
   const toPage = async (number) => {
-    await field('Go to page').fill(String(number));
-    await field('Go to page').press('Enter');
-    await see(`Page ${number} of`);
+    await goTo().fill(String(number));
+    await goTo().press('Enter');
+    await see(shown(number));
     await picture();
   };
   const choose = async (from, words) => {
@@ -207,7 +210,7 @@ async (page, given) => {
   };
   const kit = {
     settings, context, app, ensure, see, button, link, field, heading, book, pause, stage,
-    picture, addBook, openBook, toPage, choose, sweep, seed, program, waiting, expect, enter,
+    picture, addBook, openBook, toPage, shown, choose, sweep, seed, program, waiting, expect, enter,
   };
   kit.run = async (script) => {
     let result;

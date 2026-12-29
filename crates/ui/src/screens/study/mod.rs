@@ -5,6 +5,7 @@ pub(crate) mod done;
 pub(crate) mod failed;
 pub(crate) mod focus;
 pub(crate) mod keyboard;
+mod labels;
 pub(crate) mod studying;
 pub(crate) mod today;
 pub(crate) mod today_top;

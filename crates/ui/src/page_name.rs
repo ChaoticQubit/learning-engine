@@ -15,8 +15,13 @@ pub fn page_name(page: u32, labels: &[Option<String>]) -> String {
     let label = usize::try_from(page).ok().and_then(|at| labels.get(at));
     match label.and_then(Option::as_deref) {
         Some(label) => format!("Page {label}"),
-        None => format!("Sheet {} of the PDF", u64::from(page) + 1),
+        None => sheet_name(page),
     }
+}
+
+/// What a page is called by its place in the file alone.
+pub(crate) fn sheet_name(page: u32) -> String {
+    format!("Sheet {} of the PDF", u64::from(page) + 1)
 }
 
 /// The sheet of the page a learner typed. A printed number that repeats gives

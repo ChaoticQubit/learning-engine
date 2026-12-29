@@ -18,10 +18,10 @@ async (kit) => {
   await book('A first book').getByText('No questions yet').waitFor();
   await stage('added');
   await kit.openBook('A first book');
-  await see('Page 1 of');
+  await see(kit.shown(1));
   await stage('page-1');
   await button('Next page').press('Enter');
-  await see('Page 2 of');
+  await see(kit.shown(2));
   await kit.picture();
   await stage('page-2');
   return {};

@@ -31,9 +31,9 @@ async (kit) => {
     await button('Add book').click();
     await see('was added');
     await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
-    await field('Go to page').fill(String(number));
-    await field('Go to page').press('Enter');
-    await see(`Page ${number} of`);
+    await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
+    await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
+    await see(kit.shown(number));
     await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
   };
   const choose = async (from, words) => {
@@ -163,10 +163,7 @@ async (kit) => {
   await step();
 
   kit.expect(/(status|console|failed) .*\/pages\/41\/quote/);
-  await field('Go to page').fill('42');
-  await field('Go to page').press('Enter');
-  await see('Page 42 of');
-  await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+  await kit.toPage(42);
   await app.locator('#sheet').focus();
   await app.keyboard.press('ArrowRight');
   for (let i = 1; i < 484; i++) await app.keyboard.press('Shift+ArrowRight');

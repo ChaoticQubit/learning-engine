@@ -115,9 +115,9 @@ async (kit) => {
   await button('Add book').click();
   await see('was added');
   await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
-  await app.getByLabel('Go to page').fill(String(number));
-  await app.getByLabel('Go to page').press('Enter');
-  await see(`Page ${number} of`);
+  await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
+  await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
+  await see(new RegExp(`^(Page|Sheet) ${number}( of the PDF)? · `));
   await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
   await app.locator('#sheet').focus();
   for (let i = 0; i < 12; i++) await app.keyboard.press('ArrowRight');
