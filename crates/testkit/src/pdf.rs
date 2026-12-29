@@ -1,11 +1,21 @@
 /// A PDF written by hand, with one line of Helvetica on each page. The lines
 /// are plain ASCII without brackets or backslashes.
 pub fn of_pages(lines: &[&str]) -> Vec<u8> {
+    with_catalog(lines, "")
+}
+
+/// [`of_pages`] with page labels, given as the pairs of a number tree such as
+/// `0 << /S /r >> 3 << /S /D >>`.
+pub fn numbered(lines: &[&str], nums: &str) -> Vec<u8> {
+    with_catalog(lines, &format!("/PageLabels << /Nums [{nums}] >>"))
+}
+
+fn with_catalog(lines: &[&str], catalog: &str) -> Vec<u8> {
     let kids: Vec<String> = (0..lines.len())
         .map(|at| format!("{} 0 R", 4 + at * 2))
         .collect();
     let mut objects = vec![
-        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        format!("<< /Type /Catalog /Pages 2 0 R {catalog} >>"),
         format!(
             "<< /Type /Pages /Kids [{}] /Count {} >>",
             kids.join(" "),

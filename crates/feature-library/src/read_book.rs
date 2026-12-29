@@ -33,6 +33,8 @@ pub(crate) struct Pages {
     pub(crate) texts: Vec<PageText>,
     pub(crate) has_text: bool,
     pub(crate) unread: u32,
+    /// `None` when they could not be asked for, so that it is done later.
+    pub(crate) labels: Option<Vec<Option<String>>>,
 }
 
 impl fmt::Debug for ReadBook {
@@ -80,6 +82,7 @@ fn pages_of(
         texts: Vec::new(),
         has_text: false,
         unread: 0,
+        labels: None,
     };
     let mut room = most_text;
     for page in (0..count).map(PageIndex::new) {
@@ -95,7 +98,18 @@ fn pages_of(
             .ok_or(LibraryError::TooMuchText)?;
         pages.texts.push(PageText { page, text });
     }
+    pages.labels = book.labels().unwrap_or_default();
     Ok(pages)
+}
+
+/// The label of every page of a file, or `None` when a document that was
+/// lost left one unknown.
+pub(crate) fn labels_of(
+    reader: &dyn PdfReader,
+    pdf: &Arc<[u8]>,
+    end: Instant,
+) -> Result<Option<Vec<Option<String>>>, LibraryError> {
+    Reading::open(reader, pdf, end)?.labels()
 }
 
 /// Past `end` a book is refused, whatever else its reading says.
@@ -131,18 +145,40 @@ impl<'a> Reading<'a> {
         })
     }
 
-    /// The words of `page`, if it can be read. A document may be lost for a
-    /// reason that is not the page, so the page is then read once more.
+    /// The words of `page`, if it can be read.
     fn words(&mut self, page: PageIndex) -> Result<Option<PageWords>, LibraryError> {
-        let mut words = self.document.words(page);
-        if matches!(words, Err(PdfError::Lost)) {
+        Ok(self.asked(|document| document.words(page))?.ok())
+    }
+
+    /// A page the file cannot number has no label. A lost document may number
+    /// it another time.
+    fn labels(&mut self) -> Result<Option<Vec<Option<String>>>, LibraryError> {
+        let mut labels = Vec::new();
+        for page in (0..self.document.page_count()).map(PageIndex::new) {
+            in_time(self.end)?;
+            match self.asked(|document| document.label(page))? {
+                Err(PdfError::Lost) => return Ok(None),
+                label => labels.push(label.ok().flatten()),
+            }
+        }
+        Ok(Some(labels))
+    }
+
+    /// A document may be lost for a reason that is not the page, so the page is
+    /// then asked for once more.
+    fn asked<T>(
+        &mut self,
+        ask: impl Fn(&dyn PdfDocument) -> Result<T, PdfError>,
+    ) -> Result<Result<T, PdfError>, LibraryError> {
+        let mut answer = ask(self.document.as_ref());
+        if matches!(answer, Err(PdfError::Lost)) {
             self.reopen()?;
-            words = self.document.words(page);
-            if matches!(words, Err(PdfError::Lost)) {
+            answer = ask(self.document.as_ref());
+            if matches!(answer, Err(PdfError::Lost)) {
                 self.reopen()?;
             }
         }
-        Ok(words.ok())
+        Ok(answer)
     }
 
     /// A lost document gives nothing more, so it is replaced by a new one.
