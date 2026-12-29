@@ -6,7 +6,7 @@ fn a_place_survives_its_address() {
     let book = BookId::from_bytes([7; 16]);
     let page = Place::Page { book, page: 41 };
     assert!(page.address().ends_with("/page/42"), "{}", page.address());
-    for place in [Place::Today, Place::Books, page] {
+    for place in [Place::Today, Place::Books, page, Place::Questions { book }] {
         assert_eq!(Place::parse(&place.address()), place);
     }
 }

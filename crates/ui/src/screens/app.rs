@@ -8,6 +8,7 @@ use crate::place::Place;
 use crate::screens::address::use_place;
 use crate::screens::books::Books;
 use crate::screens::page::page_screen::PageScreen;
+use crate::screens::questions::list::QuestionList;
 use crate::screens::shell::Shell;
 use crate::screens::study::today::Today;
 
@@ -25,6 +26,11 @@ fn App() -> Element {
             match place() {
                 Place::Today => rsx! { Today {} },
                 Place::Books => rsx! { Books {} },
+                Place::Questions { book } => rsx! {
+                    for book in [book] {
+                        QuestionList { key: "{book.uuid()}", book }
+                    }
+                },
                 Place::Page { book, page } => rsx! {
                     for book in [book] {
                         PageScreen { key: "{book.uuid()}", book, page }

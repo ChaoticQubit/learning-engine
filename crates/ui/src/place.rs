@@ -13,6 +13,9 @@ pub enum Place {
         book: BookId,
         page: u32,
     },
+    Questions {
+        book: BookId,
+    },
 }
 
 impl Place {
@@ -22,6 +25,9 @@ impl Place {
         match parts.as_slice() {
             ["books"] => Self::Books,
             ["book", book, "page", page] => page_of(book, page).unwrap_or_default(),
+            ["book", book, "questions"] => {
+                book_of(book).map_or_else(Self::default, |book| Self::Questions { book })
+            }
             _ => Self::Today,
         }
     }
@@ -30,6 +36,7 @@ impl Place {
         match self {
             Self::Today => "#/".to_owned(),
             Self::Books => "#/books".to_owned(),
+            Self::Questions { book } => format!("#/book/{}/questions", book.uuid()),
             Self::Page { book, page } => {
                 format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))
             }
