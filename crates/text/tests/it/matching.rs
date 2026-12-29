@@ -63,7 +63,7 @@ fn a_long_word_needs_every_letter() {
 #[test]
 fn phrases_compare_word_by_word_and_as_a_run() {
     check(&[
-        ("", "?", Closeness::Same),
+        ("", "?", Closeness::Typo),
         ("cell", "", Closeness::Different),
         ("", "cell", Closeness::Different),
         ("receive energy", "recieve enrgy", Closeness::Typo),
@@ -73,8 +73,8 @@ fn phrases_compare_word_by_word_and_as_a_run() {
             Closeness::Unclear,
         ),
         ("cell wall", "cell ball", Closeness::Different),
-        ("black bird", "blackbird", Closeness::Same),
-        ("ice cream", "icec ream", Closeness::Same),
+        ("black bird", "blackbird", Closeness::Typo),
+        ("ice cream", "icec ream", Closeness::Typo),
         ("1 23", "12 3", Closeness::Unclear),
         ("5kg", "5 kg", Closeness::Unclear),
         ("mitosis", "not mitosis", Closeness::Unclear),

@@ -3,10 +3,9 @@ use std::borrow::Cow;
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfkc_quick};
 
-/// Gives every way of writing the same text one spelling.
+/// Forgives case and the ways of writing one sign, in a text already `written`.
 pub(crate) fn normalize(text: &str) -> String {
-    let shown = text.chars().filter(|&letter| !is_invisible(letter));
-    let lowered = compose(&part_numbers(shown)).to_lowercase();
+    let lowered = compose(&part_numbers(text.chars())).to_lowercase();
     compose(&lowered).chars().map(straighten).collect()
 }
 
@@ -85,18 +84,33 @@ fn trim(part: &str) -> &str {
     }
 }
 
-fn is_invisible(letter: char) -> bool {
+/// A soft hyphen, a mark of direction or a character without width.
+pub(crate) fn is_invisible(letter: char) -> bool {
     matches!(
         letter,
-        '\u{ad}' | '\u{180e}' | '\u{200b}'..='\u{200d}' | '\u{2060}' | '\u{feff}'
+        '\u{ad}'
+            | '\u{61c}'
+            | '\u{180e}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}'
     )
 }
 
 fn straighten(letter: char) -> char {
     match letter {
+        '\u{2044}' | '\u{2215}' => '/',
+        _ => straighten_marks(letter),
+    }
+}
+
+/// One character each for the curly quotes and for the dashes.
+pub(crate) fn straighten_marks(letter: char) -> char {
+    match letter {
         '\u{2018}'..='\u{201b}' => '\'',
         '\u{201c}'..='\u{201f}' => '"',
-        '\u{2044}' | '\u{2215}' => '/',
         _ if is_dash(letter) => '-',
         _ => letter,
     }

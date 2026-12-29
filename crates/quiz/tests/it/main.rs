@@ -1,3 +1,5 @@
+mod grading;
+
 use std::fmt::Write;
 
 use contract::{Ask, ChoiceContent, Content, Grade, Help};
@@ -175,7 +177,7 @@ fn an_invalid_choice_is_refused() {
         (choice("p", &["a"], 0), count),
         (choice("p", &nine, 0), count),
         (
-            choice("p", &["Paris", "paris."], 0),
+            choice("p", &["Paris", " Paris "], 0),
             QuizError::RepeatedOption,
         ),
         (choice("p", &["a", "b"], 2), QuizError::RightOutOfRange),
@@ -226,7 +228,7 @@ fn invalid_answers_are_refused() {
         (&["a"], &[" "], QuizError::NoWords("wrong")),
         (
             &["a", "Ice cream"],
-            &["icecream."],
+            &["ice  cream."],
             QuizError::WrongIsAccepted,
         ),
         (&[&long], &[], QuizError::TooLong("accepted")),
@@ -271,7 +273,7 @@ fn reading_checks_the_same_rules_as_making() {
         ),
         (
             "typed",
-            r#"{"prompt":"p","accepted":["a"],"wrong":["A"]}"#,
+            r#"{"prompt":"p","accepted":["a"],"wrong":["a."]}"#,
             QuizError::WrongIsAccepted,
         ),
     ];
@@ -358,7 +360,7 @@ fn check_replies(quiz: &Quiz, cases: &[(&str, Grade, Grade)]) {
 
 const RIGHT: (Grade, Grade) = (Grade::Good, Grade::Again);
 const WRONG: (Grade, Grade) = (Grade::Again, Grade::Again);
-const UNCLEAR: (Grade, Grade) = (Grade::Unsure, Grade::Unsure);
+const UNCLEAR: (Grade, Grade) = (Grade::Unsure, Grade::Again);
 
 fn case(reply: &str, (alone, helped): (Grade, Grade)) -> (&str, Grade, Grade) {
     (reply, alone, helped)
@@ -374,7 +376,7 @@ fn the_closer_of_two_look_alikes_decides() {
     let quiz = Quiz::Cloze(cloze(&["absorption"], &["adsorption"]).unwrap());
     let cases = [
         case("Absorption.", RIGHT),
-        case("absorbtion", RIGHT),
+        case("absorbtion", UNCLEAR),
         case("adsorptin", UNCLEAR),
     ];
     check_replies(&quiz, &cases);
@@ -385,17 +387,16 @@ fn a_reply_is_judged_by_the_closest_accepted_answer() {
     let accepted = ["mitochondria", "power house"];
     let cases = [
         case("Mitochondria", RIGHT),
-        case("powerhouse", RIGHT),
-        case("mitocondria", RIGHT),
+        case("powerhouse", UNCLEAR),
+        case("mitocondria", UNCLEAR),
         case("mitocondrai", UNCLEAR),
         case("ribosome", WRONG),
-        case("ribosme", WRONG),
         case("?", WRONG),
     ];
     let quiz = Quiz::Cloze(cloze(&accepted, &["ribosome"]).unwrap());
     check_replies(&quiz, &cases);
-    check_replies(&quiz, &[case("nucleus", WRONG)]);
+    check_replies(&quiz, &[case("nucleus", WRONG), case("ribosme", WRONG)]);
     let quiz = Quiz::Typed(typed(&accepted, &["ribosome"]).unwrap());
     check_replies(&quiz, &cases);
-    check_replies(&quiz, &[case("nucleus", UNCLEAR)]);
+    check_replies(&quiz, &[case("nucleus", UNCLEAR), case("ribosme", UNCLEAR)]);
 }

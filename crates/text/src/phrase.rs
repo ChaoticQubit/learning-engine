@@ -1,17 +1,21 @@
 use crate::clean::{normalize, words};
 use crate::closeness::Closeness;
+use crate::skeleton::skeleton;
 use crate::word::Word;
+use crate::written::{has_a_long_word, written};
 
-/// A text cleaned into words.
+/// A text as it is written, and cleaned into words.
 #[derive(Clone, Debug)]
 pub struct Phrase {
+    written: String,
     words: Vec<Word>,
 }
 
 impl Phrase {
     pub fn new(text: &str) -> Self {
-        let words = words(&normalize(text)).map(Word::new).collect();
-        Self { words }
+        let written = written(text);
+        let words = words(&normalize(&written)).map(Word::new).collect();
+        Self { written, words }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -22,10 +26,27 @@ impl Phrase {
     /// the words of one text times those of the other, so limit the length of at
     /// least one of them first.
     pub fn compare(&self, typed: &Phrase) -> Closeness {
+        if self.is_written_as(typed) {
+            return Closeness::Same;
+        }
+        match self.compare_words(typed) {
+            Closeness::Different if self.shares_the_skeleton(typed) => Closeness::Unclear,
+            closeness => closeness,
+        }
+    }
+
+    fn is_written_as(&self, typed: &Phrase) -> bool {
+        let (expected, typed) = (self.written.as_str(), typed.written.as_str());
+        let in_any_case = || expected.to_lowercase() == typed.to_lowercase();
+        expected == typed || (has_a_long_word(expected) && in_any_case())
+    }
+
+    /// Never `Same`: words that agree are only near when written differently.
+    fn compare_words(&self, typed: &Phrase) -> Closeness {
         let (expected, typed) = (self.words.as_slice(), typed.words.as_slice());
         let by_word = (expected.len() == typed.len()).then(|| worst(expected, typed));
         if by_word == Some(Closeness::Same) {
-            Closeness::Same
+            Closeness::Typo
         } else if expected.is_empty() || typed.is_empty() {
             Closeness::Different
         } else if letters(expected).eq(letters(typed)) {
@@ -37,6 +58,12 @@ impl Phrase {
         } else {
             Closeness::Different
         }
+    }
+
+    fn shares_the_skeleton(&self, typed: &Phrase) -> bool {
+        let bones = |phrase: &Phrase| skeleton(phrase.words.iter().map(Word::text));
+        let expected = bones(self);
+        !expected.is_empty() && expected == bones(typed)
     }
 }
 
@@ -54,7 +81,7 @@ fn joined(expected: &[Word]) -> Closeness {
     if expected.iter().any(Word::holds_a_digit) {
         Closeness::Unclear
     } else {
-        Closeness::Same
+        Closeness::Typo
     }
 }
 

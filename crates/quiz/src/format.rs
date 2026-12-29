@@ -32,7 +32,7 @@ pub(crate) trait Format {
             self.check(reply)
         };
         Ok(match (found, help) {
-            (Match::Unclear, _) => Grade::Unsure,
+            (Match::Unclear, Help::None) => Grade::Unsure,
             (Match::Right, Help::None) => Grade::Good,
             _ => Grade::Again,
         })
