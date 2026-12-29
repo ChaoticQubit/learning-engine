@@ -5,6 +5,7 @@ mod library;
 mod store;
 mod study;
 
+pub use contract::QuestionState;
 pub use error::{InvalidContentHash, StoreError};
 pub use files::FileStore;
 pub use jobs::{
@@ -13,4 +14,4 @@ pub use jobs::{
 pub use library::{Book, ContentHash, LibraryStore, PageText};
 pub use registry::InvalidName;
 pub use store::Store;
-pub use study::{Answer, Grader, Question, QuestionState, StudyStore};
+pub use study::{Answer, Grader, Question, StudyStore};
