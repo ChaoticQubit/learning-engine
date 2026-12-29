@@ -1,5 +1,6 @@
 mod changed;
 mod layers;
+mod own_repository;
 mod shape;
 mod workspace;
 
@@ -9,14 +10,29 @@ use std::process::{Command as Process, Output};
 
 use xtask::{Command, CommandError};
 
+/// `program` in `dir`, without what Git tells a hook about its own repository.
+fn process(program: &str, dir: &Path) -> Process {
+    let mut process = Process::new(program);
+    process.current_dir(dir);
+    for name in [
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_WORK_TREE",
+    ] {
+        process.env_remove(name);
+    }
+    process
+}
+
 fn xtask(args: &[&str]) -> Output {
     xtask_in(Path::new("."), args)
 }
 
 fn xtask_in(dir: &Path, args: &[&str]) -> Output {
-    Process::new(env!("CARGO_BIN_EXE_xtask"))
+    process(env!("CARGO_BIN_EXE_xtask"), dir)
         .args(args)
-        .current_dir(dir)
         .output()
         .expect("the xtask binary starts")
 }
@@ -44,7 +60,7 @@ fn repository(name: &str, files: &[(&str, &[u8])]) -> PathBuf {
 }
 
 fn git(root: &Path, args: &[&str]) {
-    let status = Process::new("git").args(args).current_dir(root).status();
+    let status = process("git", root).args(args).status();
     assert!(status.expect("git starts").success());
 }
 
