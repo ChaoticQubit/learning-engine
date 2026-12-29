@@ -1,3 +1,4 @@
+mod shape;
 mod workspace;
 
 use std::fs;
