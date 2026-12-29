@@ -2,13 +2,13 @@
 // the SI brochure of the BIPM, whose page 30 the questions are about.
 async (kit) => {
   const { app, see, stage, button, link, field, ensure, settings } = kit;
-  const passage = () => app.locator('.passage blockquote').innerText();
+  const passage = () => app.locator('#picked-words').textContent();
   const make = async (from, count, starts) => {
     await kit.sweep(30, from, count);
     const picked = await passage();
     ensure(picked.startsWith(starts) && picked.split(/\s+/).length === count, `picked: ${picked}`);
     await stage('passage');
-    await button('Make a question').click();
+    await button('Write one').click();
     await kit.heading('New question');
   };
   const save = async (name) => {

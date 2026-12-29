@@ -48,7 +48,7 @@ async (kit) => {
   await stage('named-under-the-answer');
 
   const [opened] = await Promise.all([context.waitForEvent('page'), named.click()]);
-  await opened.getByRole('status').filter({ hasText: /^Page 2 · 6 sheets/ }).waitFor();
+  await opened.locator('.where', { hasText: /^Page 2 of 6$/ }).waitFor();
   await opened.getByRole('img', { name: 'Page 2, Water' }).waitFor();
   const mark = opened.locator('.sought').first();
   await mark.waitFor();
@@ -61,7 +61,7 @@ async (kit) => {
     const labels = await read('/labels');
     const start = text.indexOf(sentence);
     const first = words.find((word) => word.range.start === start);
-    const picture = document.querySelector('#sheet img').getBoundingClientRect();
+    const picture = document.querySelector(`#sheet-${sheet - 1} img`).getBoundingClientRect();
     const marked = document.querySelector('.sought').getBoundingClientRect();
     return {
       label: labels[sheet - 1],
@@ -80,7 +80,7 @@ async (kit) => {
   ensure(found.seen, 'the mark is out of view');
   // The picture itself: dark points inside the mark, none near the top.
   const ink = await opened.evaluate(() => {
-    const image = document.querySelector('#sheet img');
+    const image = document.querySelector('.sought').closest('.sheet').querySelector('img');
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
@@ -105,22 +105,23 @@ async (kit) => {
   await app.goto(`${kit.settings.base}/#/books`);
   await link('Open Water').press('Enter');
   await link('Read').press('Enter');
-  const status = (name) => app.getByRole('status').filter({ hasText: name });
-  await status(/^Page i ·/).waitFor();
-  const go = async (typed) => {
-    await field('Go to page').fill(typed);
-    await field('Go to page').press('Enter');
-  };
+  const status = (name) => app.locator('.where', { hasText: name });
+  await status(/^Page 2 of /).waitFor();
+  const go = kit.goTo;
+  await go('i');
+  await status(/^Page i of /).waitFor();
   await go('2');
-  await status(/^Page 2 ·/).waitFor();
+  await status(/^Page 2 of /).waitFor();
   await go('ii');
-  await status(/^Page ii ·/).waitFor();
+  await status(/^Page ii of /).waitFor();
   await go('5');
   await see('No page is numbered “5”.');
   await stage('no-such-number');
   await button('Show: Sheet 5 of the PDF').press('Enter');
-  await status(/^Page 2 ·/).waitFor();
-  await link('Questions of this book').press('Enter');
+  await status(/^Page 2 of /).waitFor();
+  await app.getByRole('link', { name: 'Books', exact: true }).click();
+  await link('Open Water').press('Enter');
+  await link('Questions').press('Enter');
   await see('Page 2 · Written answer');
   await stage('listed');
   return { found, ink };

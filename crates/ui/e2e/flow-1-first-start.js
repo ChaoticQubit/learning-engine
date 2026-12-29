@@ -20,7 +20,7 @@ async (kit) => {
   await kit.openBook('A first book');
   await see(kit.shown(1));
   await stage('page-1');
-  await button('Next page').press('Enter');
+  await app.keyboard.press('PageDown');
   await see(kit.shown(2));
   await kit.picture();
   await stage('page-2');

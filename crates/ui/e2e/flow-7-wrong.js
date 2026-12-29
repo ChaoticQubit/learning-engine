@@ -38,30 +38,30 @@ async (kit) => {
   await kit.openBook('Partly');
   await see(kit.shown(1));
   kit.expect(/(status|console) \/v1\/books\/[^/]+\/pages\/1.*422/);
-  await button('Next page').click();
+  await kit.goTo(2);
   await see(kit.shown(2));
   await see('This could not be read.');
   await stage('unread-page');
 
   kit.expect(/(failed|console) \/(v1\/|favicon).*ERR_(CONNECTION_REFUSED|EMPTY_RESPONSE)/);
   await kit.program('stop');
-  await button('Next page').click();
+  await button('Try again').first().click();
   await see('The program is not running.');
   await stage('stopped');
   await kit.program('start');
   kit.expect(/(status|console) \/v1\/.*401/);
-  await button('Try again').click();
+  await button('Try again').first().click();
   await see('This window cannot use the app.');
   await stage('earlier-key');
   await kit.enter();
-  await see(kit.shown(3));
-  await kit.picture();
+  await kit.toPage(3);
   await stage('running-again');
 
   await app.getByRole('link', { name: 'Books', exact: true }).click();
   await kit.openBook('A first book');
   await kit.toPage(20);
   await kit.choose(41, 20);
+  await app.locator('#word-bar button', { hasText: 'Make questions' }).click();
   await see('The AI is off, so it cannot make questions now.');
   const asks = app.getByRole('button', { name: /^Make questions from/ });
   kit.ensure((await asks.count()) === 0, 'a button without a model');
@@ -72,6 +72,7 @@ async (kit) => {
   await app.getByRole('link', { name: 'Books', exact: true }).click();
   await kit.addBook(settings.scan, 'A scan');
   await kit.openBook('A scan');
+  await app.locator('#ask-page').click();
   await see('There is nothing to read on this page.');
   await stage('nothing-to-read');
   return {};

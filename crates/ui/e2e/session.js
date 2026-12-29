@@ -91,7 +91,8 @@ async (page, given) => {
     const met = await touching();
     ensure(met.length === 0, `${name}: buttons touch: ${met}`);
   };
-  const picture = () => app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+  // The page that is read, which has its picture.
+  const picture = () => app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
   const addBook = async (file, title) => {
     await app.locator('input[type=file]').setInputFiles(file);
     await field('Title').fill(title);
@@ -104,30 +105,38 @@ async (page, given) => {
     await picture();
   };
   // A file with page numbers calls its pages by them, another by its sheets.
-  const shown = (number) => new RegExp(`^(Page|Sheet) ${number}( of the PDF)? · `);
-  const goTo = () => app.getByLabel(/^Go to (page|sheet)$/);
+  const shown = (number) => new RegExp(`^(Page|Sheet) ${number} of \\d+$`);
+  const goTo = async (typed) => {
+    if (!(await app.locator('#go-to').count())) await app.locator('.where').click();
+    const input = app.getByLabel(/^Go to (page|sheet)$/);
+    await input.fill(String(typed));
+    await input.press('Enter');
+  };
   const toPage = async (number) => {
-    await goTo().fill(String(number));
-    await goTo().press('Enter');
+    await goTo(number);
     await see(shown(number));
     await picture();
   };
   const choose = async (from, words) => {
-    await app.locator('#sheet').focus();
+    await app.locator('#strip').focus();
     await app.keyboard.press('Escape');
     for (let i = 0; i < from; i++) await app.keyboard.press('ArrowRight');
     for (let i = 1; i < words; i++) await app.keyboard.press('Shift+ArrowRight');
-    await button('Make a question').waitFor();
+    await button('Write one').waitFor();
   };
-  // Words `from` to `from + count - 1` of the shown page, dragged over with the
-  // mouse, or with a finger on a phone.
+  // Words `from` to `from + count - 1` of page `number` of the file, dragged
+  // over with the mouse, or with a finger on a phone.
   const sweep = async (number, from, count) => {
     const view = await app.evaluate(async (number) => {
       const book = location.hash.split('/')[2];
       return (await fetch(`/v1/books/${book}/pages/${number - 1}`)).json();
     }, number);
-    await app.locator('#sheet').evaluate((sheet) => sheet.scrollIntoView());
-    const sheet = await app.locator('#sheet').boundingBox();
+    const own = app.locator(`#sheet-${number - 1}`);
+    await own.evaluate((sheet, top) => {
+      sheet.scrollIntoView();
+      window.scrollBy(0, top * sheet.getBoundingClientRect().height - innerHeight / 2);
+    }, view.words[from - 1].place.top);
+    const sheet = await own.boundingBox();
     const [first, last] = [from - 1, from + count - 2].map((at) => {
       const { place } = view.words[at];
       return {
@@ -136,7 +145,7 @@ async (page, given) => {
       };
     });
     await (phone ? finger(first, last) : drag(first, last));
-    await button('Make a question').waitFor();
+    await button('Write one').waitFor();
   };
   const drag = async (first, last) => {
     await app.mouse.move(first.x, first.y);
@@ -149,8 +158,7 @@ async (page, given) => {
     const touch = (type, point) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
     await touch('touchStart', first);
-    await touch('touchEnd');
-    await touch('touchStart', first);
+    await app.waitForTimeout(800);
     for (let i = 1; i <= 10; i++) {
       const x = first.x + ((last.x - first.x) * i) / 10;
       await touch('touchMove', { x, y: first.y + ((last.y - first.y) * i) / 10 });
@@ -223,7 +231,7 @@ async (page, given) => {
   const unfold = () => app.locator('details.more').evaluateAll((all) => all.forEach((one) => (one.open = true)));
   const kit = {
     settings, context, app, ensure, unfold, see, button, link, field, heading, book, pause, stage,
-    picture, addBook, openBook, toPage, shown, choose, sweep, seed, program, waiting, expect, enter,
+    picture, addBook, openBook, goTo, toPage, shown, choose, sweep, seed, program, waiting, expect, enter,
   };
   kit.run = async (script) => {
     let result;
