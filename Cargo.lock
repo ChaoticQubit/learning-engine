@@ -359,6 +359,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "quiz"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "pinned",
+ "serde",
+ "serde_json",
+ "text",
+]
+
+[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
