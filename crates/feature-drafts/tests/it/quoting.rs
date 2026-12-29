@@ -81,3 +81,10 @@ fn a_sentence_cut_by_the_picked_words_stays_inside_them() {
 fn a_proof_that_does_not_stand_has_no_place() {
     assert_eq!(stand(&passage(TEXT), "habit is a brake"), None);
 }
+
+#[test]
+fn the_first_half_of_a_divided_word_is_not_the_word() {
+    let text = "The very common-\nplace example differs from the very common example.";
+    let (_, words) = quoted(text, "the very common");
+    assert_eq!(words, "the very common");
+}

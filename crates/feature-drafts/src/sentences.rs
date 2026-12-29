@@ -6,17 +6,22 @@ const STOPS: [char; 4] = ['.', '!', '?', '\u{2026}'];
 const WIDE_STOPS: [char; 3] = ['\u{3002}', '\u{ff01}', '\u{ff1f}'];
 const CLOSERS: [char; 6] = ['"', '\'', ')', ']', '\u{201d}', '\u{2019}'];
 const OPENERS: [char; 5] = ['"', '\'', '(', '\u{201c}', '\u{2018}'];
+/// Signs that divide a word at the end of a line.
+const DIVIDERS: [char; 3] = ['-', '\u{2010}', '\u{ad}'];
 const SHORTENED: [&str; 18] = [
     "Mr", "Mrs", "Ms", "Dr", "Prof", "St", "Fig", "Figs", "Eq", "Eqs", "No", "Vol", "Sec", "vs",
     "cf", "e.g", "i.e", "pp",
 ];
 
 /// The words of a text as byte ranges. Writing without spaces is also parted
-/// after its own full stops.
+/// after its own full stops, and a word divided at a line end stays whole.
 pub(crate) fn words(text: &str) -> Vec<Range<usize>> {
     let mut words = Vec::new();
     let mut start = None;
     for (at, letter) in text.char_indices() {
+        if letter == '\n' && start.is_some() && text[..at].ends_with(DIVIDERS) {
+            continue;
+        }
         if letter.is_whitespace() {
             words.extend(start.take().map(|from| from..at));
             continue;
