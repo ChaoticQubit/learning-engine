@@ -1,37 +1,11 @@
 use std::collections::HashSet;
-use std::fmt::Debug;
 
 use contract::{
     AnswerId, BookId, CaptureId, CharRange, ConceptId, Event, EventKind, Feature, Grade,
     HighlightId, JobId, LearnerId, Memory, MemoryError, NoteId, Origin, PageIndex, PageState,
     QualityIssue, QuestionId, Quote, QuoteError, Rect, Scope, TenantId, Timestamp,
 };
-use serde::Serialize;
-use serde::de::DeserializeOwned;
-use uuid::Uuid;
-
-const A: &str = "00000000-0000-0000-0000-00000000000a";
-const B: &str = "00000000-0000-0000-0000-00000000000b";
-const C: &str = "00000000-0000-0000-0000-00000000000c";
-const D: &str = "00000000-0000-0000-0000-00000000000d";
-
-fn uuid(text: &str) -> Uuid {
-    Uuid::parse_str(text).expect("a valid uuid")
-}
-
-fn pinned<T>(value: T, json: &str)
-where
-    T: Serialize + DeserializeOwned + PartialEq + Debug,
-{
-    assert_eq!(serde_json::to_string(&value).expect("serializes"), json);
-    assert_eq!(serde_json::from_str::<T>(json).expect("parses"), value);
-}
-
-fn refusal<T: DeserializeOwned + Debug>(json: &str) -> String {
-    serde_json::from_str::<T>(json)
-        .expect_err("must be refused")
-        .to_string()
-}
+use pinned::{A, B, C, D, pinned, refusal, uuid};
 
 #[test]
 fn every_id_is_a_plain_string() {
