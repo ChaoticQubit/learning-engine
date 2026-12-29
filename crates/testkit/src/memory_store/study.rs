@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use contract::{Memory, QuestionId, Scope, Timestamp};
+use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{Answer, NewJob, Question, QuestionState, StoreError, StudyStore};
 
 use super::MemoryStore;
@@ -23,6 +23,17 @@ impl StudyStore for MemoryStore {
         id: QuestionId,
     ) -> Result<Option<Question>, StoreError> {
         self.step(|state| Ok(find(&state.questions, scope, &id).cloned()))
+    }
+
+    async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
+        self.step(|state| {
+            let mut questions: Vec<Question> = owned(&state.questions, scope)
+                .filter(|question| question.book == Some(book))
+                .cloned()
+                .collect();
+            questions.sort_by_key(|question| question.id);
+            Ok(questions)
+        })
     }
 
     async fn set_state(
