@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::Duration;
 
-use contract::{CharRange, LongestSide, PageIndex, Picture, Rect};
+use contract::{CharRange, LongestSide, PageIndex, PageSize, Picture, Rect};
 use gateway_pdf::{Outline, OutlineEntry, PageWords, PdfDocument, PdfError, PdfReader, Spot, Word};
 
 /// Set when the program shall stay after its input has ended.
@@ -53,6 +53,15 @@ impl PdfDocument for Document {
 
     /// The file picks: a refusal, more than an answer holds, or bytes past the
     /// protocol. Any other gives two entries titled with it.
+    fn sizes(&self) -> Result<Vec<PageSize>, PdfError> {
+        let width = self.text.len() as f32;
+        let shape = PageSize {
+            width,
+            height: 100.0,
+        };
+        Ok(vec![shape; self.page_count() as usize])
+    }
+
     fn outline(&self) -> Result<Outline, PdfError> {
         if let Some(json) = self.text.strip_prefix("sends:") {
             let length = u32::try_from(json.len()).map_err(|_| PdfError::Failed)?;

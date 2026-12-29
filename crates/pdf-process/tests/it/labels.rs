@@ -1,4 +1,4 @@
-use contract::PageIndex;
+use contract::{PageIndex, PageSize};
 use gateway_pdf::{LONGEST_LABEL, PdfError};
 
 use crate::{open, reader};
@@ -25,4 +25,15 @@ fn a_label_no_reader_may_give_ends_the_document() {
     for wrong in [long.as_str(), "a\nb"] {
         assert_eq!(label(wrong, 0), Err(PdfError::Lost), "{wrong:?}");
     }
+}
+
+#[test]
+fn the_sizes_of_all_pages_arrive_in_one_answer() {
+    let document = open(&reader(), "four").expect("a document");
+    let sizes = document.sizes().expect("the sizes");
+    let shape = PageSize {
+        width: 4.0,
+        height: 100.0,
+    };
+    assert_eq!(sizes, vec![shape; document.page_count() as usize]);
 }

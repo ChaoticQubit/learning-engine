@@ -21,7 +21,7 @@ mod study;
 mod time;
 
 pub use ask::{Ask, Help};
-pub use book::{AddedBook, BookCard, BookView, PageView, PageWord};
+pub use book::{AddedBook, BookCard, BookView, PageSize, PageView, PageWord};
 pub use caller::{KEY_ADDRESS, KEY_HEADER, KEY_SCHEME};
 pub use content::{ChoiceContent, ClozeContent, Content, TypedContent};
 pub use drafts::{

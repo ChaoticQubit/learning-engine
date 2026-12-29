@@ -1,6 +1,6 @@
 use std::sync::{Arc, OnceLock};
 
-use contract::{LongestSide, PageIndex, Picture};
+use contract::{LongestSide, PageIndex, PageSize, Picture};
 use gateway_pdf::{Outline, PageWords, PdfDocument, PdfError};
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page;
@@ -45,9 +45,7 @@ impl LocalDocument {
         let missing = self.missing(index);
         let at = usize::try_from(index.get()).ok();
         let page = at.and_then(|at| self.pdf.pages().get(at)).ok_or(missing)?;
-        let shown = page.intersected_crop_box();
-        let fits = |side: f64| side > 0.0 && side <= MAX_PAGE_SIDE;
-        if fits(shown.width()) && fits(shown.height()) {
+        if drawable(page) {
             Ok(page)
         } else {
             Err(PdfError::PageTooLarge)
@@ -55,9 +53,28 @@ impl LocalDocument {
     }
 }
 
+/// A page too large to be drawn is laid out as a sheet of letter paper.
+fn size(page: &Page<'_>) -> PageSize {
+    let (width, height) = match drawable(page) {
+        true => page.render_dimensions(),
+        false => (612.0, 792.0),
+    };
+    PageSize { width, height }
+}
+
+fn drawable(page: &Page<'_>) -> bool {
+    let shown = page.intersected_crop_box();
+    let fits = |side: f64| side > 0.0 && side <= MAX_PAGE_SIDE;
+    fits(shown.width()) && fits(shown.height())
+}
+
 impl PdfDocument for LocalDocument {
     fn page_count(&self) -> u32 {
         u32::try_from(self.pdf.pages().len()).unwrap_or(u32::MAX)
+    }
+
+    fn sizes(&self) -> Result<Vec<PageSize>, PdfError> {
+        shielded(|| Ok(self.pdf.pages().iter().map(size).collect()))
     }
 
     fn label(&self, page: PageIndex) -> Result<Option<String>, PdfError> {

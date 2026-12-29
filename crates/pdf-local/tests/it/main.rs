@@ -6,6 +6,7 @@ mod outline_file;
 mod outline_limits;
 mod outline_titles;
 mod pdf_file;
+mod sizes;
 mod words;
 
 use contract::{LongestSide, Picture};
