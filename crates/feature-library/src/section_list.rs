@@ -1,5 +1,7 @@
+use std::collections::BTreeSet;
+
 use contract::{Place, QuestionState, Section, Timestamp};
-use gateway_store::{PlacedQuestion, StoredSection};
+use gateway_store::{PlacedQuestion, Span, StoredSection};
 
 /// The sections of a book in reading order, each with where it ends and how
 /// many of `questions` stand in it or below it. A question stands in one
@@ -35,6 +37,32 @@ pub fn section_list(
             due,
         })
         .collect()
+}
+
+/// The places that count in any of the sections `chosen` names by their place
+/// in the list, in order and apart. `None` when a number is past the list.
+pub fn section_spans(sections: &[StoredSection], chosen: &[u32]) -> Option<Vec<Span>> {
+    let chosen: BTreeSet<usize> = chosen.iter().map(|&number| number as usize).collect();
+    if chosen.last().is_some_and(|&last| last >= sections.len()) {
+        return None;
+    }
+    let tree = Tree::of(sections);
+    let mut starts: Vec<Place> = sections.iter().map(|section| section.start).collect();
+    starts.sort_unstable();
+    starts.dedup();
+    let mut spans: Vec<Span> = Vec::new();
+    for (at, &from) in starts.iter().enumerate() {
+        let holding = tree.holding(sections, from);
+        if !holding.iter().any(|number| chosen.contains(number)) {
+            continue;
+        }
+        let to = starts.get(at + 1).copied();
+        match spans.last_mut() {
+            Some(last) if last.to == Some(from) => last.to = to,
+            _ => spans.push(Span { from, to }),
+        }
+    }
+    Some(spans)
 }
 
 /// `None` for a question that is not counted. Counted and due are those of
