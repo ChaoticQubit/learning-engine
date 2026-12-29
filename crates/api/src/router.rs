@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::Router;
@@ -8,20 +9,34 @@ use axum::routing::{get, post};
 use engine::{Engine, LARGEST_BOOK};
 
 use crate::access::{Access, require};
+use crate::guard::guard;
 use crate::questions::{Decision, decides};
+use crate::screens::screen;
 use crate::{books, error, pages, questions, study};
 
 const LARGEST_JSON: usize = 1_000_000;
 
 /// The routes of the app. `access` says whose data each request is for.
 pub fn router(engine: Engine, access: impl Access) -> Router {
+    routes(engine, access).fallback(error::no_route)
+}
+
+/// [`router`] as a browser on this machine sees it on `port`: with the files of
+/// `screens`, and closed to other websites.
+pub fn site(engine: Engine, access: impl Access, port: u16, screens: Option<PathBuf>) -> Router {
+    let screen = move |method, uri| screen(screens.clone(), method, uri);
+    routes(engine, access)
+        .fallback(screen)
+        .layer(from_fn_with_state(port, guard))
+}
+
+fn routes(engine: Engine, access: impl Access) -> Router {
     let access: Arc<dyn Access> = Arc::new(access);
     book_routes()
         .merge(question_routes())
         .merge(study_routes())
         .route_layer(from_fn_with_state(access, require))
         .layer(DefaultBodyLimit::max(LARGEST_JSON))
-        .fallback(error::no_route)
         .method_not_allowed_fallback(error::no_method)
         .with_state(engine)
 }
