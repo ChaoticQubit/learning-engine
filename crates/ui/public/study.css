@@ -44,6 +44,10 @@
   overflow-wrap: anywhere;
 }
 
+.walk h2:focus {
+  outline: 0;
+}
+
 .count {
   margin: 0;
   color: var(--quiet);
