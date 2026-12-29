@@ -1,4 +1,5 @@
 mod command;
+mod layers;
 mod problem;
 mod shape;
 mod workspace;
