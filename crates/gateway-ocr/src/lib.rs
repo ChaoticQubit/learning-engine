@@ -1,12 +1,20 @@
 mod corners;
+mod error;
+mod languages;
 mod line;
+mod pixels;
+mod reader;
 mod reading;
 mod reading_error;
 mod span;
 mod text;
 
 pub use corners::Corners;
+pub use error::OcrError;
+pub use languages::{LONGEST_TAG, Languages, MOST_LANGUAGES};
 pub use line::Line;
+pub use pixels::{MOST_PIXELS, MOST_SIDE, Pixels};
+pub use reader::TextReader;
 pub use reading::{MOST_WORDS, Reading};
 pub use reading_error::ReadingError;
 pub use span::{LONGEST_LINE, LONGEST_WORD, Span};
