@@ -1,6 +1,7 @@
 // What every script shares: one browser context of its own, the watch on what
 // goes wrong, and the steps a learner takes. compose.sh puts it before a script.
-async (page, settings) => {
+async (page, given) => {
+  const settings = { ...given, base: given.base.replace(/\/$/, '') };
   const { base, videos, shots, control, phone = false, touch = false } = settings;
   const size = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
   const record = videos && !phone && { recordVideo: { dir: videos, size } };
