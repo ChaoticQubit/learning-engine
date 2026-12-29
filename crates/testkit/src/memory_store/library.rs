@@ -9,11 +9,13 @@ use super::MemoryStore;
 use super::jobs::add_jobs;
 use super::store::{State, find, known, owned};
 
-/// A book and its pages, which together are its content.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A book and its pages, which together are its content, and its labels
+/// once somebody has looked for them.
+#[derive(Clone, Debug)]
 pub(super) struct Shelved {
     book: Book,
     pages: BTreeMap<PageIndex, String>,
+    labels: Option<Vec<Option<String>>>,
 }
 
 #[async_trait]
@@ -58,6 +60,39 @@ impl LibraryStore for MemoryStore {
             })
         })
     }
+
+    async fn labels(&self, scope: &Scope, book: BookId) -> Result<Vec<Option<String>>, StoreError> {
+        self.step(|state| {
+            let shelved = find(&state.books, scope, &book).ok_or(StoreError::NotFound)?;
+            let none = || vec![None; shelved.pages.len()];
+            Ok(shelved.labels.clone().unwrap_or_else(none))
+        })
+    }
+
+    async fn set_labels(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        labels: &[Option<String>],
+    ) -> Result<(), StoreError> {
+        self.step(|state| {
+            let held = find(&state.books, scope, &book).cloned();
+            let mut shelved = held.ok_or(StoreError::NotFound)?;
+            shelved.labels = Some(labels.to_vec());
+            state.books.insert(book, (*scope, shelved));
+            Ok(())
+        })
+    }
+
+    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
+        self.step(|state| {
+            let books = state.books.values();
+            let waiting = books.filter(|(_, shelved)| shelved.labels.is_none());
+            Ok(waiting
+                .map(|(scope, shelved)| (*scope, shelved.book.id))
+                .collect())
+        })
+    }
 }
 
 #[async_trait]
@@ -92,8 +127,10 @@ fn add_book(
     let shelved = Shelved {
         book: book.clone(),
         pages: by_index(pages)?,
+        labels: None,
     };
-    if known(&state.books, scope, &book.id, |old| *old == shelved)? {
+    let same = |old: &Shelved| old.book == shelved.book && old.pages == shelved.pages;
+    if known(&state.books, scope, &book.id, same)? {
         return Ok(());
     }
     if owned(&state.books, scope).any(|old| old.book.hash == book.hash) {

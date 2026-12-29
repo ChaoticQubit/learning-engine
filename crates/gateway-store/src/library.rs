@@ -120,4 +120,20 @@ pub trait LibraryStore: Send + Sync {
         book: BookId,
         page: PageIndex,
     ) -> Result<PageText, StoreError>;
+
+    /// The number printed on each page, in page order. `None` where the file
+    /// gives none, and everywhere while nobody has looked.
+    async fn labels(&self, scope: &Scope, book: BookId) -> Result<Vec<Option<String>>, StoreError>;
+
+    /// Keeps the labels, one for each page from the first, and that the file
+    /// was looked at, all or nothing.
+    async fn set_labels(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        labels: &[Option<String>],
+    ) -> Result<(), StoreError>;
+
+    /// The books of all learners whose file nobody has looked at for labels.
+    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError>;
 }

@@ -115,6 +115,23 @@ impl LibraryStore for FailsOnce {
     ) -> Result<PageText, StoreError> {
         self.inner.page(scope, book, page).await
     }
+
+    async fn labels(&self, scope: &Scope, book: BookId) -> Result<Vec<Option<String>>, StoreError> {
+        self.inner.labels(scope, book).await
+    }
+
+    async fn set_labels(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        labels: &[Option<String>],
+    ) -> Result<(), StoreError> {
+        self.inner.set_labels(scope, book, labels).await
+    }
+
+    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
+        self.inner.unlabelled().await
+    }
 }
 
 pub(crate) fn library() -> Library {

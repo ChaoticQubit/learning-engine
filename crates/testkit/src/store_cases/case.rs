@@ -9,7 +9,7 @@ use std::task::Poll;
 use contract::{Memory, Scope, Timestamp};
 use gateway_store::{Answer, Book, Job, JobState, NewJob, Question, Store, StoreError};
 
-use super::{answers, attempts, claims, files, jobs, library, study};
+use super::{answers, attempts, claims, files, jobs, labels, library, study};
 use crate::samples;
 
 /// One case that a store did not pass.
@@ -78,6 +78,7 @@ pub(super) use cases;
 fn all() -> Vec<Case> {
     [
         library::cases(),
+        labels::cases(),
         study::cases(),
         answers::cases(),
         jobs::cases(),

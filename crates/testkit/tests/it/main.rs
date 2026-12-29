@@ -1,11 +1,13 @@
+mod faulty_books;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 use contract::{BookId, JobId, Memory, PageIndex, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, Book, Claim, ContentHash, FileStore, Job, JobState, JobStore, LibraryStore, NewJob,
-    PageText, Question, QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
+    Answer, Claim, ContentHash, FileStore, Job, JobState, JobStore, LibraryStore, NewJob, Question,
+    QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
 };
 use testkit::{FailedCases, MemoryStore, check_store, run, samples};
 
@@ -179,41 +181,6 @@ impl Faulty {
             Some(&turn) if forgotten => Claim { turn, ..claim },
             _ => claim,
         }
-    }
-}
-
-#[async_trait]
-impl LibraryStore for Faulty {
-    async fn add_book(
-        &self,
-        scope: &Scope,
-        book: &Book,
-        pages: &[PageText],
-        announce: &[NewJob],
-    ) -> Result<(), StoreError> {
-        let announce = self.announced(announce);
-        self.real
-            .add_book(&self.scope(scope), book, pages, announce)
-            .await
-    }
-
-    async fn books(&self, scope: &Scope) -> Result<Vec<Book>, StoreError> {
-        assert!(self.fault != Fault::PanicOnBooks, "a broken store");
-        let books = self.real.books(&self.scope(scope)).await?;
-        Ok(self.listed(books))
-    }
-
-    async fn book(&self, scope: &Scope, id: BookId) -> Result<Option<Book>, StoreError> {
-        self.real.book(&self.scope(scope), id).await
-    }
-
-    async fn page(
-        &self,
-        scope: &Scope,
-        book: BookId,
-        page: PageIndex,
-    ) -> Result<PageText, StoreError> {
-        self.real.page(&self.scope(scope), book, page).await
     }
 }
 

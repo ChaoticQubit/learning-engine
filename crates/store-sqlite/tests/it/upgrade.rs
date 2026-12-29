@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use contract::Scope;
-use gateway_store::{FileStore, Question, StudyStore};
+use gateway_store::{FileStore, LibraryStore, Question, StudyStore};
 use rusqlite::params;
 use testkit::{run, samples};
 
@@ -60,7 +60,7 @@ fn a_database_of_version_1_opens_and_keeps_its_questions() {
     let store = open(&file.path);
 
     assert_eq!(run(store.questions(&scope, book)).unwrap(), [question]);
-    assert_eq!(version_of(&file.path), 3);
+    assert_eq!(version_of(&file.path), 4);
 }
 
 #[test]
@@ -80,5 +80,42 @@ fn a_database_of_version_2_keeps_its_data_and_takes_a_file() {
     assert_eq!(run(store.file(&scope, &hash)).unwrap(), bytes);
     let kept = run(store.question(&scope, question.id)).unwrap();
     assert_eq!(kept, Some(question));
-    assert_eq!(version_of(&file.path), 3);
+    assert_eq!(version_of(&file.path), 4);
+}
+
+const VERSION_3: &str = "CREATE TABLE files (
+    tenant BLOB NOT NULL, learner BLOB NOT NULL, hash BLOB NOT NULL, bytes BLOB NOT NULL,
+    PRIMARY KEY (tenant, learner, hash)) STRICT; PRAGMA user_version = 3;";
+
+#[test]
+fn a_book_of_version_3_keeps_its_pages_and_waits_for_its_labels() {
+    let file = file();
+    let scope = samples::scope(1);
+    let book = samples::book(1);
+    made_by_version_1(&file.path, scope, &samples::question(1));
+    let connection = raw(&file.path);
+    connection.execute_batch(VERSION_2).unwrap();
+    connection.execute_batch(VERSION_3).unwrap();
+    let owner = (
+        scope.tenant.uuid().into_bytes(),
+        scope.learner.uuid().into_bytes(),
+    );
+    let sql = "INSERT INTO books (id, tenant, learner, title, hash, added)
+               VALUES (?1, ?2, ?3, 'book 1', ?4, 1)";
+    let id = book.id.uuid().into_bytes();
+    let values = params![id, owner.0, owner.1, book.hash.as_bytes()];
+    connection.execute(sql, values).unwrap();
+    let sql = "INSERT INTO pages (book, tenant, learner, page, text)
+               VALUES (?1, ?2, ?3, 0, 'one')";
+    connection
+        .execute(sql, params![id, owner.0, owner.1])
+        .unwrap();
+    drop(connection);
+
+    let store = open(&file.path);
+
+    let page = run(store.page(&scope, book.id, samples::page(0, "one").page));
+    assert_eq!(page.unwrap().text, "one");
+    assert_eq!(run(store.labels(&scope, book.id)).unwrap(), [None]);
+    assert_eq!(run(store.unlabelled()).unwrap(), [(scope, book.id)]);
 }
