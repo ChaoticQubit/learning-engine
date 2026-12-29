@@ -2,6 +2,7 @@ mod books;
 mod fake;
 mod labels;
 mod limits;
+mod outline;
 mod quote;
 mod reopen;
 mod roles;

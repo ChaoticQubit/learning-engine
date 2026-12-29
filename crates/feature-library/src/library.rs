@@ -69,6 +69,7 @@ impl Library {
     ) -> Result<AddedBook, LibraryError> {
         check_title(title)?;
         let labels = read.pages.labels.take();
+        let sections = read.pages.sections.take();
         let pages = &read.pages;
         let (count, has_text, pages_unread) = (pages.texts.len(), pages.has_text, pages.unread);
         let book = match self.with_hash(scope, read.hash).await? {
@@ -77,6 +78,9 @@ impl Library {
         };
         if let Some(labels) = labels {
             self.books.set_labels(scope, book.id, &labels).await?;
+        }
+        if let Some(sections) = sections {
+            self.books.set_sections(scope, book.id, &sections).await?;
         }
         Ok(AddedBook {
             book: card(book),

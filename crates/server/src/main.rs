@@ -61,7 +61,7 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
             .map_err(|why| format!("cannot use the model: {why}"))?,
         None => engine,
     };
-    label_old_books(engine.books());
+    fill_old_books(engine.books());
     let port = options.port;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await;
     let listener = listener.map_err(|why| format!("cannot listen on port {port}: {why}"))?;
@@ -79,15 +79,15 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     served.map_err(|why| format!("stopped serving: {why}"))
 }
 
-/// Books added before page numbers were kept get them while the app is in use.
-/// What cannot be done now is tried again at the next start.
-fn label_old_books(books: Books) {
+/// Books added before page numbers and sections were kept get them while the
+/// app is in use. What cannot be done now is tried again at the next start.
+fn fill_old_books(books: Books) {
     tokio::spawn(async move {
-        match books.label_old_books().await {
+        match books.fill_old_books().await {
             Ok(failed) => failed.iter().for_each(|(book, why)| {
-                eprintln!("no page numbers yet for book {}: {why}", book.uuid());
+                eprintln!("book {} is not complete yet: {why}", book.uuid());
             }),
-            Err(why) => eprintln!("cannot look for page numbers: {why}"),
+            Err(why) => eprintln!("cannot look at the old books: {why}"),
         }
     });
 }

@@ -116,8 +116,8 @@ fn a_book_from_before_gets_its_labels_and_is_not_read_again() {
     let shelf = shelf();
     let book = saved_before(&shelf.store, 1);
 
-    let failed = run(shelf.library.label_old_books()).expect("labelled");
-    let again = run(shelf.library.label_old_books()).expect("nothing left");
+    let failed = run(shelf.library.fill_old_books()).expect("labelled");
+    let again = run(shelf.library.fill_old_books()).expect("nothing left");
 
     assert!(failed.is_empty() && again.is_empty());
     assert_eq!(labels(&shelf, book), [Some("ii".to_owned()), None]);
@@ -130,12 +130,12 @@ fn a_book_whose_document_is_lost_waits_for_the_next_start() {
     let book = saved_before(&shelf.store, 1);
     shelf.lost.store(true, Ordering::SeqCst);
 
-    let failed = run(shelf.library.label_old_books()).expect("tried");
+    let failed = run(shelf.library.fill_old_books()).expect("tried");
 
     assert_eq!(failed.len(), 1);
     assert_eq!(waiting(&shelf), 1);
     shelf.lost.store(false, Ordering::SeqCst);
-    run(shelf.library.label_old_books()).expect("labelled");
+    run(shelf.library.fill_old_books()).expect("labelled");
     assert_eq!(labels(&shelf, book), [Some("ii".to_owned()), None]);
 }
 
@@ -157,7 +157,7 @@ fn a_book_that_cannot_be_opened_does_not_stop_the_others() {
     run(shelf.store.add_book(&scope(1), &without_a_file, &[], &[])).expect("the book");
     let book = saved_before(&shelf.store, 1);
 
-    let failed = run(shelf.library.label_old_books()).expect("tried");
+    let failed = run(shelf.library.fill_old_books()).expect("tried");
 
     assert_eq!(failed.len(), 1);
     assert_eq!(labels(&shelf, book), [Some("ii".to_owned()), None]);

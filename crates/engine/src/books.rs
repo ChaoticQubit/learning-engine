@@ -75,12 +75,12 @@ impl Books {
         Ok(self.library.labels(scope, book).await?)
     }
 
-    /// Looks for the labels of the books that were added before they were
-    /// kept, and says which could not be done.
-    pub async fn label_old_books(&self) -> Result<Vec<(BookId, String)>, EngineError> {
+    /// Looks for the labels and sections of the books that were added before
+    /// they were kept, and says which could not be done.
+    pub async fn fill_old_books(&self) -> Result<Vec<(BookId, String)>, EngineError> {
         let library = self.library.clone();
         let runtime = Handle::current();
-        let reading = blocking(move || Ok(runtime.block_on(library.label_old_books())?));
+        let reading = blocking(move || Ok(runtime.block_on(library.fill_old_books())?));
         let failed = reading.await?.into_iter();
         Ok(failed.map(|(book, why)| (book, why.to_string())).collect())
     }

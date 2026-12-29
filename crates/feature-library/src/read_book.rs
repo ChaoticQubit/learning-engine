@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use contract::PageIndex;
 use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader};
-use gateway_store::{ContentHash, PageText};
+use gateway_store::{ContentHash, PageText, StoredSection};
 use sha2::{Digest, Sha256};
 
 use crate::LibraryError;
@@ -35,6 +35,8 @@ pub(crate) struct Pages {
     pub(crate) unread: u32,
     /// `None` when they could not be asked for, so that it is done later.
     pub(crate) labels: Option<Vec<Option<String>>>,
+    /// As `labels`.
+    pub(crate) sections: Option<Vec<StoredSection>>,
 }
 
 impl fmt::Debug for ReadBook {
@@ -83,6 +85,7 @@ fn pages_of(
         has_text: false,
         unread: 0,
         labels: None,
+        sections: None,
     };
     let mut room = most_text;
     for page in (0..count).map(PageIndex::new) {
@@ -99,17 +102,8 @@ fn pages_of(
         pages.texts.push(PageText { page, text });
     }
     pages.labels = book.labels().unwrap_or_default();
+    pages.sections = book.sections().unwrap_or_default();
     Ok(pages)
-}
-
-/// The label of every page of a file, or `None` when a document that was
-/// lost left one unknown.
-pub(crate) fn labels_of(
-    reader: &dyn PdfReader,
-    pdf: &Arc<[u8]>,
-    end: Instant,
-) -> Result<Option<Vec<Option<String>>>, LibraryError> {
-    Reading::open(reader, pdf, end)?.labels()
 }
 
 /// Past `end` a book is refused, whatever else its reading says.
@@ -122,7 +116,7 @@ fn in_time(end: Instant) -> Result<(), LibraryError> {
 }
 
 /// A file while its pages are read.
-struct Reading<'a> {
+pub(crate) struct Reading<'a> {
     reader: &'a dyn PdfReader,
     pdf: &'a Arc<[u8]>,
     document: Box<dyn PdfDocument>,
@@ -131,7 +125,7 @@ struct Reading<'a> {
 }
 
 impl<'a> Reading<'a> {
-    fn open(
+    pub(crate) fn open(
         reader: &'a dyn PdfReader,
         pdf: &'a Arc<[u8]>,
         end: Instant,
@@ -145,6 +139,15 @@ impl<'a> Reading<'a> {
         })
     }
 
+    pub(crate) fn page_count(&self) -> u32 {
+        self.document.page_count()
+    }
+
+    /// Refuses the book once its time is up.
+    pub(crate) fn in_time(&self) -> Result<(), LibraryError> {
+        in_time(self.end)
+    }
+
     /// The words of `page`, if it can be read.
     fn words(&mut self, page: PageIndex) -> Result<Option<PageWords>, LibraryError> {
         Ok(self.asked(|document| document.words(page))?.ok())
@@ -152,7 +155,7 @@ impl<'a> Reading<'a> {
 
     /// A page the file cannot number has no label. A lost document may number
     /// it another time.
-    fn labels(&mut self) -> Result<Option<Vec<Option<String>>>, LibraryError> {
+    pub(crate) fn labels(&mut self) -> Result<Option<Vec<Option<String>>>, LibraryError> {
         let mut labels = Vec::new();
         for page in (0..self.document.page_count()).map(PageIndex::new) {
             in_time(self.end)?;
@@ -166,7 +169,7 @@ impl<'a> Reading<'a> {
 
     /// A document may be lost for a reason that is not the page, so the page is
     /// then asked for once more.
-    fn asked<T>(
+    pub(crate) fn asked<T>(
         &mut self,
         ask: impl Fn(&dyn PdfDocument) -> Result<T, PdfError>,
     ) -> Result<Result<T, PdfError>, LibraryError> {
