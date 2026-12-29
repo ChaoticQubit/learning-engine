@@ -1,11 +1,11 @@
-use contract::Grade;
+use contract::{Ask, Grade, Help};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::choice::{Choice, UncheckedChoice};
 use crate::cloze::{Cloze, UncheckedCloze};
 use crate::error::QuizError;
-use crate::format::{Ask, Format, Help};
+use crate::format::Format;
 use crate::typed::{Typed, UncheckedTyped};
 
 /// One stored question of any format.

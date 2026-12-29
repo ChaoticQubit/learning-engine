@@ -1,0 +1,50 @@
+use serde::{Deserialize, Serialize};
+
+use crate::ask::{Ask, Help};
+use crate::id::{AnswerId, BookId, QuestionId};
+use crate::quote::Quote;
+use crate::study::Grade;
+use crate::time::Timestamp;
+
+/// One question to put to the learner.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct StudyCard {
+    pub question: QuestionId,
+    pub book: Option<BookId>,
+    pub ask: Ask,
+}
+
+/// What the learner replied. The screen makes `id`, so that sending the reply
+/// twice counts once.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct Reply {
+    pub id: AnswerId,
+    pub question: QuestionId,
+    pub text: String,
+    pub help: Help,
+    pub taken_ms: u32,
+}
+
+/// What the learner says when the app was unsure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct Judgement {
+    pub id: AnswerId,
+    pub question: QuestionId,
+    pub knew: bool,
+    pub taken_ms: u32,
+}
+
+/// How an answer went, what was right and where the source says so.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct Verdict {
+    pub grade: Grade,
+    pub solution: String,
+    pub quotes: Vec<Quote>,
+    pub book: Option<BookId>,
+    pub due: Option<Timestamp>,
+    pub needs_rewrite: bool,
+}
