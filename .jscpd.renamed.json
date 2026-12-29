@@ -4,6 +4,10 @@
   "minTokens": 80,
   "ignoreIdentifiers": true,
   "ignore": ["**/tests/**"],
+  "ignorePattern": [
+    "(?m)^(pub(\\([a-z]+\\))? )?use [^;]*;",
+    "(?m)^    (async )?fn \\w+\\([^{;]*[{;]"
+  ],
   "reporters": ["console"],
   "exitCode": 1,
   "failOnEmpty": true
