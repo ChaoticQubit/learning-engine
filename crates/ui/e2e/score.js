@@ -1,16 +1,9 @@
-// Run on a program with an empty data folder. Set window.e2e first, in the page:
+// Run on a program with an empty data folder. Settings for compose.sh:
 // { base, pdf, other, videos }. `pdf` has running text on page `number`, and
 // `other` is a second PDF that stays without questions.
-async (page) => {
-  const { base, pdf, other, videos, number = 1 } = await page.evaluate(() => window.e2e);
-  const context = await page.context().browser().newContext({
-    viewport: { width: 1280, height: 800 },
-    recordVideo: { dir: videos, size: { width: 1280, height: 800 } },
-  });
-  const app = await context.newPage();
-  const errors = [];
-  app.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  app.on('pageerror', (e) => errors.push(e.message));
+async (kit) => {
+  const { app } = kit;
+  const { base, pdf, other, videos, number = 1 } = kit.settings;
   const step = () => app.waitForTimeout(1500);
   const see = (text) => app.getByText(text, { exact: true }).first().waitFor({ timeout: 60000 });
   const book = (title) => app.locator('.book', { hasText: title });
@@ -54,34 +47,30 @@ async (page) => {
     return grades;
   }, { title, count, right, number });
 
-  try {
-    await app.goto(`${base}/#/books`);
-    await see('No books yet. Add a PDF to begin.');
-    await add(pdf, 'A studied book');
-    await add(other, 'A book without questions');
-    await book('A studied book').getByText('No questions yet').waitFor();
-    await step();
+  await app.goto(`${base}/#/books`);
+  await see('No books yet. Add a PDF to begin.');
+  await add(pdf, 'A studied book');
+  await add(other, 'A book without questions');
+  await book('A studied book').getByText('No questions yet').waitFor();
+  await step();
 
-    const grades = await study('A studied book', 5, 3);
-    await app.reload();
-    await see('Points out of 100 show how much of a book you will still know in a month.');
-    await see('3 of 5 questions answered');
-    await see('2 due now');
-    const points = await book('A studied book').locator('strong').innerText();
-    await book('A book without questions').getByText('No questions yet').waitFor();
-    await step();
+  const grades = await study('A studied book', 5, 3);
+  await app.reload();
+  await see('Points out of 100 show how much of a book you will still know in a month.');
+  await see('3 of 5 questions answered');
+  await see('2 due now');
+  const points = await book('A studied book').locator('strong').innerText();
+  await book('A book without questions').getByText('No questions yet').waitFor();
+  await step();
 
-    for (const [width, height] of [[390, 844], [1280, 800]]) {
-      for (const colorScheme of ['light', 'dark']) {
-        await app.setViewportSize({ width, height });
-        await app.emulateMedia({ colorScheme });
-        await step();
-        await app.screenshot({ path: `${videos}/score-${width}-${colorScheme}.png` });
-      }
+  for (const [width, height] of [[390, 844], [1280, 800]]) {
+    for (const colorScheme of ['light', 'dark']) {
+      await app.setViewportSize({ width, height });
+      await app.emulateMedia({ colorScheme });
+      await step();
+      await app.screenshot({ path: `${videos}/score-${width}-${colorScheme}.png` });
     }
-    const rows = await app.locator('.book').allInnerTexts();
-    return { errors, grades, points, rows };
-  } finally {
-    await context.close();
   }
+  const rows = await app.locator('.book').allInnerTexts();
+  return { grades, points, rows };
 }
