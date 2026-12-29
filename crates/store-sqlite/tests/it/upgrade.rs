@@ -1,13 +1,17 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use contract::Scope;
-use gateway_store::{Question, StudyStore};
+use gateway_store::{FileStore, Question, StudyStore};
 use rusqlite::params;
 use testkit::{run, samples};
 
 use crate::{file, open, raw};
 
 const VERSION_1: &str = include_str!("../../src/schema.sql");
+
+const VERSION_2: &str = "CREATE INDEX questions_of_book
+    ON questions (tenant, learner, book, id); PRAGMA user_version = 2;";
 
 fn made_by_version_1(path: &Path, scope: Scope, question: &Question) {
     let connection = raw(path);
@@ -56,5 +60,25 @@ fn a_database_of_version_1_opens_and_keeps_its_questions() {
     let store = open(&file.path);
 
     assert_eq!(run(store.questions(&scope, book)).unwrap(), [question]);
-    assert_eq!(version_of(&file.path), 2);
+    assert_eq!(version_of(&file.path), 3);
+}
+
+#[test]
+fn a_database_of_version_2_keeps_its_data_and_takes_a_file() {
+    let file = file();
+    let scope = samples::scope(1);
+    let question = samples::question(1);
+    made_by_version_1(&file.path, scope, &question);
+    raw(&file.path).execute_batch(VERSION_2).unwrap();
+    let (hash, bytes) = (samples::book(1).hash, Arc::<[u8]>::from(*b"%PDF"));
+
+    let store = open(&file.path);
+    run(store.put_file(&scope, &hash, Arc::clone(&bytes))).unwrap();
+    drop(store);
+    let store = open(&file.path);
+
+    assert_eq!(run(store.file(&scope, &hash)).unwrap(), bytes);
+    let kept = run(store.question(&scope, question.id)).unwrap();
+    assert_eq!(kept, Some(question));
+    assert_eq!(version_of(&file.path), 3);
 }

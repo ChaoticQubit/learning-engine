@@ -9,7 +9,7 @@ use std::task::Poll;
 use contract::{Memory, Scope, Timestamp};
 use gateway_store::{Answer, Book, Job, JobState, NewJob, Question, Store, StoreError};
 
-use super::{answers, attempts, claims, jobs, library, study};
+use super::{answers, attempts, claims, files, jobs, library, study};
 use crate::samples;
 
 /// One case that a store did not pass.
@@ -83,6 +83,7 @@ fn all() -> Vec<Case> {
         jobs::cases(),
         attempts::cases(),
         claims::cases(),
+        files::cases(),
     ]
     .into_iter()
     .flatten()
@@ -131,8 +132,8 @@ fn bystander() -> Scope {
     samples::scope(900)
 }
 
-/// Gives the bystander a record of each kind, with the hash of book 1 and the
-/// job key of job 1, which no other learner may be blocked by.
+/// Gives the bystander a record of each kind, with the hash of book 1 for its
+/// book and file and the job key of job 1, which no other learner may be blocked by.
 async fn settle(store: &dyn Store) -> Outcome {
     let scope = bystander();
     let book = Book {
@@ -141,6 +142,8 @@ async fn settle(store: &dyn Store) -> Outcome {
     };
     let pages = [samples::page(0, "theirs")];
     store.add_book(&scope, &book, &pages, &[]).await?;
+    let theirs = Arc::from(*b"theirs");
+    store.put_file(&scope, &book.hash, theirs).await?;
     let question = samples::question(902);
     let answer = samples::answer(903, question.id);
     store.add_questions(&scope, &[question], &[]).await?;
@@ -163,6 +166,7 @@ struct Belongings {
     memory: Option<Memory>,
     answers: Vec<Answer>,
     jobs: Vec<Job>,
+    file: Arc<[u8]>,
 }
 
 impl Belongings {
@@ -175,6 +179,7 @@ impl Belongings {
             memory: store.memory(&scope, question).await?,
             answers: store.answers(&scope, question).await?,
             jobs: store.jobs(&scope).await?,
+            file: store.file(&scope, &samples::book(1).hash).await?,
         })
     }
 }

@@ -2,6 +2,7 @@ mod answers;
 mod attempts;
 mod case;
 mod claims;
+mod files;
 mod jobs;
 mod library;
 mod study;
