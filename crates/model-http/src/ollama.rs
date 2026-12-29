@@ -1,4 +1,4 @@
-use gateway_model::{ModelError, Prompt, Usage};
+use gateway_model::{Leeway, ModelError, Prompt, Usage};
 use serde_json::{Value, json};
 
 use crate::reply::{Said, count, is_empty};
@@ -22,8 +22,10 @@ pub(crate) fn request(prompt: &Prompt, model: &str) -> Value {
     if prompt.is_quick() {
         request["think"] = json!(false);
     }
-    if prompt.is_close() {
-        request["options"]["temperature"] = json!(CLOSE_TEMPERATURE);
+    match prompt.leeway() {
+        Leeway::Usual => {}
+        Leeway::Little => request["options"]["temperature"] = json!(CLOSE_TEMPERATURE),
+        Leeway::None => request["options"]["temperature"] = json!(0),
     }
     request
 }
