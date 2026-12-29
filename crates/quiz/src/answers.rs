@@ -1,7 +1,7 @@
 use text::{Closeness, Phrase};
 
 use crate::error::QuizError;
-use crate::format::{Match, count_within, within_limit};
+use crate::format::{Match, count_within, within_answer_limit};
 
 const ACCEPTED: (usize, usize) = (1, 20);
 const WRONG: (usize, usize) = (0, 20);
@@ -21,7 +21,7 @@ impl<'a> Answers<'a> {
     pub(crate) fn validate(self) -> Result<(), QuizError> {
         let right = cleaned("accepted", self.accepted, ACCEPTED)?;
         let known = cleaned("wrong", self.wrong, WRONG)?;
-        let is_accepted = |wrong: &Phrase| closest(right.iter(), wrong) == Closeness::Same;
+        let is_accepted = |wrong: &Phrase| right.iter().any(|right| right.is_same(wrong));
         if known.iter().any(is_accepted) {
             return Err(QuizError::WrongIsAccepted);
         }
@@ -57,7 +57,7 @@ fn cleaned(
 ) -> Result<Vec<Phrase>, QuizError> {
     count_within(field, texts.len(), count)?;
     let clean = |text: &String| {
-        within_limit(field, text)?;
+        within_answer_limit(field, text)?;
         let phrase = Phrase::new(text);
         if phrase.is_empty() {
             return Err(QuizError::NoWords(field));

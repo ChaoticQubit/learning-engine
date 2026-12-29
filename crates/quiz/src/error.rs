@@ -1,7 +1,5 @@
 use std::fmt;
 
-use crate::format::LONGEST_TEXT;
-
 /// Why a question or a reply was refused. No message repeats what was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QuizError {
@@ -12,7 +10,8 @@ pub enum QuizError {
         column: usize,
     },
     Blank(&'static str),
-    TooLong(&'static str),
+    /// The field, and the most characters it may have.
+    TooLong(&'static str, usize),
     Count {
         field: &'static str,
         min: usize,
@@ -37,8 +36,8 @@ impl fmt::Display for QuizError {
                 "content is not the JSON of its format, at line {line} column {column}"
             ),
             Self::Blank(field) => write!(f, "{field} is blank"),
-            Self::TooLong(field) => {
-                write!(f, "{field} is longer than {LONGEST_TEXT} characters")
+            Self::TooLong(field, max) => {
+                write!(f, "{field} is longer than {max} characters")
             }
             Self::Count { field, min, max } => {
                 write!(f, "{field} must have {min} to {max} entries")
