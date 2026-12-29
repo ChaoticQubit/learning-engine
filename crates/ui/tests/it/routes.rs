@@ -67,3 +67,9 @@ fn a_title_cannot_change_the_address() {
         "/v1/books?title=A%26B%3DC%3F%20%231%20%2B50%25%20%2F%20%C3%A9.pdf~_-"
     );
 }
+
+#[test]
+fn the_routes_of_the_tree_and_of_a_round() {
+    assert_eq!(ui::sections(book()), format!("/v1/books/{ID}/sections"));
+    assert_eq!(ui::rounds(), "/v1/study/rounds");
+}
