@@ -3,11 +3,12 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use contract::{LongestSide, PageIndex, Picture};
-use gateway_pdf::{LONGEST_LABEL, PageWords, PdfDocument, PdfError};
+use gateway_pdf::{LONGEST_LABEL, Outline, PageWords, PdfDocument, PdfError, ValueError};
+use serde::de::DeserializeOwned;
 
 use crate::limits::no_later_than;
 use crate::process::{Pipes, Process};
-use crate::wire::{Answer, Question, Size, Text};
+use crate::wire::{Answer, Contents, Question, Size, Text};
 
 /// A document that is open in its process, until a call ends it.
 pub(crate) struct ProcessDocument {
@@ -40,6 +41,21 @@ impl ProcessDocument {
         *held = Some(process);
         Ok(answer?)
     }
+
+    /// Asks for one message and makes the value it stands for.
+    fn whole<S, T>(&self, question: &Question) -> Result<T, PdfError>
+    where
+        S: DeserializeOwned,
+        T: TryFrom<S, Error = ValueError>,
+    {
+        self.ask(|pipes| {
+            pipes.ask(question)?;
+            match pipes.value::<Answer<S>>()? {
+                Ok(sent) => T::try_from(sent).map(Ok).map_err(nonsense),
+                Err(refusal) => Ok(Err(refusal)),
+            }
+        })
+    }
 }
 
 impl PdfDocument for ProcessDocument {
@@ -57,14 +73,12 @@ impl PdfDocument for ProcessDocument {
         })
     }
 
+    fn outline(&self) -> Result<Outline, PdfError> {
+        self.whole::<Contents, _>(&Question::Outline)
+    }
+
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
-        self.ask(|pipes| {
-            pipes.ask(&Question::Words(page))?;
-            match pipes.value::<Answer<Text>>()? {
-                Ok(text) => PageWords::try_from(text).map(Ok).map_err(nonsense),
-                Err(refusal) => Ok(Err(refusal)),
-            }
-        })
+        self.whole::<Text, _>(&Question::Words(page))
     }
 
     fn picture(&self, page: PageIndex, longest_side: LongestSide) -> Result<Picture, PdfError> {

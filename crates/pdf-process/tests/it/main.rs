@@ -1,5 +1,6 @@
 mod labels;
 mod lifetime;
+mod outline;
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -8,7 +8,7 @@ use contract::{LongestSide, PageIndex};
 use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 
 use crate::frame;
-use crate::wire::{Answer, Question, Refusal, Size, Text};
+use crate::wire::{Answer, Contents, Question, Refusal, Size, Text};
 
 const LARGEST_FILE: usize = 512 << 20;
 const LONGEST_QUESTION: usize = 1024;
@@ -61,15 +61,26 @@ fn answer(
     };
     for question in questions {
         match question {
-            Question::Label(page) => {
-                let label = document.label(page).map_err(Refusal::from);
-                frame::write_value(&mut output, &label)?;
-            }
+            Question::Label(page) => label(document.as_ref(), page, &mut output)?,
+            Question::Outline => outline(document.as_ref(), &mut output)?,
             Question::Words(page) => words(document.as_ref(), page, &mut output)?,
             Question::Picture(page, side) => picture(document.as_ref(), page, side, &mut output)?,
         }
     }
     Ok(())
+}
+
+fn label(document: &dyn PdfDocument, page: PageIndex, to: &mut impl Write) -> io::Result<()> {
+    let label = document.label(page).map_err(Refusal::from);
+    frame::write_value(to, &label)
+}
+
+fn outline(document: &dyn PdfDocument, to: &mut impl Write) -> io::Result<()> {
+    let outline = document.outline();
+    let outline: Answer<Contents> = outline
+        .map(|outline| (&outline).into())
+        .map_err(Refusal::from);
+    frame::write_value(to, &outline)
 }
 
 fn words(document: &dyn PdfDocument, page: PageIndex, to: &mut impl Write) -> io::Result<()> {

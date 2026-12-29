@@ -6,7 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 use contract::{CharRange, LongestSide, PageIndex, Picture, Rect};
-use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader, Word};
+use gateway_pdf::{Outline, OutlineEntry, PageWords, PdfDocument, PdfError, PdfReader, Spot, Word};
 
 /// Set when the program shall stay after its input has ended.
 pub(crate) static STAY: OnceLock<()> = OnceLock::new();
@@ -51,6 +51,20 @@ impl PdfDocument for Document {
         }
     }
 
+    /// The file picks: a refusal, more than an answer holds, or bytes past the
+    /// protocol. Any other gives two entries titled with it.
+    fn outline(&self) -> Result<Outline, PdfError> {
+        if let Some(json) = self.text.strip_prefix("sends:") {
+            let length = u32::try_from(json.len()).map_err(|_| PdfError::Failed)?;
+            cut_answer(&[&length.to_le_bytes(), json.as_bytes()].concat())
+        }
+        match self.text.as_str() {
+            "refused" => Err(PdfError::Damaged),
+            "much" => entries(&self.text, 200),
+            _ => entries(&self.text, 2),
+        }
+    }
+
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
         match page.get() {
             0 => one_word(&self.text),
@@ -91,6 +105,19 @@ fn one_word(text: &str) -> Result<PageWords, PdfError> {
     let place = Rect::new(0.1, 0.2, 0.3, 0.4).map_err(|_| PdfError::Failed)?;
     let words = vec![Word { range, place }];
     PageWords::new(text.to_owned(), words).map_err(|_| PdfError::Failed)
+}
+
+/// Entries from page 7 on, each a level below the first, which has a spot.
+fn entries(title: &str, count: u32) -> Result<Outline, PdfError> {
+    let spot = Spot::new(None, Some(0.25)).map_err(|_| PdfError::Failed)?;
+    let entry = |at: u32| {
+        let page = PageIndex::new(7 + at);
+        let spot = (at == 0).then_some(spot);
+        OutlineEntry::new(title.to_owned(), u8::from(at > 0), page, spot)
+    };
+    let entries = (0..count).map(entry).collect::<Result<_, _>>();
+    let outline = entries.and_then(Outline::new);
+    outline.map_err(|_| PdfError::Failed)
 }
 
 fn hang() -> ! {
