@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use contract::PageIndex;
 
@@ -9,6 +10,12 @@ use crate::{LongestSide, PageWords, PdfError, Picture};
 /// moves the work to another thread.
 pub trait PdfReader: Send + Sync {
     fn open(&self, pdf: Arc<[u8]>) -> Result<Box<dyn PdfDocument>, PdfError>;
+
+    /// As `open`, and neither it nor a call on the document waits past `end`
+    /// where the reader can stop its work. Past it the document is lost.
+    fn open_until(&self, pdf: Arc<[u8]>, _end: Instant) -> Result<Box<dyn PdfDocument>, PdfError> {
+        self.open(pdf)
+    }
 }
 
 /// One opened PDF file.

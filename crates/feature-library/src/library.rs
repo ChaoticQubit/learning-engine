@@ -1,11 +1,12 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use contract::{AddedBook, BookCard, BookId, Scope, Timestamp};
 use gateway_pdf::PdfReader;
 use gateway_store::{Book, ContentHash, FileStore, LibraryStore, StoreError};
 use sha2::{Digest, Sha256};
 
-use crate::read_book::read_book;
+use crate::read_book::{READING_TIME, read_book};
 use crate::{LibraryError, OpenBook, ReadBook};
 
 const LONGEST_TITLE: usize = 300;
@@ -15,6 +16,7 @@ pub struct Library {
     books: Arc<dyn LibraryStore>,
     files: Arc<dyn FileStore>,
     reader: Arc<dyn PdfReader>,
+    reading: Duration,
 }
 
 impl Library {
@@ -27,13 +29,22 @@ impl Library {
             books,
             files,
             reader,
+            reading: READING_TIME,
+        }
+    }
+
+    /// The same library, which refuses a book that takes longer to read.
+    pub fn reading_within(self, time: Duration) -> Self {
+        Self {
+            reading: time,
+            ..self
         }
     }
 
     /// Takes seconds for a large file and blocks its thread, so the caller
     /// chooses which thread that is.
     pub fn read(&self, pdf: Arc<[u8]>) -> Result<ReadBook, LibraryError> {
-        read_book(self.reader.as_ref(), pdf)
+        read_book(self.reader.as_ref(), pdf, self.reading)
     }
 
     /// Adding a file the learner already has gives that book and keeps its

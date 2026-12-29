@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use contract::{BookId, CharRange, Code, PageIndex, Scope};
-use engine::Engine;
+use engine::{Engine, EngineError};
+use feature_library::LibraryError;
 use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 use pdf_local::LocalPdf;
 use tempfile::TempDir;
@@ -180,4 +181,12 @@ async fn reading_a_pdf_does_not_hold_up_other_calls() {
     assert_eq!(books.list(&me).await.expect("a list").len(), 1);
     tell.send(()).expect("the reader waits");
     paging.await.expect("no panic").expect("a page");
+}
+
+#[test]
+fn a_book_that_takes_too_long_is_refused_in_words_for_the_learner() {
+    let refused = EngineError::from(LibraryError::TooSlow);
+
+    assert_eq!(refused.code, Code::Refused);
+    assert_eq!(refused.message, "reading this book takes too long");
 }
