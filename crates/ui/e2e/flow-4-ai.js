@@ -42,8 +42,8 @@ async (kit) => {
   await stage('kept');
 
   await link('Today').click();
-  await see('1 question waits.');
-  await link('Study').click();
+  await see('One stop today');
+  await link('Set off').click();
   await see('Question 1 of 1');
   await stage('asked');
   const typed = app.getByLabel('Your answer');

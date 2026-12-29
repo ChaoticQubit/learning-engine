@@ -3,8 +3,8 @@
 async (kit) => {
   const { app, see, stage, button, link, field, ensure, book, settings } = kit;
   await app.goto(settings.base);
-  await see('Start with a book');
-  await see('Add a PDF, pick a passage and make your first question.');
+  await see('Which book do we walk first?');
+  await see('A PDF is enough.');
   await stage('nothing-there');
   await link('Add a book').press('Enter');
   await see('No books yet. Add a PDF to begin.');

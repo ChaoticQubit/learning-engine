@@ -8,7 +8,7 @@ async (kit) => {
   const title = app.getByLabel('Title', { exact: true });
   kit.expect(/(status|console) \/v1\/books\?title=.* 400/);
   await app.goto(base);
-  await see('Start with a book');
+  await see('Which book do we walk first?');
   await app.getByRole('link', { name: 'Add a book' }).press('Enter');
   await see('No books yet');
 

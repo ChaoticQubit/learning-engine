@@ -18,7 +18,7 @@ async (kit) => {
     const questions = await texts('.question');
     await stage(`questions-${round}`);
     await link('Today').click();
-    await see('1 question waits.');
+    await see('One stop today');
     await stage(`today-${round}`);
     return { books, questions };
   };
@@ -26,7 +26,7 @@ async (kit) => {
   await kit.addBook(settings.pdf, 'The SI');
   await kit.seed('The SI', 30, contents);
   await link('Today').click();
-  await link('Study').click();
+  await link('Set off').click();
   for (let turn = 1; turn <= 2; turn++) {
     await see(`Question ${turn} of 3`);
     const prompt = await app.locator('#question').innerText();
