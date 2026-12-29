@@ -9,9 +9,9 @@ use contract::{
     QuestionId, Quote, Reading, Rect, Ruling, Scope, Timestamp,
 };
 use gateway_store::{
-    Answer, Book, Claim, ContentHash, FileStore, Grader, InvalidContentHash, Job, JobState,
-    JobStore, LibraryStore, NewJob, OUT_OF_TIME, PageText, PlacedQuestion, Question, QuestionState,
-    Store, StoreError, StudyStore, Taken, TaskKind, Wanted, Work,
+    Answer, Book, Claim, ContentHash, Drawn, FileStore, Grader, InvalidContentHash, Job, JobState,
+    JobStore, LibraryStore, NewJob, OUT_OF_TIME, PageText, Part, PlacedQuestion, Question,
+    QuestionState, Store, StoreError, StudyStore, Taken, TaskKind, Wanted, Work,
 };
 use pinned::{A, B, C, pinned, refusal, uuid};
 use registry::{InvalidName, OptionId, Registry};
@@ -60,6 +60,20 @@ impl StudyStore for Fake {
 
     async fn due(&self, _: &Scope, _: Timestamp, _: u32) -> Result<Vec<Question>, StoreError> {
         Ok(Vec::new())
+    }
+
+    async fn round(
+        &self,
+        _: &Scope,
+        _: &[Part],
+        _: Timestamp,
+        _: u32,
+    ) -> Result<Drawn, StoreError> {
+        Ok(Drawn {
+            questions: Vec::new(),
+            total: 0,
+            due: 0,
+        })
     }
 
     async fn memory(&self, _: &Scope, _: QuestionId) -> Result<Option<Memory>, StoreError> {

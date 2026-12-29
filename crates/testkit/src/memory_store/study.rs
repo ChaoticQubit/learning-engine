@@ -1,7 +1,9 @@
+use std::cmp::Ordering;
+
 use async_trait::async_trait;
-use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
+use contract::{BookId, Grade, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, NewJob, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
+    Answer, Drawn, NewJob, Part, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
 };
 
 use super::MemoryStore;
@@ -68,6 +70,16 @@ impl StudyStore for MemoryStore {
         limit: u32,
     ) -> Result<Vec<Question>, StoreError> {
         self.step(|state| Ok(due(state, scope, now, limit)))
+    }
+
+    async fn round(
+        &self,
+        scope: &Scope,
+        chosen: &[Part],
+        now: Timestamp,
+        limit: u32,
+    ) -> Result<Drawn, StoreError> {
+        self.step(|state| Ok(round(state, scope, chosen, now, limit)))
     }
 
     async fn memory(
@@ -155,6 +167,86 @@ fn due(state: &State, scope: &Scope, now: Timestamp, limit: u32) -> Vec<Question
         .take(usize::try_from(limit).unwrap_or(usize::MAX))
         .map(|(_, question)| question.clone())
         .collect()
+}
+
+fn round(state: &State, scope: &Scope, chosen: &[Part], now: Timestamp, limit: u32) -> Drawn {
+    let is_due = |question: &Question| {
+        let memory = state.memories.get(&question.id);
+        memory.is_none_or(|memory| memory.due() <= now)
+    };
+    let is_in = |question: &&Question| match chosen {
+        [] => is_due(question),
+        parts => parts.iter().any(|part| holds(part, question)),
+    };
+    let mut found: Vec<&Question> = owned(&state.questions, scope)
+        .filter(|question| question.state == QuestionState::Active)
+        .filter(is_in)
+        .collect();
+    found.sort_by(|a, b| turn(state, a, now).order(&turn(state, b, now)));
+    let count = |count: usize| u32::try_from(count).unwrap_or(u32::MAX);
+    let total = count(found.len());
+    let due = count(found.iter().filter(|question| is_due(question)).count());
+    let most = usize::try_from(limit).unwrap_or(usize::MAX);
+    let questions = found.into_iter().take(most).cloned().collect();
+    Drawn {
+        questions,
+        total,
+        due,
+    }
+}
+
+fn holds(part: &Part, question: &Question) -> bool {
+    if question.book != Some(part.book) {
+        return false;
+    }
+    let Some(spans) = &part.spans else {
+        return true;
+    };
+    question.place().is_some_and(|place| {
+        let takes =
+            |span: &gateway_store::Span| span.from <= place && span.to.is_none_or(|to| place < to);
+        spans.iter().any(takes)
+    })
+}
+
+/// Where a question stands in the order of a round.
+struct Turn {
+    ahead: bool,
+    new: bool,
+    share: Option<f64>,
+    due: Option<Timestamp>,
+    id: QuestionId,
+}
+
+impl Turn {
+    fn order(&self, other: &Self) -> Ordering {
+        let larger = |a: Option<f64>, b: Option<f64>| match (a, b) {
+            (Some(a), Some(b)) => b.total_cmp(&a),
+            _ => b.is_some().cmp(&a.is_some()),
+        };
+        (self.ahead, self.new)
+            .cmp(&(other.ahead, other.new))
+            .then_with(|| larger(self.share, other.share))
+            .then_with(|| (self.due, self.id).cmp(&(other.due, other.id)))
+    }
+}
+
+fn turn(state: &State, question: &Question, now: Timestamp) -> Turn {
+    let due = state.memories.get(&question.id).map(|memory| memory.due());
+    let ahead = due.is_some_and(|due| due > now);
+    let answers = state.answers.values().map(|(_, answer)| answer);
+    let counted =
+        answers.filter(|answer| answer.question == question.id && answer.grade != Grade::Unsure);
+    let last = counted.map(|answer| answer.at).max();
+    let share = last.zip(due).filter(|(last, due)| ahead && due > last);
+    let millis = |from: Timestamp, to: Timestamp| (to.as_millis() - from.as_millis()) as f64;
+    Turn {
+        ahead,
+        new: due.is_none(),
+        share: share.map(|(last, due)| millis(last, now) / millis(last, due)),
+        due,
+        id: question.id,
+    }
 }
 
 fn record_answer(

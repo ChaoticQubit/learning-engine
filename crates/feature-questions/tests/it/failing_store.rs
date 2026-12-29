@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use async_trait::async_trait;
 use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, NewJob, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
+    Answer, Drawn, NewJob, Part, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
 };
 use testkit::MemoryStore;
 
@@ -77,6 +77,16 @@ impl StudyStore for FailingStore {
         limit: u32,
     ) -> Result<Vec<Question>, StoreError> {
         self.inner.due(scope, now, limit).await
+    }
+
+    async fn round(
+        &self,
+        scope: &Scope,
+        chosen: &[Part],
+        now: Timestamp,
+        limit: u32,
+    ) -> Result<Drawn, StoreError> {
+        self.inner.round(scope, chosen, now, limit).await
     }
 
     async fn memory(
