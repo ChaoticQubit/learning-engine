@@ -57,6 +57,7 @@ impl Questions {
 
     /// Saves `new` in place of `old`, with the origin of `old`, then rejects
     /// `old`. Sending it again finishes a replace that stopped between the two.
+    /// A rejected `old` takes only a `new` that is already saved.
     pub async fn replace(
         &self,
         scope: &Scope,
@@ -67,10 +68,22 @@ impl Questions {
         if question.id == old {
             return Err(QuestionsError::Refused(Refusal::SameId));
         }
-        question.origin = self.stored(scope, old).await?.origin;
+        let before = self.stored(scope, old).await?;
+        if before.state == QuestionState::Rejected {
+            self.saved_before(scope, question.id).await?;
+        }
+        question.origin = before.origin;
         let made = self.save(scope, question).await?;
         self.reject(scope, old).await?;
         Ok(made)
+    }
+
+    /// Lets a replace be sent again, and nothing else.
+    async fn saved_before(&self, scope: &Scope, id: QuestionId) -> Result<(), QuestionsError> {
+        match self.store.question(scope, id).await? {
+            Some(_) => Ok(()),
+            None => Err(QuestionsError::Refused(Refusal::Rejected)),
+        }
     }
 
     async fn save(

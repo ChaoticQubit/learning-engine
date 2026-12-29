@@ -53,6 +53,17 @@ impl<T: DeserializeOwned, S: Send + Sync> FromRequest<S> for JsonBody<T> {
     }
 }
 
+/// For a POST that has no body and still has to say it is JSON.
+pub(crate) struct SaidJson;
+
+impl<S: Send + Sync> FromRequestParts<S> for SaidJson {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, ApiError> {
+        expect_kind(&parts.headers, "application/json").map(|()| Self)
+    }
+}
+
 /// The file of a book, refused before it is read when it says it is too large.
 pub(crate) struct PdfBody(pub(crate) Arc<[u8]>);
 

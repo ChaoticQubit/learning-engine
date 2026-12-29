@@ -42,7 +42,7 @@ impl fmt::Display for Refusal {
         f.write_str(match self {
             Self::TooManyQuotes => "a question has at most 5 quotes",
             Self::BlankQuote => "a quote has no text",
-            Self::Rejected => "a rejected question cannot be accepted",
+            Self::Rejected => "a rejected question stays rejected",
             Self::SameId => "a replacement needs a new id",
             Self::IdInUse => "the id is in use for another question",
         })
