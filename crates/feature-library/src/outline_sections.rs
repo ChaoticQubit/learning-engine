@@ -51,7 +51,7 @@ impl Reading<'_> {
                 Ok(words) => words,
             };
             for (entry, start) in on_page {
-                start.character = character_at(words.words(), entry.spot());
+                start.character = character_at(&words, entry.title(), entry.spot());
             }
         }
         Ok(Some(starts))
