@@ -8,7 +8,8 @@ use crate::reply::{Proposed, Reply};
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
-const POINTING: [&str; 5] = [
+const POINTING: [&str; 6] = [
+    "provided text",
     "the passage",
     "this passage",
     "the text",
@@ -85,11 +86,15 @@ fn points_at_the_text(question: &str) -> bool {
     POINTING.iter().any(holds)
 }
 
-/// A question without its case, its spacing and the mark at its end. Signs
-/// within it stay, because they can make it another question.
+/// A question without its case, its spacing, the length of its gap and the
+/// mark at its end. Signs within it stay, because they can make it another
+/// question.
 fn asked_as(question: &str) -> String {
     let words: Vec<&str> = question.split_whitespace().collect();
-    let line = words.join(" ").to_lowercase();
+    let mut line = words.join(" ").to_lowercase();
+    while line.contains("__") {
+        line = line.replace("__", "_");
+    }
     line.trim_end_matches(['?', '.', ' ']).to_owned()
 }
 
@@ -122,7 +127,8 @@ fn content(proposed: Proposed) -> Result<Content, Dropped> {
 
 fn cloze(sentence: &str, answer: String) -> Result<ClozeContent, Dropped> {
     let (before, after) = sentence.split_once(GAP).ok_or(Dropped::NoGap)?;
-    if after.contains(GAP) || after.starts_with('_') {
+    let after = after.trim_start_matches('_');
+    if after.contains(GAP) {
         return Err(Dropped::NoGap);
     }
     Ok(ClozeContent {

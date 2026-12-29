@@ -1,4 +1,4 @@
-use contract::QuestionKind;
+use contract::{Content, QuestionKind};
 use feature_drafts::{Dropped, sift};
 use quiz::QuizError;
 use serde_json::{Value, json};
@@ -48,6 +48,7 @@ fn a_question_that_points_at_the_text_is_dropped() {
         "What, in the text, is the fly-wheel?",
         "According to the text, what is the fly-wheel?",
         "What does the text call the fly-wheel?",
+        "In the provided text, what is the fly-wheel?",
         "What is the fly-wheel in this passage?",
         "In the author's view, what is the fly-wheel?",
     ] {
@@ -102,6 +103,20 @@ fn questions_that_differ_only_in_a_sign_are_no_repeat() {
 }
 
 #[test]
+fn a_blank_with_a_longer_gap_is_a_repeat() {
+    let blank = |gap: &str| {
+        let mut blank = with("question", json!(format!("Habit keeps us within {gap}.")));
+        blank["kind"] = json!("blank");
+        blank["answer"] = json!("the bounds of ordinance");
+        blank
+    };
+    assert_eq!(
+        why(&[blank("___"), blank("_______")]),
+        [None, Some(Dropped::Repeated)]
+    );
+}
+
+#[test]
 fn a_blank_needs_exactly_one_gap() {
     for question in ["Habit keeps us in bounds.", "___ keeps us in ___."] {
         let mut blank = with("question", json!(question));
@@ -109,6 +124,23 @@ fn a_blank_needs_exactly_one_gap() {
         blank["answer"] = json!("ordinance");
         assert_eq!(why(&[blank]), [Some(Dropped::NoGap)], "{question}");
     }
+}
+
+#[test]
+fn a_gap_drawn_longer_than_three_marks_is_still_one_gap() {
+    let mut blank = with(
+        "question",
+        json!("Habit keeps us within the bounds of _______."),
+    );
+    blank["kind"] = json!("blank");
+    blank["answer"] = json!("ordinance");
+    let json = reply(&[blank]).expect("a reply");
+    let sifted = sift(PASSAGE, &wish(1), &json).expect("the asked shape");
+    let [Ok(Content::Cloze(cloze))] = &sifted[..] else {
+        panic!("one blank is kept, not {sifted:?}")
+    };
+    let around = (cloze.before.as_str(), cloze.after.as_str());
+    assert_eq!(around, ("Habit keeps us within the bounds of ", "."));
 }
 
 #[test]
