@@ -40,14 +40,26 @@ pub fn placed(outline: &Outline, cards: &[QuestionCard]) -> Placed {
     Placed { under, all }
 }
 
+/// Goes down from the top as the server does when it counts: at each level the
+/// last section that starts at or before the question, and not before the
+/// section it is in.
 fn holder(outline: &Outline, card: &QuestionCard) -> Option<usize> {
     let quote = card.quotes.first()?;
     let place = Place {
         page: quote.page,
         character: quote.range.start(),
     };
-    outline
-        .sections()
-        .iter()
-        .rposition(|section| section.start <= place && section.end.is_none_or(|end| place < end))
+    let mut found: Option<(Place, usize)> = None;
+    loop {
+        let below = outline.children(found.map(|(_, at)| at)).iter();
+        let starts = below.filter_map(|&at| Some((outline.section(at)?.start, at)));
+        let floor = found.map(|(start, _)| start);
+        let next = starts
+            .filter(|&(start, _)| start <= place && floor.is_none_or(|floor| start >= floor))
+            .max();
+        if next.is_none() {
+            return found.map(|(_, at)| at);
+        }
+        found = next;
+    }
 }

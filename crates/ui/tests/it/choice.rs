@@ -113,3 +113,13 @@ fn a_choice_survives_being_kept() {
     assert_eq!(Choice::read(&kept), choice);
     assert_eq!(Choice::read("not a choice"), Choice::default());
 }
+
+#[test]
+fn a_book_ticked_in_between_does_not_name_the_first_one_twice() {
+    let other = contract::BookId::from_bytes([8; 16]);
+    let mut choice = ticked(&[1]);
+    choice.toggle(other, &outline(), 3);
+    choice.toggle(BOOK, &outline(), 3);
+
+    assert_eq!(choice.books(), [BOOK, other]);
+}

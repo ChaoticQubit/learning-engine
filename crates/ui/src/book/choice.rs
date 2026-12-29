@@ -33,8 +33,12 @@ impl Choice {
 
     /// The books anything is ticked in.
     pub fn books(&self) -> Vec<BookId> {
-        let mut books: Vec<BookId> = self.0.iter().map(|picked| picked.chosen.book).collect();
-        books.dedup();
+        let mut books = Vec::new();
+        for picked in &self.0 {
+            if !books.contains(&picked.chosen.book) {
+                books.push(picked.chosen.book);
+            }
+        }
         books
     }
 

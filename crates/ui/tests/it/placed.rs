@@ -61,3 +61,24 @@ fn a_question_stands_under_the_deepest_section_that_holds_its_place() {
         "a question without a place too"
     );
 }
+
+#[test]
+fn a_section_that_starts_before_the_one_it_is_in_holds_nothing() {
+    let mut chapter = section(0, 0, 2);
+    chapter.start = at(10);
+    let mut stray = section(1, 1, 0);
+    stray.start = at(1);
+    let mut below = section(2, 1, 1);
+    below.start = at(12);
+    let outline = Outline::new(vec![chapter, stray, below]);
+    let cards = [
+        card(1, Some(11), QuestionState::Active),
+        card(2, Some(13), QuestionState::Active),
+        card(3, Some(5), QuestionState::Active),
+    ];
+
+    let placed = placed(&outline, &cards);
+
+    let count = |at: usize| placed.under(Some(at)).len();
+    assert_eq!([count(0), count(1), count(2)], [1, 0, 1]);
+}
