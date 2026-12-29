@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use contract::{
     AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
     DraftQuestions, DraftsRequest, ErrorBody, Grade, Judgement, ModelState, NewQuestion, PageIndex,
-    PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
+    PageView, QuestionCard, QuestionId, Quote, Reading, Reply, Ruling, StudyCards, Verdict,
 };
 use ui::{Backend, BackendError};
 
@@ -28,6 +28,12 @@ pub(crate) struct Fake {
     pub(crate) faults: RefCell<VecDeque<Fault>>,
     pub(crate) saved: RefCell<HashMap<AnswerId, String>>,
     pub(crate) sent: RefCell<Vec<AnswerId>>,
+    /// What the AI says, one for each time it is asked; then there is none.
+    pub(crate) rulings: RefCell<VecDeque<Result<Ruling, BackendError>>>,
+    /// The replies the AI was asked about.
+    pub(crate) asked: RefCell<Vec<AnswerId>>,
+    /// The replies a judgement was about.
+    pub(crate) judged: RefCell<Vec<AnswerId>>,
     /// While set, no call comes back.
     pub(crate) held: Cell<bool>,
 }
@@ -36,6 +42,12 @@ impl Fake {
     pub(crate) fn failing(faults: impl IntoIterator<Item = Fault>) -> Self {
         let fake = Self::default();
         fake.faults.borrow_mut().extend(faults);
+        fake
+    }
+
+    pub(crate) fn ruling(rulings: impl IntoIterator<Item = Result<Ruling, BackendError>>) -> Self {
+        let fake = Self::default();
+        fake.rulings.borrow_mut().extend(rulings);
         fake
     }
 
@@ -90,6 +102,15 @@ pub(crate) fn verdict(grade: Grade) -> Verdict {
     }
 }
 
+/// The verdict the AI gives with `ruling`.
+pub(crate) fn ruled(ruling: Ruling) -> Verdict {
+    let reason = "You said why.".to_owned();
+    Verdict {
+        reading: Some(Reading { ruling, reason }),
+        ..verdict(ruling.grade())
+    }
+}
+
 pub(crate) fn poll_once<F: Future>(future: Pin<&mut F>) -> Poll<F::Output> {
     future.poll(&mut Context::from_waker(Waker::noop()))
 }
@@ -117,8 +138,26 @@ macro_rules! fake_backend {
             }
 
             async fn judge(&self, said: &Judgement) -> Result<Verdict, BackendError> {
+                self.judged.borrow_mut().push(said.answer);
                 let grade = if said.knew { Grade::Good } else { Grade::Again };
                 self.take(said.id, said.knew.to_string(), grade).await
+            }
+
+            async fn ask_judge(
+                &self,
+                _: QuestionId,
+                answer: AnswerId,
+            ) -> Result<Verdict, BackendError> {
+                self.released().await;
+                self.asked.borrow_mut().push(answer);
+                let next = self.rulings.borrow_mut().pop_front();
+                let none = || {
+                    Err(BackendError::Answered(ErrorBody {
+                        code: Code::NoModel,
+                        message: "no model is set up".to_owned(),
+                    }))
+                };
+                next.unwrap_or_else(none).map(ruled)
             }
 
             $(async fn $name(&self, $(_: $argument),*) -> Result<$found, BackendError> {
@@ -145,6 +184,5 @@ fake_backend! {
     fn restore(QuestionId) -> ();
     fn cards(u32) -> StudyCards;
     fn model() -> ModelState;
-    fn ask_judge(QuestionId, AnswerId) -> Verdict;
     fn drafts(BookId, &DraftsRequest) -> DraftQuestions;
 }
