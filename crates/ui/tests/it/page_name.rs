@@ -62,3 +62,14 @@ fn the_place_in_a_book_is_said_with_the_number_of_its_pages() {
     assert_eq!(place_name(2, &numbered), "Page 22 of 3");
     assert_eq!(place_name(0, &numbered), "Sheet 1 of 3");
 }
+
+#[test]
+fn a_page_with_a_name_in_place_of_a_number_goes_by_that_name() {
+    let named = ["Cover", "Back Cover", "xii", "A-3", "D"].map(|it| Some(it.to_owned()));
+    assert_eq!(page_name(0, &named), "Cover");
+    assert_eq!(page_name(1, &named), "Back Cover");
+    assert_eq!(page_name(2, &named), "Page xii");
+    assert_eq!(page_name(3, &named), "Page A-3");
+    assert_eq!(page_name(4, &named), "Page D");
+    assert_eq!(place_name(0, &named), "Cover, 1 of 5");
+}

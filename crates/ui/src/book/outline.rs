@@ -86,6 +86,13 @@ impl Outline {
         }
     }
 
+    /// The page that reading starts on when `open` is the section opened last.
+    /// The first page stands for the place where the book was left.
+    pub fn reading(&self, open: Option<usize>) -> u32 {
+        let section = open.and_then(|at| self.section(at));
+        section.map_or(0, |section| section.start.page.get())
+    }
+
     /// The rows to draw when the sections in `open` are open.
     pub fn visible(&self, open: &BTreeSet<usize>) -> Vec<Line> {
         let mut lines = Vec::new();

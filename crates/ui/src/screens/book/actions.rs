@@ -24,12 +24,18 @@ pub(crate) fn Actions(
 ) -> Element {
     let mut practice = use_context::<Practice>();
     let flat = outline.children(None).is_empty();
+    let open = (opened.last)();
+    let page = outline.reading(open);
+    let read = match open {
+        Some(at) => format!("Read this {}", outline.kind(at)),
+        None => "Read".to_owned(),
+    };
     rsx! {
         div { class: "book-actions",
             if !flat {
                 h2 { "Chapters" }
             }
-            a { class: "button", href: Place::Page { book, page: 0 }.address(), "Read" }
+            a { class: "button", href: Place::Page { book, page }.address(), "{read}" }
             a {
                 class: "button",
                 href: Place::Pick.address(),
