@@ -9,6 +9,8 @@ use gateway_model::{Completion, Model, ModelError, Prompt, Usage};
 
 use crate::honest::agreeing;
 
+const NOT_HELD: ModelError = ModelError::Rejected { status: Some(404) };
+
 /// A model that says what the test tells it to, one reply for each call.
 #[derive(Default)]
 pub struct ScriptedModel {
@@ -22,6 +24,7 @@ pub struct ScriptedModel {
     written: Option<Mutex<Vec<String>>>,
     loads: AtomicUsize,
     stuck: bool,
+    missing: bool,
 }
 
 impl ScriptedModel {
@@ -68,6 +71,14 @@ impl ScriptedModel {
         Self {
             stuck: true,
             ..Self::saying(replies)
+        }
+    }
+
+    /// A model the provider does not hold, however often it is asked.
+    pub fn missing() -> Self {
+        Self {
+            missing: true,
+            ..Self::default()
         }
     }
 
@@ -141,12 +152,18 @@ impl Model for ScriptedModel {
         if self.stuck {
             pending::<()>().await;
         }
+        if self.missing {
+            return Err(NOT_HELD);
+        }
         Ok(())
     }
 
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
         locked(&self.asked).push(prompt.clone());
         let _open = Open::of(&self.open);
+        if self.missing {
+            return Err(NOT_HELD);
+        }
         self.released().await;
         if let Some(reply) = self.checked(prompt) {
             return Ok(completion(reply));
