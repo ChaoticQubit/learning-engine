@@ -32,6 +32,10 @@ async (kit) => {
   await stage('picked');
 
   const first = cards.nth(0);
+  await first.getByRole('button', { name: /^Change: / }).click();
+  await heading('Change the proposal');
+  await stage('changing');
+  await button('Cancel').click();
   const answer = (await first.innerText()).match(/^Answer: (.*)$/m)[1];
   await first.getByRole('button', { name: /^Keep: / }).click();
   await first.getByText('Kept.').waitFor();

@@ -1,6 +1,7 @@
 // Run on two programs with empty data folders: one at `base` started with
 // --ollama, one at `bare` without it. Settings for compose.sh:
-// { base, bare, pdf, videos }. `pdf` has running text on page `number`. It
+// { base, bare, pdf, videos }. `pdf` has running text on page `number`, and
+// 484 words in over 2,000 characters on page 42. It
 // gives back the proposals the model made.
 async (kit) => {
   const { app, ensure, button, field } = kit;
