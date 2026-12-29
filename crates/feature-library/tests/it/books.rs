@@ -1,6 +1,6 @@
-use contract::{BookId, CharRange, PageIndex, Timestamp};
+use contract::{BookId, CharRange, LongestSide, PageIndex, Timestamp};
 use feature_library::LibraryError;
-use gateway_pdf::{LongestSide, PdfError};
+use gateway_pdf::PdfError;
 use gateway_store::StoreError;
 use testkit::run;
 use testkit::samples::{id, scope};

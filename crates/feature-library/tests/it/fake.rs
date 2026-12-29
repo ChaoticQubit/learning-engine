@@ -2,9 +2,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
-use contract::{AddedBook, BookId, CharRange, PageIndex, Rect, Scope, Timestamp};
+use contract::{
+    AddedBook, BookId, CharRange, LongestSide, PageIndex, Picture, Rect, Scope, Timestamp,
+};
 use feature_library::{Library, LibraryError};
-use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, PdfReader, Picture, Word};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader, Word};
 use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError};
 use testkit::{MemoryStore, run};
 

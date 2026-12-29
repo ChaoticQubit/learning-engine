@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use contract::{PageIndex, PageView, PageWord};
-use gateway_pdf::{LongestSide, PdfDocument, Picture};
+use contract::{LongestSide, PageIndex, PageView, PageWord, Picture};
+use gateway_pdf::PdfDocument;
 
 use crate::LibraryError;
 
