@@ -67,7 +67,8 @@ pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
     accept, answer_ruling, answers, book, books, drafts, judgements, labels, model, new_question,
-    page, picture, questions, quote, reject, replace, restore, score, study_cards,
+    page, picture, questions, quote, reject, replace, restore, rounds, score, sections,
+    study_cards,
 };
 pub use scenery::cover::Cover;
 pub use scenery::curve::{hill, smooth};

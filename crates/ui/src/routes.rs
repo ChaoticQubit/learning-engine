@@ -15,6 +15,10 @@ pub fn book(book: BookId) -> String {
     format!("/v1/books/{}", book.uuid())
 }
 
+pub fn sections(of: BookId) -> String {
+    format!("{}/sections", book(of))
+}
+
 pub fn labels(of: BookId) -> String {
     format!("{}/labels", book(of))
 }
@@ -61,6 +65,11 @@ pub fn replace(question: QuestionId) -> String {
 
 pub fn study_cards(limit: u32) -> String {
     format!("/v1/study/cards?limit={limit}")
+}
+
+/// Where a round on what the learner chose is asked for.
+pub fn rounds() -> String {
+    "/v1/study/rounds".to_owned()
 }
 
 pub fn answers() -> String {
