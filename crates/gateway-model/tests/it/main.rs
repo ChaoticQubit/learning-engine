@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use gateway_model::{
-    Completion, Field, Fields, Items, Model, ModelError, Prompt, PromptError, Shape, Usage, Words,
+    Completion, Field, Fields, Items, Leeway, Model, ModelError, Prompt, PromptError, Shape, Usage,
+    Words,
 };
 use registry::{OptionId, Registry};
 use testkit::run;
@@ -191,7 +192,7 @@ fn a_prompt_asks_for_thought_unless_it_is_made_quick() {
     }]);
     let shape = Shape::Object(fields.expect("a good shape"));
     let prompt = Prompt::new("r".into(), "i".into(), shape, 1).expect("a good prompt");
-    assert!(!prompt.is_quick() && !prompt.is_close());
+    assert!(!prompt.is_quick() && prompt.leeway() == Leeway::Usual);
     let asked = prompt.quickly().closely();
-    assert!(asked.is_quick() && asked.is_close());
+    assert!(asked.is_quick() && asked.leeway() == Leeway::Little);
 }

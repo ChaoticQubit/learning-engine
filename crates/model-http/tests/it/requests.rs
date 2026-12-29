@@ -161,15 +161,21 @@ async fn a_quick_prompt_turns_thinking_off_where_that_is_a_choice() {
 }
 
 #[tokio::test]
-async fn a_close_prompt_lowers_the_temperature_of_a_local_model_only() {
-    let close = sent_of(prompt().closely(), Provider::Ollama, false).await;
-    let usual = sent(Provider::Ollama, false).await;
-    let mut expected: serde_json::Value = serde_json::from_str(&usual.body).expect("JSON");
-    expected["options"]["temperature"] = serde_json::json!(0.5);
-    let close: serde_json::Value = serde_json::from_str(&close.body).expect("JSON");
-    assert_eq!(close, expected);
-    for provider in [Provider::Anthropic, Provider::OpenAi] {
-        let close = sent_of(prompt().closely(), provider, true).await;
-        assert_eq!(close.body, sent(provider, true).await.body);
+async fn little_leeway_lowers_the_temperature_of_a_local_model_only() {
+    let cases = [
+        (prompt().closely(), serde_json::json!(0.5)),
+        (prompt().exactly(), serde_json::json!(0)),
+    ];
+    for (asked, temperature) in cases {
+        let usual = sent(Provider::Ollama, false).await;
+        let mut expected: serde_json::Value = serde_json::from_str(&usual.body).expect("JSON");
+        expected["options"]["temperature"] = temperature;
+        let local = sent_of(asked.clone(), Provider::Ollama, false).await;
+        let local: serde_json::Value = serde_json::from_str(&local.body).expect("JSON");
+        assert_eq!(local, expected);
+        for provider in [Provider::Anthropic, Provider::OpenAi] {
+            let paid = sent_of(asked.clone(), provider, true).await;
+            assert_eq!(paid.body, sent(provider, true).await.body);
+        }
     }
 }

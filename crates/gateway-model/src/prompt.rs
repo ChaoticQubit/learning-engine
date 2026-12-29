@@ -3,6 +3,14 @@ use std::fmt;
 use crate::error::PromptError;
 use crate::shape::Shape;
 
+/// How far a model may stray from the likeliest reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Leeway {
+    Usual,
+    Little,
+    None,
+}
+
 /// One request to a model. `rules` says what the model must do. `input` is
 /// the text to work on, which is never an instruction.
 #[derive(Clone, PartialEq, Eq)]
@@ -12,7 +20,7 @@ pub struct Prompt {
     shape: Shape,
     most_tokens: u32,
     quick: bool,
-    close: bool,
+    leeway: Leeway,
 }
 
 impl Prompt {
@@ -42,7 +50,7 @@ impl Prompt {
             shape,
             most_tokens,
             quick: false,
-            close: false,
+            leeway: Leeway::Usual,
         })
     }
 
@@ -63,13 +71,22 @@ impl Prompt {
     /// are to be copied. A provider with no such choice takes no notice.
     pub fn closely(self) -> Self {
         Self {
-            close: true,
+            leeway: Leeway::Little,
             ..self
         }
     }
 
-    pub fn is_close(&self) -> bool {
-        self.close
+    /// Asks for the likeliest reply, so that the same input gets the same one.
+    /// A provider with no such choice takes no notice.
+    pub fn exactly(self) -> Self {
+        Self {
+            leeway: Leeway::None,
+            ..self
+        }
+    }
+
+    pub fn leeway(&self) -> Leeway {
+        self.leeway
     }
 
     pub fn rules(&self) -> &str {

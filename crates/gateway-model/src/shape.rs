@@ -78,6 +78,16 @@ pub struct Field {
     pub shape: Shape,
 }
 
+impl Field {
+    pub fn new(name: &str, note: &str, shape: Shape) -> Self {
+        Self {
+            name: name.into(),
+            note: note.into(),
+            shape,
+        }
+    }
+}
+
 /// The fields of an object, in the order given.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fields(Vec<Field>);

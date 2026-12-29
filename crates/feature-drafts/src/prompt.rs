@@ -94,21 +94,13 @@ fn shape(kinds: &[QuestionKind]) -> Result<Shape, PromptError> {
         _ => "the question, or the sentence with ___",
     };
     let question = Fields::new(vec![
-        field("proof", "words of the page, copied exactly", Shape::Text),
-        field("kind", "the kind of question", kind),
-        field("question", asked, Shape::Text),
-        field("answer", "the right answer", Shape::Text),
-        field("wrong", "wrong answers, for choice only", wrong),
+        Field::new("proof", "words of the page, copied exactly", Shape::Text),
+        Field::new("kind", "the kind of question", kind),
+        Field::new("question", asked, Shape::Text),
+        Field::new("answer", "the right answer", Shape::Text),
+        Field::new("wrong", "wrong answers, for choice only", wrong),
     ])?;
     let questions = Shape::List(Items::new(Shape::Object(question))?);
-    let reply = Fields::new(vec![field("questions", "the questions", questions)])?;
+    let reply = Fields::new(vec![Field::new("questions", "the questions", questions)])?;
     Ok(Shape::Object(reply))
-}
-
-fn field(name: &str, note: &str, shape: Shape) -> Field {
-    Field {
-        name: name.into(),
-        note: note.into(),
-        shape,
-    }
 }

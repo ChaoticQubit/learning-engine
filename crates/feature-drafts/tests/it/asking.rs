@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use contract::{ChoiceContent, ClozeContent, Content, QuestionKind, TypedContent, Wanted};
 use feature_drafts::DraftsError;
-use gateway_model::{ModelError, Shape};
+use gateway_model::{Leeway, ModelError, Shape};
 use serde_json::json;
 use testkit::ScriptedModel;
 
@@ -47,7 +47,7 @@ async fn good_drafts_of_every_kind_come_back_as_contents() {
     ];
     assert_eq!(made.map(contents), Ok(expected.to_vec()));
     assert_eq!(model.calls(), 1);
-    assert!(model.asked()[0].is_quick() && model.asked()[0].is_close());
+    assert!(model.asked()[0].is_quick() && model.asked()[0].leeway() == Leeway::Little);
 }
 
 #[tokio::test]
