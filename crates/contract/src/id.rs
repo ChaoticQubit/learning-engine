@@ -82,3 +82,4 @@ pub type QuestionId = Id<kind::Question>;
 pub type ConceptId = Id<kind::Concept>;
 pub type NoteId = Id<kind::Note>;
 pub type JobId = Id<kind::Job>;
+pub type AnswerId = Id<kind::Answer>;
