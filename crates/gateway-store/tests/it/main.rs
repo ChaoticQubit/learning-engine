@@ -9,9 +9,9 @@ use contract::{
     QuestionId, Quote, Rect, Scope, Timestamp,
 };
 use gateway_store::{
-    Answer, Book, Claim, ContentHash, Grader, InvalidContentHash, Job, JobState, JobStore,
-    LibraryStore, NewJob, OUT_OF_TIME, PageText, Question, QuestionState, Store, StoreError,
-    StudyStore, Taken, TaskKind, Wanted, Work,
+    Answer, Book, Claim, ContentHash, FileStore, Grader, InvalidContentHash, Job, JobState,
+    JobStore, LibraryStore, NewJob, OUT_OF_TIME, PageText, Question, QuestionState, Store,
+    StoreError, StudyStore, Taken, TaskKind, Wanted, Work,
 };
 use pinned::{A, B, C, pinned, refusal, uuid};
 use registry::{InvalidName, OptionId, Registry};
@@ -96,6 +96,17 @@ impl StudyStore for Fake {
 }
 
 #[async_trait]
+impl FileStore for Fake {
+    async fn put_file(&self, _: &Scope, _: &ContentHash, _: Arc<[u8]>) -> Result<(), StoreError> {
+        Ok(())
+    }
+
+    async fn file(&self, _: &Scope, _: &ContentHash) -> Result<Arc<[u8]>, StoreError> {
+        Err(StoreError::NotFound)
+    }
+}
+
+#[async_trait]
 impl JobStore for Fake {
     async fn add_jobs(&self, _: &Scope, jobs: &[NewJob]) -> Result<Vec<JobId>, StoreError> {
         Ok(jobs.iter().map(|job| job.id).collect())
@@ -166,6 +177,11 @@ fn use_jobs(store: &Arc<dyn JobStore>) {
     assert_eq!(lost, Err(StoreError::ClaimLost));
 }
 
+fn use_files(store: &Arc<dyn FileStore>) {
+    let file = ready(store.file(&scope(), &hash()));
+    assert_eq!(file, Err(StoreError::NotFound));
+}
+
 #[test]
 fn each_trait_works_as_a_trait_object() {
     let library: Arc<dyn LibraryStore> = Arc::new(Fake);
@@ -174,6 +190,8 @@ fn each_trait_works_as_a_trait_object() {
     use_library(&library);
     use_study(&study);
     use_jobs(&jobs);
+    let files: Arc<dyn FileStore> = Arc::new(Fake);
+    use_files(&files);
 }
 
 #[test]
@@ -185,10 +203,12 @@ fn a_registry_holds_a_store_and_hands_out_each_part() {
     let (_, store) = registry.current().expect("has one");
     let library: Arc<dyn LibraryStore> = store.clone();
     let study: Arc<dyn StudyStore> = store.clone();
-    let jobs: Arc<dyn JobStore> = store;
+    let jobs: Arc<dyn JobStore> = store.clone();
+    let files: Arc<dyn FileStore> = store;
     use_library(&library);
     use_study(&study);
     use_jobs(&jobs);
+    use_files(&files);
 }
 
 #[test]
@@ -197,6 +217,7 @@ fn trait_objects_can_cross_threads() {
     shared::<dyn LibraryStore>();
     shared::<dyn StudyStore>();
     shared::<dyn JobStore>();
+    shared::<dyn FileStore>();
     shared::<dyn Store>();
 }
 
