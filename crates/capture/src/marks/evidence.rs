@@ -13,6 +13,10 @@ pub(crate) struct Said {
     pub(crate) under: f32,
     /// For or against a mark that goes on to the next word of the page.
     pub(crate) onward: Option<f32>,
+    /// Whether the read word it comes from stands for other words as well.
+    pub(crate) shared: bool,
+    /// Whether that read word goes on to the word after this one.
+    pub(crate) joined: bool,
 }
 
 /// What the words of a frame are held against.
@@ -53,10 +57,13 @@ pub(crate) fn underline_evidence(lines: &[ReadLine], measures: &[Measure]) -> Ve
         };
         let under = page.word(m);
         let last = span.end - 1;
+        let shared = span.len() > 1;
         Some(span.map(move |word| Said {
             word,
             under,
             onward: onward.filter(|_| word == last),
+            shared,
+            joined: word < last,
         }))
     });
     said.flatten().collect()
