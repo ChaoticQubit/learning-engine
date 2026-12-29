@@ -49,14 +49,14 @@ fn what_is_not_due_yet_follows_what_is_due() {
 #[test]
 fn a_round_right_after_another_opens_with_what_was_not_just_answered() {
     let desk = Desk::with(&[typed(1), typed(2), typed(3), typed(4)]);
-    desk.answer(0, &reply(11, 1, RIGHT)).expect("graded");
+    desk.answer(5000, &reply(11, 1, RIGHT)).expect("graded");
     desk.answer(0, &reply(12, 2, WRONG)).expect("graded");
     desk.answer(9000, &reply(13, 3, RIGHT)).expect("graded");
 
     let (numbers, ..) = desk.drawn(9001);
 
-    assert_eq!(numbers, [2, 1, 4, 3]);
-    assert_eq!(desk.cards(9001, 200).expect("cards").cards.len(), 3);
+    assert_eq!(numbers, [2, 4, 1, 3]);
+    assert_eq!(desk.cards(9001, 200).expect("cards").cards.len(), 2);
 }
 
 #[test]
