@@ -26,6 +26,9 @@ pub struct AddedBook {
     pub book: BookCard,
     pub pages: u32,
     pub has_text: bool,
+    /// The pages that could not be read, which have no text.
+    #[serde(default)]
+    pub pages_unread: u32,
 }
 
 /// One book with what is known only once it is opened.

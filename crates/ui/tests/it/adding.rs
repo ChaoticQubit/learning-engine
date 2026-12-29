@@ -14,6 +14,7 @@ fn added(book: BookCard, has_text: bool) -> AddedBook {
         book,
         pages: 3,
         has_text,
+        pages_unread: 0,
     }
 }
 
@@ -63,4 +64,25 @@ fn a_file_over_500_mb_is_refused_before_it_is_read() {
     let said = too_large(500_000_000 + 1).expect("refused");
 
     assert!(said.contains("too large"), "{said}");
+}
+
+#[test]
+fn the_pages_that_could_not_be_read_are_counted() {
+    let one = AddedBook {
+        pages_unread: 1,
+        ..added(card(1, "Walden"), true)
+    };
+    let two = AddedBook {
+        pages_unread: 2,
+        ..added(card(1, "Scan"), false)
+    };
+
+    assert_eq!(
+        added_note(&one, &[]),
+        "“Walden” was added. 1 page could not be read."
+    );
+    assert_eq!(
+        added_note(&two, &[]),
+        "“Scan” was added, but this book has no text, so there are no words to pick from. 2 pages could not be read."
+    );
 }
