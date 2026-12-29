@@ -26,8 +26,8 @@ pub(crate) fn Item(
             li { class: "question",
                 QuestionForm {
                     writing,
-                    done: move |saved| {
-                        close(saved);
+                    done: move |saved: QuestionCard| {
+                        close(saved.id);
                         changed.call(());
                     },
                     cancel: move |()| close(id),
@@ -50,12 +50,12 @@ pub(crate) fn Item(
             }
             div { class: "actions",
                 if row.removed {
-                    Action { id, name: "Undo", text: row.text, busy: removal.busy, focus, press: removal.flip }
+                    Action { id, name: "Undo", text: row.text, busy: (removal.busy)(), focus, press: removal.flip }
                 } else {
                     if row.card.book.is_some() {
-                        Action { id, name: "Edit", text: row.text.clone(), busy: removal.busy, focus, press: move |()| editing.set(true) }
+                        Action { id, name: "Edit", text: row.text.clone(), busy: (removal.busy)(), focus, press: move |()| editing.set(true) }
                     }
-                    Action { id, name: "Remove", text: row.text, busy: removal.busy, focus, press: removal.flip }
+                    Action { id, name: "Remove", text: row.text, busy: (removal.busy)(), focus, press: removal.flip }
                 }
             }
         }
@@ -65,11 +65,11 @@ pub(crate) fn Item(
 /// A button of one question. It takes the focus when it is the one to go on
 /// with after the screen changed under the learner.
 #[component]
-fn Action(
+pub(crate) fn Action(
     id: QuestionId,
     name: &'static str,
     text: String,
-    busy: Signal<bool>,
+    busy: bool,
     focus: Signal<Option<Next>>,
     press: EventHandler<()>,
 ) -> Element {
@@ -78,7 +78,7 @@ fn Action(
         button {
             r#type: "button",
             aria_label: "{name}: {text}",
-            aria_disabled: busy(),
+            aria_disabled: busy,
             onmounted: move |mounted| async move {
                 if *focus.peek() == Some((id, name)) {
                     focus.set(None);
@@ -97,5 +97,6 @@ fn writing(card: &QuestionCard) -> Option<Writing> {
         quotes: card.quotes.clone(),
         replaces: Some(card.id),
         start: Draft::from_content(&card.content),
+        proposal: None,
     })
 }

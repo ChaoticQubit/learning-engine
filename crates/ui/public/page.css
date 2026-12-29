@@ -113,3 +113,74 @@
     width: 200%;
   }
 }
+
+.drafting {
+  display: grid;
+  gap: var(--gap-small);
+}
+
+.drafting p {
+  margin: 0;
+}
+
+.how-many {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+}
+
+.how-many select {
+  min-height: var(--target);
+}
+
+.proposals {
+  display: grid;
+  gap: var(--gap-small);
+}
+
+.proposals h2 {
+  margin: 0;
+}
+
+.asked {
+  position: sticky;
+  top: 0;
+  max-height: 30vh;
+  margin: 0;
+  padding: var(--gap-small) var(--gap);
+  overflow-y: auto;
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+}
+
+.proposals .question-form blockquote {
+  display: none;
+}
+
+.proposals li * {
+  scroll-margin-top: calc(30vh + var(--gap));
+}
+
+.choice:has(.proposals.here) > .passage {
+  display: none;
+}
+
+.choice:has(.proposals) {
+  max-height: 100vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 50rem) {
+  .choice:has(.proposals) {
+    max-height: 65vh;
+  }
+
+  .asked {
+    top: calc(-1 * var(--gap-small));
+    max-height: 20vh;
+  }
+
+  .proposals li * {
+    scroll-margin-top: calc(20vh + var(--gap));
+  }
+}
