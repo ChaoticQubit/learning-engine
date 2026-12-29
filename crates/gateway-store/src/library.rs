@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope, Timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::{InvalidContentHash, NewJob, StoreError};
+use crate::{InvalidContentHash, NewJob, StoreError, StoredSection};
 
 /// The 32 bytes that tell one file from another, written as 64 small hex digits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -132,6 +132,20 @@ pub trait LibraryStore: Send + Sync {
         scope: &Scope,
         book: BookId,
         labels: &[Option<String>],
+    ) -> Result<(), StoreError>;
+
+    /// The sections in reading order. Empty when the file has none, and while
+    /// nobody has looked.
+    async fn sections(&self, scope: &Scope, book: BookId)
+    -> Result<Vec<StoredSection>, StoreError>;
+
+    /// Keeps these sections in place of those of before, and that the file was
+    /// looked at, all or nothing.
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
     ) -> Result<(), StoreError>;
 
     /// The books of all learners whose file nobody has looked at for labels.

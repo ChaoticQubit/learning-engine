@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
-use gateway_store::{Book, ContentHash, FileStore, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{
+    Book, ContentHash, FileStore, LibraryStore, NewJob, PageText, StoreError, StoredSection,
+};
 
 use super::MemoryStore;
 use super::jobs::add_jobs;
@@ -16,6 +18,25 @@ pub(super) struct Shelved {
     book: Book,
     pages: BTreeMap<PageIndex, String>,
     labels: Option<Vec<Option<String>>>,
+    sections: Option<Vec<StoredSection>>,
+}
+
+impl MemoryStore {
+    /// Writes what was found in the file of a book of the learner.
+    fn keep(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        write: impl FnOnce(&mut Shelved),
+    ) -> Result<(), StoreError> {
+        self.step(|state| {
+            let held = find(&state.books, scope, &book).cloned();
+            let mut shelved = held.ok_or(StoreError::NotFound)?;
+            write(&mut shelved);
+            state.books.insert(book, (*scope, shelved));
+            Ok(())
+        })
+    }
 }
 
 #[async_trait]
@@ -75,12 +96,30 @@ impl LibraryStore for MemoryStore {
         book: BookId,
         labels: &[Option<String>],
     ) -> Result<(), StoreError> {
-        self.step(|state| {
-            let held = find(&state.books, scope, &book).cloned();
-            let mut shelved = held.ok_or(StoreError::NotFound)?;
+        self.keep(scope, book, |shelved| {
             shelved.labels = Some(labels.to_vec());
-            state.books.insert(book, (*scope, shelved));
-            Ok(())
+        })
+    }
+
+    async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<StoredSection>, StoreError> {
+        self.step(|state| {
+            let shelved = find(&state.books, scope, &book).ok_or(StoreError::NotFound)?;
+            Ok(shelved.sections.clone().unwrap_or_default())
+        })
+    }
+
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
+    ) -> Result<(), StoreError> {
+        self.keep(scope, book, |shelved| {
+            shelved.sections = Some(sections.to_vec());
         })
     }
 
@@ -128,6 +167,7 @@ fn add_book(
         book: book.clone(),
         pages: by_index(pages)?,
         labels: None,
+        sections: None,
     };
     let same = |old: &Shelved| old.book == shelved.book && old.pages == shelved.pages;
     if known(&state.books, scope, &book.id, same)? {

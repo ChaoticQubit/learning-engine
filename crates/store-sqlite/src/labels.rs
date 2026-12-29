@@ -2,7 +2,7 @@ use contract::{BookId, Scope};
 use gateway_store::StoreError;
 use rusqlite::{Connection, params};
 
-use crate::library::find;
+use crate::library::{find, looked_at};
 use crate::record::{all, blob, column, id, owner, require, run};
 
 pub(crate) fn read(
@@ -32,8 +32,7 @@ pub(crate) fn keep(
     let (tenant, learner) = owner(scope);
     let mark = "UPDATE books SET labels_read = 1
                 WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
-    let marked = run(connection, mark, params![tenant, learner, blob(book)])?;
-    require(marked == 1, StoreError::NotFound)?;
+    looked_at(connection, scope, book, mark)?;
     let sql = "UPDATE pages SET label = ?5
                WHERE tenant = ?1 AND learner = ?2 AND book = ?3 AND page = ?4";
     for (page, label) in (0_u32..).zip(labels) {

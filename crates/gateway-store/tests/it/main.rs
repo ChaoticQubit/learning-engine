@@ -16,51 +16,11 @@ use gateway_store::{
 use pinned::{A, B, C, pinned, refusal, uuid};
 use registry::{InvalidName, OptionId, Registry};
 
+mod fake_library;
+
 const HASH: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1eff";
 
-struct Fake;
-
-#[async_trait]
-impl LibraryStore for Fake {
-    async fn add_book(
-        &self,
-        _: &Scope,
-        _: &Book,
-        _: &[PageText],
-        _: &[NewJob],
-    ) -> Result<(), StoreError> {
-        Ok(())
-    }
-
-    async fn books(&self, _: &Scope) -> Result<Vec<Book>, StoreError> {
-        Ok(Vec::new())
-    }
-
-    async fn book(&self, _: &Scope, _: BookId) -> Result<Option<Book>, StoreError> {
-        Ok(None)
-    }
-
-    async fn page(&self, _: &Scope, _: BookId, _: PageIndex) -> Result<PageText, StoreError> {
-        Err(StoreError::NotFound)
-    }
-
-    async fn labels(&self, _: &Scope, _: BookId) -> Result<Vec<Option<String>>, StoreError> {
-        Err(StoreError::NotFound)
-    }
-
-    async fn set_labels(
-        &self,
-        _: &Scope,
-        _: BookId,
-        _: &[Option<String>],
-    ) -> Result<(), StoreError> {
-        Ok(())
-    }
-
-    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
-        Ok(Vec::new())
-    }
-}
+pub(crate) struct Fake;
 
 #[async_trait]
 impl StudyStore for Fake {

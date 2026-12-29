@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope, Timestamp};
-use gateway_store::{Book, ContentHash, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{Book, ContentHash, LibraryStore, NewJob, PageText, StoreError, StoredSection};
 use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
@@ -10,6 +10,7 @@ use crate::jobs::add_jobs;
 use crate::labels;
 use crate::open::{READ, WRITE};
 use crate::record::{all, blob, column, exists, id, known, of_learner, one, owner, require, run};
+use crate::sections;
 
 type Pages = BTreeMap<PageIndex, String>;
 
@@ -77,6 +78,25 @@ impl LibraryStore for SqliteStore {
         })
     }
 
+    async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<StoredSection>, StoreError> {
+        self.step(READ, |connection| sections::read(connection, scope, book))
+    }
+
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
+    ) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| {
+            sections::keep(connection, scope, book, sections)
+        })
+    }
+
     async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
         self.step(READ, labels::waiting)
     }
@@ -132,6 +152,19 @@ fn shelve(
         run(connection, insert, values)?;
     }
     Ok(())
+}
+
+/// Runs `mark`, which writes on one book of the learner that its file was
+/// looked at. `NotFound` for an unknown one.
+pub(crate) fn looked_at(
+    connection: &Connection,
+    scope: &Scope,
+    book: BookId,
+    mark: &str,
+) -> Result<(), StoreError> {
+    let (tenant, learner) = owner(scope);
+    let marked = run(connection, mark, params![tenant, learner, blob(book)])?;
+    require(marked == 1, StoreError::NotFound)
 }
 
 pub(crate) fn find(
