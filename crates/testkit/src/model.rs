@@ -7,6 +7,8 @@ use std::task::Poll;
 use async_trait::async_trait;
 use gateway_model::{Completion, Model, ModelError, Prompt, Usage};
 
+use crate::honest::agreeing;
+
 /// A model that says what the test tells it to, one reply for each call.
 #[derive(Default)]
 pub struct ScriptedModel {
@@ -14,9 +16,17 @@ pub struct ScriptedModel {
     asked: Mutex<Vec<Prompt>>,
     silent: bool,
     held: AtomicBool,
+    /// The replies given to prompts for questions, when the model agrees to
+    /// every check of them.
+    written: Option<Mutex<Vec<String>>>,
 }
 
 impl ScriptedModel {
+    fn checked(&self, prompt: &Prompt) -> Option<String> {
+        let written = self.written.as_ref()?;
+        agreeing(prompt, &locked(written))
+    }
+
     pub fn saying(replies: impl IntoIterator<Item = Result<String, ModelError>>) -> Self {
         Self {
             replies: Mutex::new(replies.into_iter().collect()),
@@ -41,6 +51,15 @@ impl ScriptedModel {
         }
     }
 
+    /// The replies are for the prompts that ask for questions. Every check of
+    /// a question is agreed to, and takes no reply.
+    pub fn agreeing(self) -> Self {
+        Self {
+            written: Some(Mutex::default()),
+            ..self
+        }
+    }
+
     pub fn release(&self) {
         self.held.store(false, Ordering::SeqCst);
     }
@@ -61,6 +80,14 @@ impl ScriptedModel {
         locked(&self.asked).clone()
     }
 
+    /// The prompts that ask for questions.
+    pub fn writes(&self) -> Vec<Prompt> {
+        let asked = self.asked().into_iter();
+        asked
+            .filter(|prompt| agreeing(prompt, &[]).is_none())
+            .collect()
+    }
+
     pub fn calls(&self) -> usize {
         locked(&self.asked).len()
     }
@@ -75,15 +102,26 @@ impl Model for ScriptedModel {
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
         locked(&self.asked).push(prompt.clone());
         self.released().await;
+        if let Some(reply) = self.checked(prompt) {
+            return Ok(completion(reply));
+        }
         let next = locked(&self.replies).pop_front();
         if next.is_none() && self.silent {
             pending::<()>().await;
         }
         let reply = next.expect("no reply was scripted for this call");
-        Ok(Completion {
-            json: reply?,
-            model: "scripted".into(),
-            usage: Usage::default(),
-        })
+        let reply = reply?;
+        if let Some(written) = &self.written {
+            locked(written).push(reply.clone());
+        }
+        Ok(completion(reply))
+    }
+}
+
+fn completion(json: String) -> Completion {
+    Completion {
+        json,
+        model: "scripted".into(),
+        usage: Usage::default(),
     }
 }

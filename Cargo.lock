@@ -3927,6 +3927,7 @@ dependencies = [
  "contract",
  "gateway-model",
  "gateway-store",
+ "serde_json",
 ]
 
 [[package]]
