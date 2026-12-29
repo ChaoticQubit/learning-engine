@@ -9,6 +9,8 @@ pub enum StoreError {
     /// The id, or the hash of a book, is already in use for something else.
     Duplicate,
     Unavailable(String),
+    /// A saved value does not parse. The text says which one, never what it
+    /// holds. `take` instead makes a damaged job `Failed` and goes on to the next.
     Corrupt(String),
     ClaimLost,
     /// The database was written by a newer app.
