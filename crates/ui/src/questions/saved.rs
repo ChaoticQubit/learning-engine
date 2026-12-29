@@ -43,7 +43,7 @@ fn from_cloze(cloze: &ClozeContent) -> Draft {
     Draft {
         kind: Kind::Cloze,
         blank,
-        phrase: blank.map(|word| Phrase { word, start, end }),
+        phrase: blank.map(|_| Phrase { start, end }),
         others: rest(&cloze.accepted),
         wrong: cloze.wrong.clone(),
         text,

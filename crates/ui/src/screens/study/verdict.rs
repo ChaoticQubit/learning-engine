@@ -18,7 +18,8 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
         Grade::Again | Grade::Unsure => ("bad", "Not right"),
     };
     let next = if is_last { "Finish" } else { "Next question" };
-    let overrules = session.read().can_overrule();
+    let rewritten = use_signal(|| false);
+    let overrules = session.read().can_overrule() && !rewritten();
     let question = session.read().card().map(|card| card.question);
     let worn = question
         .zip(verdict.book)
@@ -27,7 +28,7 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
         h1 { class, {title} }
         Compare { said, verdict }
         if let Some((question, book)) = worn {
-            Rewrite { book, question }
+            Rewrite { book, question, saved: rewritten }
         }
         div { class: "actions",
             button {

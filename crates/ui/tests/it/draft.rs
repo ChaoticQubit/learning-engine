@@ -32,7 +32,7 @@ fn a_blanked_word_keeps_its_punctuation_in_the_sentence() {
     assert_eq!(words_of(&draft.text).len(), 4);
     assert!(draft.content(0).is_err());
 
-    draft.blank = Some(3);
+    draft.pick(3);
     let expected = Content::Cloze(ClozeContent {
         before: "Habit is the ".to_owned(),
         after: ".".to_owned(),
@@ -46,7 +46,7 @@ fn a_blanked_word_keeps_its_punctuation_in_the_sentence() {
 fn a_gap_needs_something_around_it() {
     let mut draft = Draft::new("Habit");
     draft.kind = Kind::Cloze;
-    draft.blank = Some(0);
+    draft.pick(0);
     assert!(draft.content(0).is_err());
 }
 
@@ -119,7 +119,9 @@ fn a_blanked_phrase_stays_whole_until_another_word_is_picked() {
     let blanked: Vec<bool> = (0..7).map(|word| draft.blanks(word)).collect();
     assert_eq!(blanked, [false, false, false, true, true, false, false]);
 
-    draft.blank = Some(4);
+    draft.pick(3);
+    assert!(draft.blanks(3) && !draft.blanks(4));
+    draft.pick(4);
     assert!(draft.blanks(4) && !draft.blanks(3));
     let Ok(Content::Cloze(changed)) = draft.content(0) else {
         panic!("not a cloze");

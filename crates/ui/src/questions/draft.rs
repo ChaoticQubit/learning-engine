@@ -26,7 +26,8 @@ pub struct Draft {
     /// The text a word is blanked in, and which word.
     pub text: String,
     pub blank: Option<usize>,
-    /// The gap of a saved question, which may be longer than one word.
+    /// The gap of a saved question, which may be longer than one word. It
+    /// holds until a word is picked.
     pub(crate) phrase: Option<Phrase>,
     /// Known wrong answers of a saved question, which no field shows.
     pub(crate) wrong: Vec<String>,
@@ -81,16 +82,22 @@ impl Draft {
         }))
     }
 
+    /// Blanks the word at `index`, alone.
+    pub fn pick(&mut self, index: usize) {
+        self.blank = Some(index);
+        self.phrase = None;
+    }
+
     /// Whether the word at `index` stands in the gap.
     pub fn blanks(&self, index: usize) -> bool {
-        match self.phrase.filter(|phrase| Some(phrase.word) == self.blank) {
+        match self.phrase {
             Some(phrase) => phrase.holds(&self.text, index),
             None => self.blank == Some(index),
         }
     }
 
     fn gap(&self, index: usize) -> Option<(&str, &str, &str)> {
-        match self.phrase.filter(|phrase| phrase.word == index) {
+        match self.phrase {
             Some(phrase) => phrase.cut(&self.text),
             None => cut(&self.text, index),
         }
