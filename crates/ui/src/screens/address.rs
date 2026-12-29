@@ -12,6 +12,13 @@ pub(crate) fn use_place() -> Signal<Place> {
     place
 }
 
+/// Goes to `place`, which the back button can undo.
+pub(crate) fn go(place: Place) {
+    if let Some(window) = web_sys::window() {
+        drop(window.location().set_hash(&place.address()));
+    }
+}
+
 fn current() -> Place {
     let hash = web_sys::window().and_then(|window| window.location().hash().ok());
     hash.map_or_else(Place::default, |hash| Place::parse(&hash))
