@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use contract::{BookId, PageIndex, QuestionId};
+use contract::{AnswerId, BookId, PageIndex, QuestionId};
 
 /// The list of books, or with a title the address a new book is sent to.
 pub fn books(title: Option<&str>) -> String {
@@ -65,6 +65,11 @@ pub fn study_cards(limit: u32) -> String {
 
 pub fn answers() -> String {
     "/v1/study/answers".to_owned()
+}
+
+/// Where the AI is asked about a saved reply.
+pub fn answer_ruling(answer: AnswerId) -> String {
+    format!("{}/{}/judge", answers(), answer.uuid())
 }
 
 pub fn judgements() -> String {

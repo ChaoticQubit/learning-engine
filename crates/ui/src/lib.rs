@@ -59,8 +59,8 @@ pub use questions::wish::Wish;
 pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
-    accept, answers, book, books, drafts, judgements, labels, model, new_question, page, picture,
-    questions, quote, reject, replace, restore, score, study_cards,
+    accept, answer_ruling, answers, book, books, drafts, judgements, labels, model, new_question,
+    page, picture, questions, quote, reject, replace, restore, score, study_cards,
 };
 pub use score_shown::{ScoreShown, ScoreWords, score_shown};
 #[cfg(target_arch = "wasm32")]

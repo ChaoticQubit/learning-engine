@@ -43,6 +43,9 @@ fn the_routes_of_questions_and_study() {
     assert_eq!(ui::study_cards(20), "/v1/study/cards?limit=20");
     assert_eq!(ui::answers(), "/v1/study/answers");
     assert_eq!(ui::judgements(), "/v1/study/judgements");
+    let answer = contract::AnswerId::from_uuid(Uuid::from_u128(7));
+    let ruling = format!("/v1/study/answers/{ID}/judge");
+    assert_eq!(ui::answer_ruling(answer), ruling);
 }
 
 #[test]

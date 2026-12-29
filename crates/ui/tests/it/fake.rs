@@ -145,5 +145,6 @@ fake_backend! {
     fn restore(QuestionId) -> ();
     fn cards(u32) -> StudyCards;
     fn model() -> ModelState;
+    fn ask_judge(QuestionId, AnswerId) -> Verdict;
     fn drafts(BookId, &DraftsRequest) -> DraftQuestions;
 }
