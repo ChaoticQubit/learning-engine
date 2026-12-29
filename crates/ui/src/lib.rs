@@ -42,7 +42,7 @@ pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
     accept, answers, book, books, judgements, new_question, page, picture, questions, quote,
-    reject, replace, study_cards,
+    reject, replace, restore, study_cards,
 };
 #[cfg(target_arch = "wasm32")]
 pub use screens::app::start;

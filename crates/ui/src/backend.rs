@@ -41,6 +41,8 @@ pub trait Backend {
 
     async fn accept(&self, question: QuestionId) -> Result<(), BackendError>;
     async fn reject(&self, question: QuestionId) -> Result<(), BackendError>;
+    /// Takes a reject back.
+    async fn restore(&self, question: QuestionId) -> Result<(), BackendError>;
     async fn cards(&self, limit: u32) -> Result<StudyCards, BackendError>;
     async fn answer(&self, reply: &Reply) -> Result<Verdict, BackendError>;
     async fn judge(&self, said: &Judgement) -> Result<Verdict, BackendError>;

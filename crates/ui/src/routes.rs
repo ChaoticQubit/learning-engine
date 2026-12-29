@@ -43,6 +43,10 @@ pub fn reject(question: QuestionId) -> String {
     on_question(question, "reject")
 }
 
+pub fn restore(question: QuestionId) -> String {
+    on_question(question, "restore")
+}
+
 pub fn replace(question: QuestionId) -> String {
     on_question(question, "replace")
 }

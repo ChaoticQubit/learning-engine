@@ -32,6 +32,10 @@ fn the_routes_of_questions_and_study() {
     assert_eq!(ui::accept(question()), format!("/v1/questions/{ID}/accept"));
     assert_eq!(ui::reject(question()), format!("/v1/questions/{ID}/reject"));
     assert_eq!(
+        ui::restore(question()),
+        format!("/v1/questions/{ID}/restore")
+    );
+    assert_eq!(
         ui::replace(question()),
         format!("/v1/questions/{ID}/replace")
     );
