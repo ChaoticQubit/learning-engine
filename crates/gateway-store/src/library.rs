@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope, Timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::{InvalidContentHash, NewJob, StoreError, StoredSection};
+use crate::{InvalidContentHash, NewJob, StoreError, StoredSection, Unfilled};
 
 /// The 32 bytes that tell one file from another, written as 64 small hex digits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -148,6 +148,7 @@ pub trait LibraryStore: Send + Sync {
         sections: &[StoredSection],
     ) -> Result<(), StoreError>;
 
-    /// The books of all learners whose file nobody has looked at for labels.
-    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError>;
+    /// The books of all learners whose file nobody has looked at for labels,
+    /// for sections or for both.
+    async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError>;
 }

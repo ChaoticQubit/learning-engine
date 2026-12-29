@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
-use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError, StoredSection};
+use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError, StoredSection, Unfilled};
 
 use crate::{Fault, Faulty};
 
@@ -70,7 +70,7 @@ impl LibraryStore for Faulty {
             .await
     }
 
-    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
-        self.real.unlabelled().await
+    async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
+        self.real.unfilled().await
     }
 }

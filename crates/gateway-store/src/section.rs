@@ -1,6 +1,6 @@
 use std::fmt;
 
-use contract::{Place, SectionRole};
+use contract::{BookId, Place, Scope, SectionRole};
 
 /// A line of the table of contents of a book, as it is kept. A book has them
 /// in reading order.
@@ -23,4 +23,13 @@ impl fmt::Debug for StoredSection {
             .field("start", &self.start)
             .finish()
     }
+}
+
+/// A book whose file has not been looked at for all that is kept of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unfilled {
+    pub scope: Scope,
+    pub book: BookId,
+    pub labels: bool,
+    pub sections: bool,
 }
