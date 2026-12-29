@@ -17,10 +17,11 @@ use crate::screens::scenery::walker::Walker;
 #[component]
 pub(crate) fn Books() -> Element {
     let books = use_load("your books", |backend| async move { backend.books().await });
+    let step = use_signal(|| "start");
     let shown = match books {
         Ok((cards, added)) => rsx! {
             BookList { cards: cards.clone() }
-            AddBook { known: cards, added }
+            AddBook { known: cards, added, step }
         },
         Err(shown) => shown,
     };
@@ -34,7 +35,7 @@ pub(crate) fn Books() -> Element {
     rsx! {
         div { class: "land strip",
             Land { trail,
-                Walker { class: "start" }
+                Walker { class: step() }
             }
         }
         Heading { text: "Books" }

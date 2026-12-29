@@ -104,7 +104,7 @@
   --width: 77rem;
   --side: max(var(--space-5), (100vw - var(--width)) / 2);
   --banner: 11.625rem;
-  --strip: 8.375rem;
+  --strip: 5.625rem;
 
   --quick: 0.12s;
   --pop: 0.42s;

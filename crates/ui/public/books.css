@@ -1,6 +1,6 @@
 .books {
   display: grid;
-  gap: var(--gap-small);
+  gap: var(--space-3);
   padding: 0;
   list-style: none;
 }
@@ -8,34 +8,197 @@
 .book {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--gap-small);
+  gap: var(--gap-small) var(--gap);
   min-height: var(--target);
   padding: var(--space-3) var(--gap);
   border-radius: var(--radius-large);
   background: var(--panel);
 }
 
+.book .cover {
+  flex: none;
+  width: 2.75rem;
+  height: 3.75rem;
+  overflow: hidden;
+  border-radius: var(--space-1);
+}
+
+.cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cover {
+  display: block;
+  background: var(--here);
+}
+
 .book-title {
+  flex: 1 1 10rem;
   overflow-wrap: anywhere;
+  font-weight: var(--strong);
 }
 
 .score {
   display: flex;
-  flex-basis: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-small) var(--gap);
   color: var(--quiet);
 }
 
+.book .score {
+  flex-basis: 100%;
+}
+
 .score strong {
   color: var(--ink);
 }
 
-.add {
-  margin-top: var(--gap);
+.plum {
+  fill: var(--cover-plum);
+}
+
+.pine {
+  fill: var(--cover-pine);
+}
+
+.navy {
+  fill: var(--cover-navy);
+}
+
+.sunlight {
+  fill: var(--cover-sun);
+}
+
+.deep {
+  fill: var(--cover-deep);
+}
+
+.water {
+  fill: var(--cover-water);
+}
+
+.peach,
+.night,
+.cream,
+.reeds,
+.sand {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.peach {
+  stroke: var(--cover-peach);
+}
+
+.night {
+  stroke: var(--cover-night);
+}
+
+.cream {
+  stroke: var(--cover-cream);
+}
+
+.reeds {
+  stroke: var(--cover-pine);
+  stroke-width: 3;
+}
+
+.sand {
+  stroke: var(--cover-sand);
+  stroke-width: 4;
+}
+
+.w4 {
+  stroke-width: 4;
+}
+
+.w5 {
+  stroke-width: 5;
+}
+
+.w6 {
+  stroke-width: 6;
+}
+
+.w7 {
+  stroke-width: 7;
+}
+
+.w8 {
+  stroke-width: 8;
+}
+
+.icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.asks {
+  display: grid;
+  gap: var(--gap);
+  max-width: 50.75rem;
+  margin: var(--space-5) auto 0;
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.bubble {
+  position: relative;
+  margin: 0;
+  padding: var(--space-3) var(--gap);
+  border-radius: var(--radius-large);
+  background: var(--here);
+  font-family: var(--font-wick);
+  font-size: var(--size-button);
+  font-weight: var(--strong);
+  line-height: 1.35;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -0.75rem;
+  left: 58%;
+  width: 1.25rem;
+  height: 0.875rem;
+  background: var(--here);
+  clip-path: polygon(0 0, 100% 0, 72% 100%);
+}
+
+.bubble.side::after {
+  top: 40%;
+  bottom: auto;
+  left: -0.625rem;
+  width: 0.75rem;
+  height: 1rem;
+  clip-path: polygon(100% 0, 100% 100%, 0 60%);
+}
+
+.panel {
+  display: grid;
+  gap: var(--gap);
+  padding: var(--space-5);
+  border-radius: var(--radius-large);
+  background: var(--panel);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: var(--size-large);
 }
 
 .add form {
@@ -44,14 +207,80 @@
 }
 
 .drop {
+  position: relative;
   display: grid;
-  gap: var(--gap-small);
-  padding: var(--gap);
-  border: 2px dashed var(--raise-edge);
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--edge) solid var(--raise-edge);
   border-radius: var(--radius);
+  background: var(--raise-face);
+  box-shadow: 0 var(--lip) 0 var(--raise-edge);
+  font-weight: var(--light);
   cursor: pointer;
+  transition:
+    transform var(--quick),
+    box-shadow var(--quick);
+}
+
+.drop:hover {
+  box-shadow: 0 calc(var(--lip) + 2px) 0 var(--raise-edge);
+  transform: translateY(-2px);
+}
+
+.drop:active {
+  box-shadow: 0 0 0 var(--raise-edge);
+  transform: translateY(var(--lip));
+}
+
+.drop:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.drop > .icon {
+  width: 3rem;
+  height: 3rem;
+  stroke-width: 1.4;
+}
+
+.drop b {
+  font-size: var(--size-button);
+}
+
+.verb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-small);
+  font-weight: var(--strong);
 }
 
 .note:empty {
   display: none;
+}
+
+.note {
+  margin: 0;
+}
+
+@media (max-width: 50rem) {
+  .asks {
+    gap: var(--space-3);
+    margin-top: var(--gap);
+  }
+
+  .by {
+    gap: var(--gap);
+  }
+
+  .panel {
+    padding: var(--gap);
+  }
 }
