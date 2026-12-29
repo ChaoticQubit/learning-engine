@@ -1,9 +1,12 @@
 pub(crate) mod add_book;
+pub(crate) mod add_guide;
 pub(crate) mod address;
 pub(crate) mod app;
 pub(crate) mod book_row;
 pub(crate) mod books;
+pub(crate) mod file_way;
 pub(crate) mod heading;
+pub(crate) mod icon;
 pub(crate) mod load;
 pub(crate) mod page;
 pub(crate) mod questions;

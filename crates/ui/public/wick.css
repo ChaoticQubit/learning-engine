@@ -1,0 +1,309 @@
+button.wick,
+button.wick:hover,
+button.wick:active {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.wick .goat {
+  width: 8.75rem;
+  height: 8.3125rem;
+}
+
+.wick .plate {
+  padding: var(--gap-small) var(--space-3);
+  border: var(--edge) solid var(--raise-edge);
+  border-radius: var(--radius-small);
+  background: var(--raise-face);
+  box-shadow: 0 var(--lip) 0 var(--raise-edge);
+  font-size: var(--size-small);
+  transition:
+    transform var(--quick),
+    box-shadow var(--quick);
+}
+
+.wick:hover .plate {
+  box-shadow: 0 calc(var(--lip) + 2px) 0 var(--raise-edge);
+  transform: translateY(-2px);
+}
+
+.wick:active .plate {
+  box-shadow: 0 0 0 var(--raise-edge);
+  transform: translateY(var(--lip));
+}
+
+.goat .o {
+  stroke: var(--wick-ink);
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.goat .pole {
+  stroke: var(--pole);
+}
+
+.wool {
+  fill: var(--wool);
+}
+
+.wool-d {
+  fill: var(--wool-dark);
+}
+
+.horn {
+  fill: var(--horn);
+}
+
+.muzzle {
+  fill: var(--muzzle);
+}
+
+.rug {
+  fill: var(--blanket);
+}
+
+.hoof,
+.goat .dot {
+  fill: var(--wick-ink);
+}
+
+.goat .none {
+  fill: none;
+}
+
+.tongue {
+  fill: var(--tongue);
+}
+
+.page {
+  fill: var(--page-white);
+}
+
+.shade {
+  fill: var(--shade);
+}
+
+.gl {
+  fill: var(--glass);
+}
+
+.gf,
+.gh {
+  fill: var(--glow);
+  opacity: 0.35;
+}
+
+.gh {
+  opacity: 0.12;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.up .gf {
+  opacity: 1;
+}
+
+.up .gh {
+  opacity: 0.45;
+}
+
+.down .gf,
+.nap .gf,
+.down .gh,
+.nap .gh {
+  opacity: 0;
+}
+
+.all {
+  transform-origin: 100px 176px;
+}
+
+.head {
+  transform-origin: 142px 84px;
+}
+
+.ear-l {
+  transform-origin: 121px 50px;
+}
+
+.ear-r {
+  transform-origin: 163px 50px;
+}
+
+.tail {
+  transform-origin: 46px 96px;
+}
+
+.lantern {
+  transform-origin: 46px 26px;
+}
+
+.up .ear-l {
+  transform: rotate(24deg);
+}
+
+.up .ear-r {
+  transform: rotate(-24deg);
+}
+
+.down .ear-l {
+  transform: rotate(-52deg);
+}
+
+.down .ear-r {
+  transform: rotate(52deg);
+}
+
+.down .head,
+.chew .head {
+  transform: translateY(5px);
+}
+
+.nap .head {
+  transform: translateY(14px) rotate(5deg);
+}
+
+.nap .ear-l {
+  transform: rotate(-24deg);
+}
+
+.nap .ear-r {
+  transform: rotate(24deg);
+}
+
+.idle .ear-r {
+  animation: listen 6s infinite;
+}
+
+@keyframes listen {
+  0%,
+  84%,
+  92%,
+  100% {
+    transform: none;
+  }
+
+  88%,
+  96% {
+    transform: rotate(-22deg);
+  }
+}
+
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5s infinite;
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+
+.nap .all {
+  animation: breathe 4s infinite ease-in-out;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scaleY(0.975);
+  }
+}
+
+.chew .jaw {
+  animation: jaw 0.34s infinite alternate ease-in-out;
+}
+
+@keyframes jaw {
+  to {
+    transform: translate(2px, 4px);
+  }
+}
+
+.react .all {
+  animation: hop var(--pop) 2 cubic-bezier(0.3, 0, 0.5, 1);
+}
+
+@keyframes hop {
+  45% {
+    transform: translateY(-24px) rotate(-3deg);
+  }
+}
+
+.react .tail {
+  animation: wag 0.16s 9 alternate ease-in-out;
+}
+
+@keyframes wag {
+  from {
+    transform: rotate(-18deg);
+  }
+
+  to {
+    transform: rotate(22deg);
+  }
+}
+
+.spark {
+  fill: var(--glow);
+  opacity: 0;
+}
+
+.react .spark {
+  animation: spark 0.8s 0.15s ease-out;
+}
+
+.spark.a {
+  --x: -34px;
+  --y: -26px;
+}
+
+.spark.b {
+  --x: -10px;
+  --y: -42px;
+}
+
+.spark.c {
+  --x: 22px;
+  --y: -36px;
+}
+
+.spark.d {
+  --x: -42px;
+  --y: 4px;
+}
+
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goat.react {
+    background: radial-gradient(circle at 26% 30%, var(--lit), transparent 60%);
+  }
+}

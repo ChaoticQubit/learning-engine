@@ -1,0 +1,26 @@
+use dioxus::prelude::*;
+
+/// A small drawing beside words, which say the same without it.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Picture {
+    Go,
+    Document,
+}
+
+impl Picture {
+    fn path(self) -> &'static str {
+        match self {
+            Self::Go => "M3.5 10h12M10.5 4.5L16 10l-5.5 5.5",
+            Self::Document => "M4 2h8l4 4v12H4zM12 2v4h4M7 10h6M7 13h6",
+        }
+    }
+}
+
+#[component]
+pub(crate) fn Icon(picture: Picture) -> Element {
+    rsx! {
+        svg { class: "icon", view_box: "0 0 20 20", "aria-hidden": "true",
+            path { d: picture.path() }
+        }
+    }
+}
