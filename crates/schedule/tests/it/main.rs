@@ -1,3 +1,5 @@
+mod score;
+
 use std::error::Error;
 
 use contract::{Grade, Timestamp};
