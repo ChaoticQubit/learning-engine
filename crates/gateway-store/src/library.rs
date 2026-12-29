@@ -1,0 +1,123 @@
+use std::fmt;
+use std::str::FromStr;
+
+use async_trait::async_trait;
+use contract::{BookId, PageIndex, Scope, Timestamp};
+use serde::{Deserialize, Serialize};
+
+use crate::{InvalidContentHash, NewJob, StoreError};
+
+/// The 32 bytes that tell one file from another, written as 64 small hex digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct ContentHash([u8; 32]);
+
+impl ContentHash {
+    pub const fn from_bytes(bytes: [u8; 32]) -> Self {
+        Self(bytes)
+    }
+
+    pub const fn as_bytes(&self) -> &[u8; 32] {
+        &self.0
+    }
+}
+
+impl FromStr for ContentHash {
+    type Err = InvalidContentHash;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        decoded(text.as_bytes())
+            .map(Self)
+            .ok_or_else(|| InvalidContentHash {
+                text: text.to_owned(),
+            })
+    }
+}
+
+impl TryFrom<String> for ContentHash {
+    type Error = InvalidContentHash;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        text.parse()
+    }
+}
+
+impl From<ContentHash> for String {
+    fn from(hash: ContentHash) -> Self {
+        hash.to_string()
+    }
+}
+
+impl fmt::Display for ContentHash {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
+    }
+}
+
+fn decoded(text: &[u8]) -> Option<[u8; 32]> {
+    if text.len() != 64 {
+        return None;
+    }
+    let mut bytes = [0; 32];
+    for (byte, &[high, low]) in bytes.iter_mut().zip(text.as_chunks::<2>().0) {
+        *byte = digit(high)? << 4 | digit(low)?;
+    }
+    Some(bytes)
+}
+
+const fn digit(text: u8) -> Option<u8> {
+    match text {
+        b'0'..=b'9' => Some(text - b'0'),
+        b'a'..=b'f' => Some(text - b'a' + 10),
+        _ => None,
+    }
+}
+
+/// A book of one learner. All of it, with its pages, is its content.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Book {
+    pub id: BookId,
+    pub title: String,
+    pub hash: ContentHash,
+    pub added: Timestamp,
+}
+
+/// The text of one page of a book.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageText {
+    pub page: PageIndex,
+    pub text: String,
+}
+
+/// The books of each learner and the text of their pages. A write repeated with
+/// the same id and content changes nothing, so it is safe to run again. The same
+/// id with other content is `Duplicate`. Ids are unique for everyone: another
+/// learner's is `Duplicate` when a call would create it, else unknown.
+#[async_trait]
+pub trait LibraryStore: Send + Sync {
+    /// Saves the book, its pages and the `announce` jobs together, or nothing.
+    /// Pages are content, `announce` is not, and no change saves no jobs. The
+    /// same page twice counts once; two texts for one page are `Duplicate`, as
+    /// is the hash of another book of this learner.
+    async fn add_book(
+        &self,
+        scope: &Scope,
+        book: &Book,
+        pages: &[PageText],
+        announce: &[NewJob],
+    ) -> Result<(), StoreError>;
+
+    /// The learner's books by `added`, then id.
+    async fn books(&self, scope: &Scope) -> Result<Vec<Book>, StoreError>;
+
+    /// `None` for an id the learner does not have.
+    async fn book(&self, scope: &Scope, id: BookId) -> Result<Option<Book>, StoreError>;
+
+    /// `NotFound` for an unknown book, and for a page the book does not have.
+    async fn page(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        page: PageIndex,
+    ) -> Result<PageText, StoreError>;
+}

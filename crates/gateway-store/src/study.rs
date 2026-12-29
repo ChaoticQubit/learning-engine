@@ -1,0 +1,114 @@
+use async_trait::async_trait;
+use contract::{
+    AnswerId, BookId, ConceptId, Grade, Memory, Origin, QuestionId, Quote, Scope, Timestamp,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::{NewJob, StoreError};
+
+/// Whether a question is being asked. Only `Active` ones are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum QuestionState {
+    Draft,
+    Active,
+    Suspended,
+    Rejected,
+}
+
+/// A question to study. `content` is JSON text in the shape that `format`
+/// names, and a store looks inside neither. All but `state` is its content.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Question {
+    pub id: QuestionId,
+    pub book: Option<BookId>,
+    pub format: String,
+    pub content: String,
+    pub origin: Origin,
+    pub quotes: Vec<Quote>,
+    pub state: QuestionState,
+}
+
+/// Who decided the grade of an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Grader {
+    Exact,
+    Model,
+    Learner,
+}
+
+/// One answer a learner gave. Rows of this log are only ever added.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Answer {
+    pub id: AnswerId,
+    pub question: QuestionId,
+    pub concept: Option<ConceptId>,
+    pub reply: String,
+    pub grade: Grade,
+    pub grader: Grader,
+    pub taken_ms: u32,
+    pub at: Timestamp,
+}
+
+/// Questions, answers and what a learner remembers. A write repeated with the
+/// same id and content changes nothing; other content is `Duplicate`. Ids are
+/// unique for everyone: another learner's is `Duplicate` when a call would create
+/// it, else unknown. A question's book is not checked: books are kept elsewhere.
+#[async_trait]
+pub trait StudyStore: Send + Sync {
+    /// Saves all new questions and the `announce` jobs together, or nothing.
+    /// A known question keeps its stored `state`. The first of the
+    /// same question twice counts; one id with two contents is `Duplicate`. `announce` is not content,
+    /// and a call that changes nothing saves no jobs.
+    async fn add_questions(
+        &self,
+        scope: &Scope,
+        questions: &[Question],
+        announce: &[NewJob],
+    ) -> Result<(), StoreError>;
+
+    /// `None` for an id the learner does not have.
+    async fn question(&self, scope: &Scope, id: QuestionId)
+    -> Result<Option<Question>, StoreError>;
+
+    /// `NotFound` for an unknown question.
+    async fn set_state(
+        &self,
+        scope: &Scope,
+        id: QuestionId,
+        state: QuestionState,
+    ) -> Result<(), StoreError>;
+
+    /// At most `limit` active questions. First those with a memory due at `now`
+    /// or before, by due time, then id. Then those with no memory, by id, also
+    /// ones answered only with `Unsure`.
+    async fn due(
+        &self,
+        scope: &Scope,
+        now: Timestamp,
+        limit: u32,
+    ) -> Result<Vec<Question>, StoreError>;
+
+    /// `None` until a memory is recorded. `NotFound` for an unknown question.
+    async fn memory(
+        &self,
+        scope: &Scope,
+        question: QuestionId,
+    ) -> Result<Option<Memory>, StoreError>;
+
+    /// Saves the log row and `memory` together, or neither; `None` keeps the
+    /// memory. A known answer changes nothing, as `memory` is not its content,
+    /// so an old repeat cannot turn memory back. Any question state will do.
+    /// `NotFound` for an unknown question.
+    async fn record_answer(
+        &self,
+        scope: &Scope,
+        answer: &Answer,
+        memory: Option<Memory>,
+    ) -> Result<(), StoreError>;
+
+    /// By `at`, then id. `NotFound` for an unknown question.
+    async fn answers(&self, scope: &Scope, question: QuestionId)
+    -> Result<Vec<Answer>, StoreError>;
+}
