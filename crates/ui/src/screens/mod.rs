@@ -7,6 +7,7 @@ pub(crate) mod heading;
 pub(crate) mod load;
 pub(crate) mod page;
 pub(crate) mod questions;
+pub(crate) mod scenery;
 pub(crate) mod shell;
 pub(crate) mod study;
 pub(crate) mod title_form;

@@ -1,0 +1,27 @@
+.walker.start {
+  left: 26%;
+  top: 76%;
+}
+
+.walker.mid-way {
+  left: 53%;
+  top: 76%;
+}
+
+.walker.home {
+  left: 90%;
+  top: 47%;
+}
+
+.land.strip .walker.start {
+  left: 10%;
+}
+
+.land.strip .walker.mid-way {
+  left: 50%;
+}
+
+.land.strip .walker.home {
+  left: 92%;
+  top: 76%;
+}
