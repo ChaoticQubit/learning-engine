@@ -1,6 +1,6 @@
 use axum::body::Body;
 use axum::http::{Request, header};
-use contract::{BookQuestions, Grade, QuestionCard, QuestionState, StudyCards, Verdict};
+use contract::{BookQuestions, BookScore, Grade, QuestionCard, QuestionState, StudyCards, Verdict};
 use serde_json::{Value, json};
 use testkit::samples::id;
 
@@ -149,4 +149,23 @@ async fn another_learner_can_neither_see_nor_answer() {
     )
     .await;
     assert_eq!(rejected.status.as_u16(), 404);
+}
+
+#[tokio::test]
+async fn the_score_of_a_book_is_served() {
+    let (app, book) = app_with_question().await;
+    let path = format!("{book}/score");
+    let new: BookScore = read(&app.get(&path).await);
+    assert_eq!((new.points, new.questions, new.due), (Some(0), 1, 1));
+    let answered = app.post("/v1/study/answers", JSON, reply(6, "Paris")).await;
+    let _: Verdict = read(&answered);
+    let after: BookScore = read(&app.get(&path).await);
+    assert_eq!(
+        (after.coverage, after.answered, after.due),
+        (Some(100), 1, 0)
+    );
+    let other: contract::BookId = id(99);
+    let gone = app.get(&format!("/v1/books/{}/score", other.uuid())).await;
+    assert_eq!(gone.status.as_u16(), 404, "{}", gone.json());
+    assert_eq!(gone.json()["code"], "not-found");
 }

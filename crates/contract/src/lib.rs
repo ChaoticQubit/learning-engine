@@ -9,6 +9,7 @@ mod id;
 mod question;
 mod quote;
 mod scope;
+mod score;
 mod session;
 mod study;
 mod time;
@@ -27,6 +28,7 @@ pub use id::{
 pub use question::{BookQuestions, NewQuestion, QuestionCard, QuestionState};
 pub use quote::{CharRange, PageIndex, Quote, QuoteError, Rect};
 pub use scope::Scope;
+pub use score::BookScore;
 pub use session::{Judgement, Reply, StudyCard, StudyCards, Verdict};
 pub use study::{Grade, Memory, MemoryError, Origin, PageState, QualityIssue};
 pub use time::Timestamp;
