@@ -4,6 +4,8 @@ mod fake;
 #[cfg(unix)]
 mod fake_frames;
 mod memory;
+mod mp4;
+mod real_claims;
 mod real_refusals;
 mod real_times;
 

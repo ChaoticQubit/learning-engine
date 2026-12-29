@@ -7,7 +7,8 @@ pub enum VideoError {
     Damaged,
     /// The file has no video track.
     NoPicture,
-    /// A side of the picture or the length is over the limit.
+    /// The video asks for more than a limit allows: a side, the length, the
+    /// tracks, the frames or the memory to read it.
     TooLarge,
     TooSlow,
     /// The program that reads videos is not there.

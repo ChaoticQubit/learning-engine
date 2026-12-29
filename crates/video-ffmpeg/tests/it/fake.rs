@@ -13,7 +13,8 @@ use crate::{MP4, file};
 
 const WEBM: &[u8] = b"\x1a\x45\xdf\xa3 webm";
 
-pub(crate) const PLAIN: &str = "codec_name=h264\nwidth=64\nheight=48\nduration=2.000000\n";
+pub(crate) const PLAIN: &str =
+    "codec_name=h264\nwidth=64\nheight=48\nduration=2.000000\nnb_streams=1\n";
 
 pub(crate) struct Clip {
     _folder: TempDir,
@@ -78,13 +79,26 @@ fn what_was_found_decides_why_a_video_is_refused() {
         (PLAIN.replace("=64", "=0"), VideoError::Damaged),
         (PLAIN.replace("=2.000000", "=N/A"), VideoError::Damaged),
         (PLAIN.replace("=2.000000", "=-1"), VideoError::Damaged),
-        (PLAIN.replace("=64", "=8193"), VideoError::TooLarge),
-        (PLAIN.replace("=48", "=8193"), VideoError::TooLarge),
+        (PLAIN.replace("=64", "=4097"), VideoError::TooLarge),
+        (PLAIN.replace("=48", "=4097"), VideoError::TooLarge),
+        (without("nb_streams=1\n"), VideoError::Damaged),
+        (PLAIN.replace("s=1", "s=33"), VideoError::TooLarge),
+        (format!("{PLAIN}nb_frames=1048577\n"), VideoError::TooLarge),
         (PLAIN.replace("=2.000000", "=3601"), VideoError::TooLarge),
         (PLAIN.replace("=2.000000", "=1e300"), VideoError::TooLarge),
     ];
     for (facts, refused) in cases {
         assert_eq!(refusal(&facts), Some(refused), "{facts}");
+    }
+}
+
+#[test]
+fn a_video_at_the_most_tracks_and_frames_is_opened() {
+    let most = PLAIN.replace("s=1", "s=32") + "nb_frames=1048576\n";
+    let unsaid = format!("{PLAIN}nb_frames=N/A\n");
+
+    for facts in [most, unsaid] {
+        assert_eq!(refusal(&facts), None, "{facts}");
     }
 }
 
@@ -101,11 +115,15 @@ fn a_caller_can_make_the_limits_smaller_but_not_larger() {
         assert_eq!(clip.open_within(small).err(), Some(VideoError::TooLarge));
     }
     for facts in [
-        PLAIN.replace("=64", "=8193"),
+        PLAIN.replace("=64", "=4097"),
         PLAIN.replace("=2.000000", "=3601"),
+        PLAIN.replace("s=1", "s=33"),
+        format!("{PLAIN}nb_frames=1048577\n"),
     ] {
         let clip = Clip::new(MP4, &facts, "");
         let wide = clip.open_within(Limits {
+            tracks: u32::MAX,
+            frames: u64::MAX,
             memory: u64::MAX,
             ..limits(u32::MAX, u64::MAX)
         });
