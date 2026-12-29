@@ -32,7 +32,7 @@ pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element 
             }
         };
     }
-    let text = shown(&proposal.question.content);
+    let text = shown(&proposal.question);
     let name = text.question.clone();
     let busy = proposal.keeping;
     rsx! {
@@ -64,7 +64,7 @@ pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element 
     }
 }
 
-/// The question and answer of a proposal. Looks only.
+/// The question, answer and words of a proposal. Looks only.
 #[component]
 fn Proposed(text: Shown) -> Element {
     rsx! {
@@ -72,6 +72,9 @@ fn Proposed(text: Shown) -> Element {
         p { "Answer: {text.answer}" }
         if !text.wrong.is_empty() {
             p { class: "details", "Wrong options: {text.wrong.join(\" · \")}" }
+        }
+        for words in text.quoted {
+            blockquote { class: "quoted", tabindex: "0", "{words}" }
         }
     }
 }

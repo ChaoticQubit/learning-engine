@@ -21,12 +21,19 @@ fn id(number: u128) -> QuestionId {
     QuestionId::from_uuid(Uuid::from_u128(number))
 }
 
+fn asked(content: Content) -> NewQuestion {
+    NewQuestion {
+        id: id(1),
+        book: BookId::from_uuid(Uuid::from_u128(9)),
+        content,
+        quotes: vec![passage("first")],
+    }
+}
+
 fn drafts(numbers: &[u128]) -> Result<DraftQuestions, BackendError> {
     let question = |&number: &u128| NewQuestion {
         id: id(number),
-        book: BookId::from_uuid(Uuid::from_u128(9)),
-        content: typed("What?"),
-        quotes: vec![passage("first")],
+        ..asked(typed("What?"))
     };
     Ok(DraftQuestions {
         questions: numbers.iter().map(question).collect(),
@@ -157,21 +164,33 @@ fn removing_the_last_proposal_leaves_nothing() {
 
 #[test]
 fn a_proposal_shows_its_question_its_answer_and_the_wrong_options() {
-    assert_eq!(shown(&typed("What?")).answer, "a");
+    assert_eq!(shown(&asked(typed("What?"))).answer, "a");
 
-    let cloze = shown(&gap());
+    let cloze = shown(&asked(gap()));
     assert_eq!(
         (cloze.question.as_str(), cloze.answer.as_str()),
         ("The ____ turns.", "wheel")
     );
 
-    let choice = shown(&Content::Choice(ChoiceContent {
+    let choice = shown(&asked(Content::Choice(ChoiceContent {
         prompt: "Which?".to_owned(),
         options: vec!["x".to_owned(), "y".to_owned(), "z".to_owned()],
         right: 1,
-    }));
+    })));
     assert_eq!(choice.answer, "y");
     assert_eq!(choice.wrong, ["x", "z"]);
+}
+
+#[test]
+fn each_proposal_shows_its_own_quote() {
+    let first = asked(typed("One?"));
+    let second = NewQuestion {
+        quotes: vec![passage("second"), passage("third")],
+        ..asked(typed("Two?"))
+    };
+
+    assert_eq!(shown(&first).quoted, ["first"]);
+    assert_eq!(shown(&second).quoted, ["second", "third"]);
 }
 
 #[test]
