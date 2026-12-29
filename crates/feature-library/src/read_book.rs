@@ -12,6 +12,8 @@ use crate::LibraryError;
 /// The most bytes the file of a book may have.
 pub const LARGEST_FILE: usize = 500_000_000;
 const MOST_PAGES: u32 = 5000;
+/// The bytes of text that all pages of one book may have together.
+pub(crate) const MOST_TEXT: usize = 100_000_000;
 /// The time for reading all of one book.
 pub(crate) const READING_TIME: Duration = Duration::from_secs(600);
 /// A page that loses its document each time costs two, so three such pages do
@@ -46,12 +48,13 @@ pub(crate) fn read_book(
     reader: &dyn PdfReader,
     pdf: Arc<[u8]>,
     time: Duration,
+    most_text: usize,
 ) -> Result<ReadBook, LibraryError> {
     if pdf.len() > LARGEST_FILE {
         return Err(LibraryError::FileTooLarge);
     }
     let end = Instant::now() + time;
-    let read = pages_of(reader, &pdf, end);
+    let read = pages_of(reader, &pdf, end, most_text);
     in_time(end)?;
     let pages = read?;
     let hash = ContentHash::from_bytes(Sha256::digest(&pdf).into());
@@ -59,7 +62,12 @@ pub(crate) fn read_book(
 }
 
 /// One bad page must not cost the whole book.
-fn pages_of(reader: &dyn PdfReader, pdf: &Arc<[u8]>, end: Instant) -> Result<Pages, LibraryError> {
+fn pages_of(
+    reader: &dyn PdfReader,
+    pdf: &Arc<[u8]>,
+    end: Instant,
+    most_text: usize,
+) -> Result<Pages, LibraryError> {
     let mut book = Reading::open(reader, pdf, end)?;
     let count = book.document.page_count();
     if count == 0 {
@@ -73,6 +81,7 @@ fn pages_of(reader: &dyn PdfReader, pdf: &Arc<[u8]>, end: Instant) -> Result<Pag
         has_text: false,
         unread: 0,
     };
+    let mut room = most_text;
     for page in (0..count).map(PageIndex::new) {
         in_time(end)?;
         let words = book.words(page)?;
@@ -81,6 +90,9 @@ fn pages_of(reader: &dyn PdfReader, pdf: &Arc<[u8]>, end: Instant) -> Result<Pag
             .as_ref()
             .is_some_and(|words| !words.words().is_empty());
         let text = words.map_or_else(String::new, |words| words.text().to_owned());
+        room = room
+            .checked_sub(text.len())
+            .ok_or(LibraryError::TooMuchText)?;
         pages.texts.push(PageText { page, text });
     }
     Ok(pages)

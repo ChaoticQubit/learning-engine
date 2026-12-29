@@ -137,10 +137,12 @@ impl From<LibraryError> for EngineError {
         let code = match &why {
             LibraryError::Store(why) => return why.into(),
             LibraryError::Pdf(why) => return why.into(),
-            LibraryError::FileTooLarge | LibraryError::TooManyPages => Code::TooLarge,
+            LibraryError::FileTooLarge => Code::TooLarge,
             LibraryError::NoPages => Code::BadFile,
             LibraryError::BlankTitle
             | LibraryError::TitleTooLong
+            | LibraryError::TooManyPages
+            | LibraryError::TooMuchText
             | LibraryError::TooSlow
             | LibraryError::NoWords
             | LibraryError::PassageTooLong => Code::Refused,
