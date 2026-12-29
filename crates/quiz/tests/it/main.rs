@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use contract::{Ask, Grade, Help};
+use contract::{Ask, ChoiceContent, Content, Grade, Help};
 use pinned::{pinned, refusal};
 use quiz::{Choice, Cloze, Quiz, QuizError, Typed};
 
@@ -71,6 +71,30 @@ fn a_quiz_reads_back_what_it_writes() {
         assert_eq!(quiz.content(), content);
         assert_eq!(Quiz::read(quiz.format(), &quiz.content()), Ok(quiz));
     }
+}
+
+#[test]
+fn a_quiz_and_its_content_turn_into_each_other() {
+    for quiz in samples() {
+        let content = Content::from(&quiz);
+        let tagged = serde_json::to_string(&content).unwrap();
+        let stored = quiz.content().replacen('{', "", 1);
+        assert_eq!(
+            tagged,
+            format!(r#"{{"format":"{}",{stored}"#, quiz.format())
+        );
+        assert_eq!(Quiz::try_from(content), Ok(quiz));
+    }
+}
+
+#[test]
+fn content_that_breaks_a_rule_makes_no_quiz() {
+    let content = Content::Choice(ChoiceContent {
+        prompt: "p".into(),
+        options: owned(&["a", "b"]),
+        right: 2,
+    });
+    assert_eq!(Quiz::try_from(content), Err(QuizError::RightOutOfRange));
 }
 
 #[test]

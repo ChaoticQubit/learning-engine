@@ -1,7 +1,9 @@
 mod ask;
+mod content;
 mod event;
 mod feature;
 mod id;
+mod question;
 mod quote;
 mod scope;
 mod session;
@@ -9,12 +11,14 @@ mod study;
 mod time;
 
 pub use ask::{Ask, Help};
+pub use content::{ChoiceContent, ClozeContent, Content, TypedContent};
 pub use event::{Event, EventKind};
 pub use feature::Feature;
 pub use id::{
     AnswerId, BookId, CaptureId, ConceptId, HighlightId, Id, JobId, LearnerId, NoteId, QuestionId,
     TenantId, kind,
 };
+pub use question::{NewQuestion, QuestionCard, QuestionState};
 pub use quote::{CharRange, PageIndex, Quote, QuoteError, Rect};
 pub use scope::Scope;
 pub use session::{Judgement, Reply, StudyCard, Verdict};
