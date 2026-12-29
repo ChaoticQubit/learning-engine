@@ -102,9 +102,10 @@ impl Study {
             None => self.record(scope, &mut asked, offered).await?,
         };
         let recall = asked.recall(&self.schedule, position)?;
-        let forgotten = recall.is_some_and(|recall| recall.needs_rewrite());
+        let worn_out = recall.is_some_and(|recall| recall.needs_rewrite());
+        let forgotten = asked.answers[position].grade == Grade::Again;
         let is_last = position + 1 == asked.answers.len();
-        if forgotten && is_last && asked.is_active() {
+        if worn_out && forgotten && is_last && asked.is_active() {
             self.suspend(scope, asked.question.id).await?;
         }
         Ok(asked.verdict(position, recall))

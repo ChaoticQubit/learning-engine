@@ -132,6 +132,17 @@ fn a_repeat_suspends_a_question_that_could_not_be_suspended() {
 }
 
 #[test]
+fn a_right_answer_keeps_a_question_that_was_taken_back() {
+    let desk = Desk::with(&[typed(1)]);
+    forget_eight_times(&desk);
+    desk.set_state(1, QuestionState::Active);
+    desk.answer(30 * DAY, &reply(99, 1, RIGHT)).unwrap();
+    assert_eq!(desk.state(1), QuestionState::Active);
+    desk.answer(60 * DAY, &reply(100, 1, WRONG)).unwrap();
+    assert_eq!(desk.state(1), QuestionState::Suspended);
+}
+
+#[test]
 fn the_same_reply_later_gives_the_same_verdict_and_changes_nothing() {
     let desk = Desk::with(&[typed(1)]);
     let first = reply(1, 1, WRONG);
