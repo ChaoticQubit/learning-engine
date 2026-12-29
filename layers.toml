@@ -1,0 +1,80 @@
+[group.contract]
+crates = ["contract"]
+outside = ["serde", "uuid"]
+
+[group.registry]
+crates = ["registry"]
+outside = []
+
+[group.text]
+crates = ["text"]
+dev_may_use = ["testkit"]
+
+[group.gateway]
+crates = ["gateway-*"]
+may_use = ["contract", "registry"]
+dev_may_use = ["testkit"]
+outside = ["async-trait", "serde"]
+
+[group.logic]
+crates = ["schedule", "quiz", "capture", "align", "notes", "graph", "sync"]
+may_use = ["contract", "text"]
+dev_may_use = ["testkit"]
+
+[group.adapter]
+crates = ["model-http", "ocr-local", "pdf-local", "video-ffmpeg", "store-sqlite", "embed-local"]
+may_use = ["contract", "gateway"]
+dev_may_use = ["testkit"]
+
+[group.feature]
+crates = ["feature-*"]
+may_use = ["contract", "registry", "text", "logic", "gateway"]
+dev_may_use = ["testkit"]
+
+[group.helper]
+crates = ["helper"]
+may_use = ["contract", "gateway"]
+dev_may_use = ["testkit"]
+
+[group.engine]
+crates = ["engine"]
+may_use = ["contract", "registry", "gateway", "adapter", "feature", "helper"]
+dev_may_use = ["testkit"]
+
+[group.api]
+crates = ["api"]
+may_use = ["contract", "engine"]
+dev_may_use = ["testkit"]
+
+[group.ui]
+crates = ["ui"]
+may_use = ["contract"]
+dev_may_use = ["testkit"]
+
+[group.program]
+crates = ["app", "server", "cli"]
+may_use = ["contract", "engine", "api", "ui"]
+dev_may_use = ["testkit"]
+
+[group.testkit]
+crates = ["testkit"]
+may_use = ["contract", "registry", "gateway"]
+dev_may_use = ["testkit"]
+
+[group.xtask]
+crates = ["xtask"]
+
+[only]
+genai = "model-http"
+rusqlite = "store-sqlite"
+sqlite-vec = "store-sqlite"
+oar-ocr = "ocr-local"
+pdf_oxide = "pdf-local"
+hayro = "pdf-local"
+ffmpeg-sidecar = "video-ffmpeg"
+fastembed = "embed-local"
+fsrs = "schedule"
+comrak = "notes"
+axum = "api"
+dioxus = "ui"
+tauri = "app"

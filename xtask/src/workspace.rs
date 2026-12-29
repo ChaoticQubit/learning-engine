@@ -17,28 +17,64 @@ impl fmt::Display for Unable {
     }
 }
 
+impl Unable {
+    pub(crate) fn new(reason: String) -> Self {
+        Self(reason)
+    }
+}
+
+/// One entry of a dependency table, under the real name of its package.
+pub(crate) struct Dependency {
+    pub(crate) name: String,
+    /// The folder from the root, for a dependency that is given by path.
+    pub(crate) dir: Option<String>,
+    pub(crate) dev: bool,
+}
+
+impl Dependency {
+    fn read(dependency: &Value, root: &Path) -> Option<Self> {
+        let path = dependency["path"].as_str();
+        Some(Self {
+            name: dependency["name"].as_str()?.to_owned(),
+            dir: path.map(|path| from_root(Path::new(path), root)),
+            dev: dependency["kind"].as_str() == Some("dev"),
+        })
+    }
+}
+
+fn from_root(folder: &Path, root: &Path) -> String {
+    let folder = folder.strip_prefix(root).unwrap_or(folder);
+    folder.to_string_lossy().replace('\\', "/")
+}
+
 /// A crate of the workspace, with its folder as a path from the root.
 pub struct Member {
     name: String,
     library_names: Vec<String>,
     dir: String,
+    dependencies: Vec<Dependency>,
 }
 
 impl Member {
     fn read(package: &Value, root: &Path) -> Option<Self> {
         let name = package["name"].as_str()?.to_owned();
         let folder = Path::new(package["manifest_path"].as_str()?).parent()?;
-        let folder = folder.strip_prefix(root).unwrap_or(folder);
         let targets = package["targets"].as_array()?;
         let libraries = targets.iter().filter(|target| is_library(target));
         let library_names = libraries
             .filter_map(|target| target["name"].as_str())
             .map(str::to_owned)
             .collect();
+        let dependencies = package["dependencies"].as_array()?;
+        let dependencies = dependencies
+            .iter()
+            .map(|dependency| Dependency::read(dependency, root))
+            .collect::<Option<_>>()?;
         Some(Self {
             name,
             library_names,
-            dir: folder.to_string_lossy().replace('\\', "/"),
+            dir: from_root(folder, root),
+            dependencies,
         })
     }
 
@@ -53,6 +89,10 @@ impl Member {
     /// The folder of the crate from the root, empty for the root itself.
     pub fn dir(&self) -> &str {
         &self.dir
+    }
+
+    pub(crate) fn dependencies(&self) -> &[Dependency] {
+        &self.dependencies
     }
 
     /// The path of the crate's `Cargo.toml` from the root.
