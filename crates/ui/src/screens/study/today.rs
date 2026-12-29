@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::place::Place;
 use crate::screens::load::use_load;
-use crate::screens::today_top::TodayTop;
+use crate::screens::study::today_top::TodayTop;
 
 /// The first screen.
 #[component]

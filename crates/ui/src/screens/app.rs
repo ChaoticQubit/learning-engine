@@ -9,7 +9,7 @@ use crate::screens::address::use_place;
 use crate::screens::books::Books;
 use crate::screens::page::page_screen::PageScreen;
 use crate::screens::shell::Shell;
-use crate::screens::today::Today;
+use crate::screens::study::today::Today;
 
 /// Puts the screens into the page, speaking to the program that served them.
 pub fn start() {
