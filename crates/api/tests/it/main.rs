@@ -1,5 +1,6 @@
 mod books;
 mod refusals;
+mod site;
 mod study;
 
 use api::{Access, Refused, RequestParts, Router, router};
@@ -42,11 +43,16 @@ impl Answer {
 
 impl App {
     fn new() -> Self {
+        Self::on(|engine| router(engine, ByHeader))
+    }
+
+    /// An app on a new database, with the routes that `serve` makes of it.
+    fn on(serve: impl FnOnce(Engine) -> Router) -> Self {
         let dir = TempDir::new().expect("a folder");
         let engine = Engine::open(&dir.path().join("db")).expect("a database");
         Self {
             _dir: dir,
-            router: router(engine, ByHeader),
+            router: serve(engine),
         }
     }
 
