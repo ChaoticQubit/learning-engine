@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use contract::{CharRange, Origin, PageIndex, QuestionId, Quote, Rect};
+use contract::{BookId, CharRange, Origin, PageIndex, QuestionId, Quote, Rect};
 use gateway_store::{Question, QuestionState, Store, StoreError};
 
 use super::case::{Case, Outcome, Why, at, cases, equal, memory, mine, other, refused};
@@ -18,6 +18,9 @@ pub(super) fn cases() -> Vec<Case> {
         another_learners_question_is_unknown,
         an_unknown_question_is_not_found,
         set_state_changes_only_the_state,
+        a_books_questions_come_back_in_every_state_by_id,
+        only_the_questions_of_the_book_are_listed,
+        an_unknown_book_has_no_questions,
     ]
 }
 
@@ -195,4 +198,49 @@ async fn set_state_changes_only_the_state(store: Arc<dyn Store>) -> Outcome {
         .await?;
     let read = saved(&*store, question.id).await?;
     equal(read, Some(suspended(&question)), "question")
+}
+
+fn of_book(number: u128, book: BookId, state: QuestionState) -> Question {
+    Question {
+        book: Some(book),
+        state,
+        ..samples::question(number)
+    }
+}
+
+async fn a_books_questions_come_back_in_every_state_by_id(store: Arc<dyn Store>) -> Outcome {
+    let book = samples::id(1);
+    let saved = [
+        of_book(4, book, QuestionState::Rejected),
+        of_book(2, book, QuestionState::Active),
+        of_book(3, book, QuestionState::Suspended),
+        of_book(1, book, QuestionState::Draft),
+    ];
+    store.add_questions(&mine(), &saved, &[]).await?;
+    let [fourth, second, third, first] = saved;
+    let listed = store.questions(&mine(), book).await?;
+    equal(listed, vec![first, second, third, fourth], "questions")
+}
+
+async fn only_the_questions_of_the_book_are_listed(store: Arc<dyn Store>) -> Outcome {
+    let (book, another) = (samples::id(1), samples::id(2));
+    let wanted = of_book(1, book, QuestionState::Active);
+    let elsewhere = of_book(2, another, QuestionState::Active);
+    let of_no_book = samples::question(3);
+    let batch = [wanted.clone(), elsewhere, of_no_book];
+    store.add_questions(&mine(), &batch, &[]).await?;
+    let theirs = of_book(4, book, QuestionState::Active);
+    store
+        .add_questions(&other(), std::slice::from_ref(&theirs), &[])
+        .await?;
+    let listed = store.questions(&mine(), book).await?;
+    equal(listed, vec![wanted], "mine")?;
+    let listed = store.questions(&other(), book).await?;
+    equal(listed, vec![theirs], "theirs")
+}
+
+async fn an_unknown_book_has_no_questions(store: Arc<dyn Store>) -> Outcome {
+    add(&*store, &of_book(1, samples::id(1), QuestionState::Active)).await?;
+    let listed = store.questions(&mine(), samples::id(2)).await?;
+    equal(listed, Vec::new(), "questions")
 }

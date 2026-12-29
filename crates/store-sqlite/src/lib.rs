@@ -1,3 +1,4 @@
+mod answer_rows;
 mod jobs;
 mod library;
 mod open;
@@ -7,4 +8,4 @@ mod upgrade;
 
 pub use jobs::{EXPIRE, KEY_BUSY, TAKE_NEXT};
 pub use open::{Settings, SqliteStore};
-pub use study::{DUE_NEW, DUE_REMEMBERED};
+pub use study::{DUE_NEW, DUE_REMEMBERED, OF_BOOK};

@@ -60,6 +60,10 @@ impl StudyStore for Fake {
         Ok(None)
     }
 
+    async fn questions(&self, _: &Scope, _: BookId) -> Result<Vec<Question>, StoreError> {
+        Ok(Vec::new())
+    }
+
     async fn set_state(
         &self,
         _: &Scope,

@@ -1,9 +1,10 @@
 use async_trait::async_trait;
-use contract::{Memory, QuestionId, Scope, Timestamp};
+use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{Answer, NewJob, Question, QuestionState, StoreError, StudyStore};
 use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
+use crate::answer_rows::{already_answered, answer_from, insert_answer};
 use crate::jobs::add_jobs;
 use crate::open::{READ, WRITE};
 use crate::record::{
@@ -20,6 +21,11 @@ pub const DUE_REMEMBERED: &str = "SELECT * FROM questions
 pub const DUE_NEW: &str = "SELECT * FROM questions
     WHERE tenant = ?1 AND learner = ?2 AND state = 'active' AND due IS NULL
     ORDER BY id LIMIT ?3";
+
+/// The questions of one book.
+pub const OF_BOOK: &str = "SELECT * FROM questions
+    WHERE tenant = ?1 AND learner = ?2 AND book = ?3
+    ORDER BY id";
 
 #[async_trait]
 impl StudyStore for SqliteStore {
@@ -47,6 +53,14 @@ impl StudyStore for SqliteStore {
         id: QuestionId,
     ) -> Result<Option<Question>, StoreError> {
         self.step(READ, |connection| find(connection, scope, id))
+    }
+
+    async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
+        let (tenant, learner) = owner(scope);
+        let values = params![tenant, learner, blob(book)];
+        self.step(READ, |connection| {
+            all(connection, OF_BOOK, values, question_from)
+        })
     }
 
     async fn set_state(
@@ -189,43 +203,6 @@ fn due(
     Ok(waiting)
 }
 
-fn already_answered(
-    connection: &Connection,
-    scope: &Scope,
-    answer: &Answer,
-) -> Result<bool, StoreError> {
-    let taken = "SELECT 1 FROM answers WHERE id = ?1";
-    known(connection, taken, blob(answer.id), || {
-        let sql = "SELECT * FROM answers WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
-        let old = of_learner(connection, sql, scope, blob(answer.id), answer_from)?;
-        Ok(old.as_ref() == Some(answer))
-    })
-}
-
-fn insert_answer(
-    connection: &Connection,
-    scope: &Scope,
-    answer: &Answer,
-) -> Result<(), StoreError> {
-    let sql = "INSERT INTO answers
-               (id, tenant, learner, question, concept, reply, grade, grader, taken_ms, at)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)";
-    let (tenant, learner) = owner(scope);
-    let values = params![
-        blob(answer.id),
-        tenant,
-        learner,
-        blob(answer.question),
-        answer.concept.map(blob),
-        answer.reply,
-        name(&answer.grade)?,
-        name(&answer.grader)?,
-        answer.taken_ms,
-        answer.at.as_millis(),
-    ];
-    run(connection, sql, values).map(drop)
-}
-
 fn remember(
     connection: &Connection,
     scope: &Scope,
@@ -255,19 +232,6 @@ fn question_from(row: &Row<'_>) -> Result<Question, StoreError> {
         origin: named(row, "origin")?,
         quotes: parsed(row, "quotes")?,
         state: named(row, "state")?,
-    })
-}
-
-fn answer_from(row: &Row<'_>) -> Result<Answer, StoreError> {
-    Ok(Answer {
-        id: id(row, "id")?,
-        question: id(row, "question")?,
-        concept: optional_id(row, "concept")?,
-        reply: column(row, "reply")?,
-        grade: named(row, "grade")?,
-        grader: named(row, "grader")?,
-        taken_ms: column(row, "taken_ms")?,
-        at: Timestamp::from_millis(column(row, "at")?),
     })
 }
 
