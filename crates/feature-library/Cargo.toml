@@ -1,0 +1,23 @@
+[package]
+name = "feature-library"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+contract = { path = "../contract" }
+gateway-pdf = { path = "../gateway-pdf" }
+gateway-store = { path = "../gateway-store" }
+sha2 = "0.11"
+
+[dev-dependencies]
+async-trait = "0.1"
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

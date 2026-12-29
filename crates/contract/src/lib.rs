@@ -1,4 +1,5 @@
 mod ask;
+mod book;
 mod event;
 mod feature;
 mod id;
@@ -9,6 +10,7 @@ mod study;
 mod time;
 
 pub use ask::{Ask, Help};
+pub use book::{AddedBook, BookCard, PageView, PageWord};
 pub use event::{Event, EventKind};
 pub use feature::Feature;
 pub use id::{

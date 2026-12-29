@@ -1,0 +1,45 @@
+use std::fmt;
+
+use gateway_pdf::PdfError;
+use gateway_store::StoreError;
+
+/// Why a call on the library was refused or could not finish.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum LibraryError {
+    FileTooLarge,
+    BlankTitle,
+    TitleTooLong,
+    NoPages,
+    TooManyPages,
+    Pdf(PdfError),
+    Store(StoreError),
+}
+
+impl fmt::Display for LibraryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::FileTooLarge => f.write_str("the file is over 500 MB"),
+            Self::BlankTitle => f.write_str("the title is blank"),
+            Self::TitleTooLong => f.write_str("the title is over 300 characters"),
+            Self::NoPages => f.write_str("the PDF has no pages"),
+            Self::TooManyPages => f.write_str("the PDF has over 5000 pages"),
+            Self::Pdf(why) => why.fmt(f),
+            Self::Store(why) => why.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for LibraryError {}
+
+impl From<PdfError> for LibraryError {
+    fn from(why: PdfError) -> Self {
+        Self::Pdf(why)
+    }
+}
+
+impl From<StoreError> for LibraryError {
+    fn from(why: StoreError) -> Self {
+        Self::Store(why)
+    }
+}
