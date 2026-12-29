@@ -7,6 +7,7 @@ mod jobs;
 mod labels;
 mod library;
 mod places;
+mod sections;
 mod study;
 
 pub use case::{FailedCase, FailedCases, check_store};

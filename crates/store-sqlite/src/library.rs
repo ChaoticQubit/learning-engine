@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope, Timestamp};
-use gateway_store::{Book, ContentHash, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{Book, ContentHash, LibraryStore, NewJob, PageText, StoreError, StoredSection};
 use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
@@ -10,6 +10,7 @@ use crate::jobs::add_jobs;
 use crate::labels;
 use crate::open::{READ, WRITE};
 use crate::record::{all, blob, column, exists, id, known, of_learner, one, owner, require, run};
+use crate::sections;
 
 type Pages = BTreeMap<PageIndex, String>;
 
@@ -74,6 +75,25 @@ impl LibraryStore for SqliteStore {
     ) -> Result<(), StoreError> {
         self.step(WRITE, |connection| {
             labels::keep(connection, scope, book, labels)
+        })
+    }
+
+    async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<StoredSection>, StoreError> {
+        self.step(READ, |connection| sections::read(connection, scope, book))
+    }
+
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
+    ) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| {
+            sections::keep(connection, scope, book, sections)
         })
     }
 

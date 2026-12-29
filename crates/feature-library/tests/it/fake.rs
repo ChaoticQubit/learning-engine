@@ -7,7 +7,7 @@ use contract::{
 };
 use feature_library::{Library, LibraryError};
 use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader, Word};
-use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError, StoredSection};
 use testkit::{MemoryStore, run};
 
 /// Reads a made-up file: text in which `\x0c` starts a new page. The words are
@@ -127,6 +127,23 @@ impl LibraryStore for FailsOnce {
         labels: &[Option<String>],
     ) -> Result<(), StoreError> {
         self.inner.set_labels(scope, book, labels).await
+    }
+
+    async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<StoredSection>, StoreError> {
+        self.inner.sections(scope, book).await
+    }
+
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
+    ) -> Result<(), StoreError> {
+        self.inner.set_sections(scope, book, sections).await
     }
 
     async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {

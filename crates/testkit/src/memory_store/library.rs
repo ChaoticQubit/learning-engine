@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
-use gateway_store::{Book, ContentHash, FileStore, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{
+    Book, ContentHash, FileStore, LibraryStore, NewJob, PageText, StoreError, StoredSection,
+};
 
 use super::MemoryStore;
 use super::jobs::add_jobs;
@@ -16,6 +18,7 @@ pub(super) struct Shelved {
     book: Book,
     pages: BTreeMap<PageIndex, String>,
     labels: Option<Vec<Option<String>>>,
+    sections: Option<Vec<StoredSection>>,
 }
 
 #[async_trait]
@@ -84,6 +87,32 @@ impl LibraryStore for MemoryStore {
         })
     }
 
+    async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<StoredSection>, StoreError> {
+        self.step(|state| {
+            let shelved = find(&state.books, scope, &book).ok_or(StoreError::NotFound)?;
+            Ok(shelved.sections.clone().unwrap_or_default())
+        })
+    }
+
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
+    ) -> Result<(), StoreError> {
+        self.step(|state| {
+            let held = find(&state.books, scope, &book).cloned();
+            let mut shelved = held.ok_or(StoreError::NotFound)?;
+            shelved.sections = Some(sections.to_vec());
+            state.books.insert(book, (*scope, shelved));
+            Ok(())
+        })
+    }
+
     async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
         self.step(|state| {
             let books = state.books.values();
@@ -128,6 +157,7 @@ fn add_book(
         book: book.clone(),
         pages: by_index(pages)?,
         labels: None,
+        sections: None,
     };
     let same = |old: &Shelved| old.book == shelved.book && old.pages == shelved.pages;
     if known(&state.books, scope, &book.id, same)? {

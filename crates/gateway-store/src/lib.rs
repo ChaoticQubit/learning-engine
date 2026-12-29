@@ -2,6 +2,7 @@ mod error;
 mod files;
 mod jobs;
 mod library;
+mod section;
 mod store;
 mod study;
 
@@ -13,5 +14,6 @@ pub use jobs::{
 };
 pub use library::{Book, ContentHash, LibraryStore, PageText};
 pub use registry::InvalidName;
+pub use section::StoredSection;
 pub use store::Store;
 pub use study::{Answer, Grader, PlacedQuestion, Question, StudyStore};

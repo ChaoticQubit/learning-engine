@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
-use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError, StoredSection};
 
 use crate::{Fault, Faulty};
 
@@ -49,6 +49,25 @@ impl LibraryStore for Faulty {
         labels: &[Option<String>],
     ) -> Result<(), StoreError> {
         self.real.set_labels(&self.scope(scope), book, labels).await
+    }
+
+    async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<StoredSection>, StoreError> {
+        self.real.sections(&self.scope(scope), book).await
+    }
+
+    async fn set_sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        sections: &[StoredSection],
+    ) -> Result<(), StoreError> {
+        self.real
+            .set_sections(&self.scope(scope), book, sections)
+            .await
     }
 
     async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {

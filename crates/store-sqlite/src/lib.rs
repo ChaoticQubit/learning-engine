@@ -6,6 +6,7 @@ mod library;
 mod open;
 mod places;
 mod record;
+mod sections;
 mod study;
 mod upgrade;
 
