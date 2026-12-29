@@ -7,10 +7,17 @@ use super::names::{refused_crate_name, refused_names};
 use super::problem::{Problem, Severity};
 use super::size::{crate_length, file_length, test_length};
 use super::source::SourceFile;
+use super::syntax::{allow_attribute, facade, inline_tests, own_wildcard};
 
 type FileRule = fn(&SourceFile) -> Vec<Problem>;
 
-const FILE_RULES: [FileRule; 2] = [file_length, test_length];
+const FILE_RULES: [FileRule; 5] = [
+    file_length,
+    test_length,
+    facade,
+    inline_tests,
+    allow_attribute,
+];
 
 /// Everything the check found.
 pub(crate) struct Report {
@@ -38,6 +45,7 @@ impl Report {
 /// Checks the workspace that holds `dir`.
 pub(crate) fn check(dir: &Path) -> Result<Report, Unable> {
     let workspace = Workspace::of(dir)?;
+    let crate_names = workspace.crate_names();
     let mut problems = name_problems(&workspace);
     let mut crates: BTreeMap<String, Vec<SourceFile>> = BTreeMap::new();
     let mut files = 0;
@@ -47,10 +55,14 @@ pub(crate) fn check(dir: &Path) -> Result<Report, Unable> {
         };
         files += 1;
         problems.extend(refused_names(&path));
-        let file = SourceFile::new(&path, &text);
-        problems.extend(FILE_RULES.iter().flat_map(|rule| rule(&file)));
-        if let Some(owner) = workspace.owner(&path) {
-            crates.entry(owner.manifest()).or_default().push(file);
+        match SourceFile::parse(&path, &text) {
+            Ok(file) => {
+                problems.extend(file_problems(&file, &crate_names));
+                if let Some(owner) = workspace.owner(&path) {
+                    crates.entry(owner.manifest()).or_default().push(file);
+                }
+            }
+            Err(problem) => problems.push(problem),
         }
     }
     for (manifest, sources) in &crates {
@@ -69,5 +81,11 @@ fn name_problems(workspace: &Workspace) -> Vec<Problem> {
             problems.extend(refused_names(member.dir()));
         }
     }
+    problems
+}
+
+fn file_problems(file: &SourceFile, crate_names: &[String]) -> Vec<Problem> {
+    let mut problems: Vec<_> = FILE_RULES.iter().flat_map(|rule| rule(file)).collect();
+    problems.extend(own_wildcard(file, crate_names));
     problems
 }
