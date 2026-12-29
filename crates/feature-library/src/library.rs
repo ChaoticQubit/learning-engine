@@ -6,7 +6,7 @@ use gateway_pdf::PdfReader;
 use gateway_store::{Book, ContentHash, FileStore, LibraryStore, StoreError};
 use sha2::{Digest, Sha256};
 
-use crate::read_book::{READING_TIME, read_book};
+use crate::read_book::{MOST_TEXT, READING_TIME, read_book};
 use crate::{LibraryError, OpenBook, ReadBook};
 
 const LONGEST_TITLE: usize = 300;
@@ -17,6 +17,7 @@ pub struct Library {
     files: Arc<dyn FileStore>,
     reader: Arc<dyn PdfReader>,
     reading: Duration,
+    most_text: usize,
 }
 
 impl Library {
@@ -30,6 +31,7 @@ impl Library {
             files,
             reader,
             reading: READING_TIME,
+            most_text: MOST_TEXT,
         }
     }
 
@@ -41,10 +43,19 @@ impl Library {
         }
     }
 
+    /// The same library, which refuses a book whose pages hold more bytes of
+    /// text than this.
+    pub fn taking_text_up_to(self, bytes: usize) -> Self {
+        Self {
+            most_text: bytes,
+            ..self
+        }
+    }
+
     /// Takes seconds for a large file and blocks its thread, so the caller
     /// chooses which thread that is.
     pub fn read(&self, pdf: Arc<[u8]>) -> Result<ReadBook, LibraryError> {
-        read_book(self.reader.as_ref(), pdf, self.reading)
+        read_book(self.reader.as_ref(), pdf, self.reading, self.most_text)
     }
 
     /// Adding a file the learner already has gives that book and keeps its

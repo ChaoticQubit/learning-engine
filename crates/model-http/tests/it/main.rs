@@ -234,12 +234,13 @@ async fn a_server_that_never_answers_is_unreachable() {
     assert_eq!(server.requests().len(), 1);
 }
 
+/// A port the system hands out to nobody. One that was free a moment ago may
+/// belong to the server of another test.
+const NOBODY: &str = "http://127.0.0.1:1";
+
 #[tokio::test]
 async fn a_port_nobody_listens_on_is_unreachable() {
-    let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let url = format!("http://{}", gone.local_addr().unwrap());
-    drop(gone);
-    let failed = ask(settings(Provider::Ollama, &url)).await.unwrap_err();
+    let failed = ask(settings(Provider::Ollama, NOBODY)).await.unwrap_err();
     assert_eq!(failed, ModelError::Unreachable);
 }
 

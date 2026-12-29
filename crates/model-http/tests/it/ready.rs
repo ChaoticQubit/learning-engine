@@ -31,7 +31,7 @@ async fn a_model_ollama_does_not_hold_is_not_ready() {
 
 #[tokio::test]
 async fn nobody_listening_is_unreachable() {
-    let found = ready(Provider::Ollama, "http://127.0.0.1:1").await;
+    let found = ready(Provider::Ollama, crate::NOBODY).await;
     assert_eq!(found, Err(ModelError::Unreachable));
 }
 

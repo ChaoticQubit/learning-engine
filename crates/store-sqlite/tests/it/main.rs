@@ -34,7 +34,19 @@ fn file() -> File {
 }
 
 fn open(path: &Path) -> SqliteStore {
-    SqliteStore::open(path).expect("the store opens")
+    patient(|| SqliteStore::open(path)).expect("the store opens")
+}
+
+/// Asks again while the store is unavailable, as its callers do. On a slow
+/// disk the lock of the file can take longer than one call waits.
+fn patient<T>(mut ask: impl FnMut() -> Result<T, StoreError>) -> Result<T, StoreError> {
+    for _ in 0..1000 {
+        match ask() {
+            Err(StoreError::Unavailable(_)) => {}
+            done => return done,
+        }
+    }
+    ask()
 }
 
 fn refusal(path: &Path) -> StoreError {
@@ -57,7 +69,7 @@ fn events() -> Wanted {
 }
 
 fn take(store: &SqliteStore, now: i64, until: i64) -> Option<gateway_store::Taken> {
-    run(store.take(&events(), at(now), at(until))).expect("take works")
+    patient(|| run(store.take(&events(), at(now), at(until)))).expect("take works")
 }
 
 fn add_jobs(store: &SqliteStore, numbers: impl IntoIterator<Item = u128>) {

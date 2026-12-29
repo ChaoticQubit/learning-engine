@@ -190,3 +190,19 @@ fn a_book_that_takes_too_long_is_refused_in_words_for_the_learner() {
     assert_eq!(refused.code, Code::Refused);
     assert_eq!(refused.message, "reading this book takes too long");
 }
+
+#[test]
+fn a_book_over_a_limit_on_its_content_is_refused_with_its_own_reason() {
+    let said = |why| {
+        let refused = EngineError::from(why);
+        (refused.code, refused.message)
+    };
+
+    let text = (Code::Refused, "this book has too much text".to_owned());
+    assert_eq!(said(LibraryError::TooMuchText), text);
+    let pages = (
+        Code::Refused,
+        "this book has more than 5,000 pages".to_owned(),
+    );
+    assert_eq!(said(LibraryError::TooManyPages), pages);
+}
