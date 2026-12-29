@@ -44,6 +44,14 @@ fn speakers(names: &[&'static str]) -> Registry<dyn Speaker> {
     registry
 }
 
+/// Speakers `a`, `b` and `c`, with `a` chosen.
+fn a_with_backups(backups: &[&str]) -> Registry<dyn Speaker> {
+    let mut registry = speakers(&["a", "b", "c"]);
+    registry.choose(&id("a")).expect("a known id");
+    registry.set_backups(ids(backups)).expect("valid backups");
+    registry
+}
+
 fn current(registry: &Registry<dyn Speaker>) -> Option<&'static str> {
     registry.current().ok().map(|(_, option)| option.speak())
 }
@@ -180,9 +188,7 @@ fn backups_are_never_offered_while_nothing_is_chosen() {
 
 #[test]
 fn a_refused_backup_list_changes_nothing() {
-    let mut registry = speakers(&["a", "b", "c"]);
-    registry.choose(&id("a")).expect("a known id");
-    registry.set_backups(ids(&["b"])).expect("valid backups");
+    let mut registry = a_with_backups(&["b"]);
     let unknown = RegistryError::Unknown {
         id: id("kimi"),
         known: ids(&["a", "b", "c"]),
@@ -200,11 +206,7 @@ fn a_refused_backup_list_changes_nothing() {
 
 #[test]
 fn choosing_a_backup_takes_it_off_the_list_and_demotes_nothing() {
-    let mut registry = speakers(&["a", "b", "c"]);
-    registry.choose(&id("a")).expect("a known id");
-    registry
-        .set_backups(ids(&["b", "c"]))
-        .expect("valid backups");
+    let mut registry = a_with_backups(&["b", "c"]);
     registry.choose(&id("b")).expect("a known id");
     assert_eq!(order(&registry), ["b", "c"]);
     registry.choose(&id("a")).expect("a known id");
