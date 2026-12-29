@@ -20,6 +20,19 @@ async (kit) => {
     await step();
     await app.keyboard.press('Enter');
   };
+  const asked = async (prompt) => {
+    await step();
+    ensure(await app.getByText(prompt).isVisible(), `"${prompt}" is gone after the answer`);
+  };
+  const source = async () => {
+    const opening = app.context().waitForEvent('page');
+    await app.locator('.source a').first().click();
+    const opened = await opening;
+    const picture = opened.locator('img').first();
+    await picture.waitFor({ timeout: 20000 });
+    ensure(await picture.evaluate((shown) => shown.decode().then(() => shown.naturalWidth > 0)), 'no picture of the page');
+    await opened.close();
+  };
   const goOn = async () => {
     await step();
     const next = app.getByRole('button', { name: /^(Next question|Finish)$/ });
@@ -45,6 +58,7 @@ async (kit) => {
       await slipping();
       await reply('8');
       await heading('Not right');
+      await asked('How many base units are there?');
       await app.unroute('**/v1/study/answers');
       await button('I was right').waitFor();
       await rewrite('How many units are base units?');
@@ -69,6 +83,8 @@ async (kit) => {
     'What is counted here?': async () => {
       await reply('something else entirely');
       await heading('Were you right?');
+      await asked('What is counted here?');
+      await source();
       await step();
       await app.keyboard.press('1');
       await heading('Right');

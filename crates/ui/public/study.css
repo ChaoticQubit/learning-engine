@@ -60,6 +60,13 @@
   justify-content: flex-start;
 }
 
+.asked {
+  margin: 0;
+  font-size: var(--size-large);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .good {
   color: var(--accent);
 }

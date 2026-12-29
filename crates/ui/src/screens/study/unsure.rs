@@ -19,7 +19,7 @@ pub(crate) fn Unsure(session: Signal<Session>, step: Callback<Event>, verdict: V
         });
     };
     rsx! {
-        h1 { tabindex: "-1", onmounted: take_focus, "Were you right?" }
+        h1 { tabindex: "-1", aria_describedby: "question", onmounted: take_focus, "Were you right?" }
         Compare { said, verdict }
         div { class: "actions",
             button {
