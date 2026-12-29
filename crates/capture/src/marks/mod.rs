@@ -29,4 +29,5 @@ mod words;
 pub use flat_map::FlatMap;
 pub use flatten::{Flattened, flatten};
 pub use mark::{Mark, MarkKind, Outline, find_marks};
+pub(crate) use numbers::limit;
 pub use reading::{Corners, Frame, PageSpan, PageWords, Point, ReadLine, ReadWord};

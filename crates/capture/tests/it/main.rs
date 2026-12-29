@@ -1,3 +1,4 @@
+mod choice;
 mod draw;
 mod film;
 mod flatten;

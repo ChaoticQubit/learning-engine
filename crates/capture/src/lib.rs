@@ -1,4 +1,5 @@
 mod capture_error;
+mod choice;
 mod finder;
 mod found;
 mod likeness;
@@ -11,6 +12,7 @@ mod stretch;
 mod thresholds;
 
 pub use capture_error::CaptureError;
+pub use choice::{Choice, Sighting, choose_frames};
 pub use finder::Finder;
 pub use marks::{
     Corners, FlatMap, Flattened, Frame, Mark, MarkKind, Outline, PageSpan, PageWords, Point,
