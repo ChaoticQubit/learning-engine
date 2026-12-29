@@ -24,10 +24,9 @@ pub(crate) fn word_at(text: &str, at: usize) -> Option<usize> {
     })
 }
 
-/// A gap kept as it was saved: the word it starts in and its bytes.
+/// A gap kept as it was saved, in bytes of the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Phrase {
-    pub(crate) word: usize,
     pub(crate) start: usize,
     pub(crate) end: usize,
 }
