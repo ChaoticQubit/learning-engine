@@ -1,3 +1,8 @@
+#[cfg(unix)]
+mod fake;
+#[cfg(unix)]
+mod fake_frames;
+
 use std::fs;
 use std::path::PathBuf;
 
