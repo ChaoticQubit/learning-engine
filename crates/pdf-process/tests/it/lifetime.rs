@@ -1,4 +1,4 @@
-use std::io::Read;
+use std::io::{Error, ErrorKind, Read};
 use std::net::{TcpListener, TcpStream};
 use std::process::{Child, Command};
 use std::sync::Arc;
@@ -41,11 +41,13 @@ impl Watch {
     }
 }
 
-/// Waits for the end of the process behind `stream`.
+/// Waits for the end of the process behind `stream`. Windows resets the
+/// connection of a process that was ended.
 fn assert_ends(mut stream: TcpStream) {
-    let mut rest = Vec::new();
-    let read = stream.read_to_end(&mut rest);
-    assert!(read.is_ok(), "the process lives on: {read:?}");
+    let read = stream.read_to_end(&mut Vec::new());
+    let reset = |why: &Error| why.kind() == ErrorKind::ConnectionReset;
+    let ended = read.as_ref().err().is_none_or(reset);
+    assert!(ended, "the process lives on: {read:?}");
 }
 
 fn opened(watch: &Watch) -> (Box<dyn PdfDocument>, TcpStream) {
