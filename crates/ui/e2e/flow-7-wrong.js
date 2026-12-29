@@ -36,10 +36,10 @@ async (kit) => {
   await kit.waiting(() => see('“Partly” was added. 1 page could not be read.'));
   await stage('partly-added');
   await kit.openBook('Partly');
-  await see('Page 1 of 3');
+  await see(kit.shown(1));
   kit.expect(/(status|console) \/v1\/books\/[^/]+\/pages\/1.*422/);
   await button('Next page').click();
-  await see('Page 2 of 3');
+  await see(kit.shown(2));
   await see('This could not be read.');
   await stage('unread-page');
 
@@ -54,7 +54,7 @@ async (kit) => {
   await see('This window cannot use the app.');
   await stage('earlier-key');
   await kit.enter();
-  await see('Page 3 of 3');
+  await see(kit.shown(3));
   await kit.picture();
   await stage('running-again');
 

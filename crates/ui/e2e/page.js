@@ -5,6 +5,7 @@ async (kit) => {
   const { base, pdf, videos, number = 30 } = kit.settings;
   const step = () => app.waitForTimeout(1000);
   const see = (text) => app.getByText(text).first().waitFor({ timeout: 60000 });
+  const shown = (number) => new RegExp(`^(Page|Sheet) ${number}( of the PDF)? · `);
   const passage = () => app.locator('.passage blockquote').innerText();
   const settled = async (old, what) => {
     await app
@@ -36,9 +37,9 @@ async (kit) => {
     };
   };
   const open = async () => {
-    await app.getByLabel('Go to page').fill(String(number));
-    await app.getByLabel('Go to page').press('Enter');
-    await see(`Page ${number} of`);
+    await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
+    await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
+    await see(shown(number));
     await app.locator('#sheet img').waitFor();
   };
   await app.goto(`${base}#/books`);
@@ -76,7 +77,7 @@ async (kit) => {
   await app.keyboard.press('Escape');
   await app.locator('#sheet').focus();
   await app.keyboard.press('PageDown');
-  await see(`Page ${number + 1} of`);
+  await see(shown(number + 1));
   await app
     .waitForFunction(() => document.activeElement.id === 'sheet')
     .catch(() => ensure(false, 'the focus left the words'));

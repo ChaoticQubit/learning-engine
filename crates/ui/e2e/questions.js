@@ -40,9 +40,9 @@ async (kit) => {
   await button('Add book').click();
   await see('was added');
   await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
-  await field('Go to page').fill(String(number));
-  await field('Go to page').press('Enter');
-  await see(`Page ${number} of`);
+  await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
+  await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
+  await see(kit.shown(number));
   await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
   await step();
 

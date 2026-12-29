@@ -18,7 +18,7 @@ pub(crate) struct Loaded {
 /// The picture of one page. The next one is asked for ahead, and the browser
 /// keeps it until it is shown.
 #[component]
-pub(crate) fn Leaf(book: BookId, page: u32, count: u32, title: String) -> Element {
+pub(crate) fn Leaf(book: BookId, page: u32, count: u32, label: String) -> Element {
     let side = use_hook(window_side);
     let loaded = use_load("the page", move |backend| async move {
         let index = PageIndex::new(page);
@@ -29,7 +29,7 @@ pub(crate) fn Leaf(book: BookId, page: u32, count: u32, title: String) -> Elemen
     use_ahead(book, page.saturating_add(1), count, side);
     match loaded {
         Ok((loaded, _)) => rsx! {
-            Sheet { loaded, book, page, count, label: "Page {page + 1} of {title}" }
+            Sheet { loaded, book, page, count, label }
         },
         Err(shown) => shown,
     }
