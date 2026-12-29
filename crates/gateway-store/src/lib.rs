@@ -1,10 +1,12 @@
 mod error;
+mod files;
 mod jobs;
 mod library;
 mod store;
 mod study;
 
 pub use error::{InvalidContentHash, StoreError};
+pub use files::FileStore;
 pub use jobs::{
     Claim, Job, JobState, JobStore, NewJob, OUT_OF_TIME, Taken, TaskKind, Wanted, Work,
 };

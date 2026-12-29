@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use contract::{AnswerId, BookId, JobId, Memory, QuestionId, Scope};
-use gateway_store::{Answer, Question, StoreError};
+use gateway_store::{Answer, ContentHash, Question, StoreError};
 
 use super::jobs::Held;
 use super::library::Shelved;
@@ -24,6 +24,7 @@ pub(super) struct State {
     pub(super) answers: Records<AnswerId, Answer>,
     pub(super) memories: BTreeMap<QuestionId, Memory>,
     pub(super) jobs: Records<JobId, Held>,
+    pub(super) files: BTreeMap<(Scope, ContentHash), Arc<[u8]>>,
 }
 
 impl MemoryStore {

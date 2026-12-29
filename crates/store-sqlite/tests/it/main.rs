@@ -7,8 +7,8 @@ use std::thread;
 
 use contract::{CharRange, Grade, JobId, Memory, PageIndex, Quote, Rect, Timestamp};
 use gateway_store::{
-    JobState, JobStore, LibraryStore, Question, QuestionState, Store, StoreError, StudyStore,
-    Wanted,
+    FileStore, JobState, JobStore, LibraryStore, Question, QuestionState, Store, StoreError,
+    StudyStore, Wanted,
 };
 use rusqlite::{Connection, params};
 use serde::Serialize;
@@ -187,7 +187,7 @@ fn leaves_a_file_of_a_newer_version_byte_for_byte() {
         newer.execute_batch(&script).unwrap();
         drop(newer);
         let before = fs::read(&file.path).unwrap();
-        let too_new = StoreError::TooNew { found: 7, known: 2 };
+        let too_new = StoreError::TooNew { found: 7, known: 3 };
         assert_eq!(refusal(&file.path), too_new);
         assert_eq!(fs::read(&file.path).unwrap(), before, "{mode}");
     }
@@ -205,7 +205,7 @@ fn leaves_the_log_a_newer_app_did_not_copy_into_its_file() {
     fs::copy(log(&live.path), log(&crashed.path)).unwrap();
     let read = |path: &Path| (fs::read(path).unwrap(), fs::read(log(path)).unwrap());
     let before = read(&crashed.path);
-    let too_new = StoreError::TooNew { found: 7, known: 2 };
+    let too_new = StoreError::TooNew { found: 7, known: 3 };
     assert_eq!(refusal(&crashed.path), too_new);
     assert_eq!(read(&crashed.path), before);
 }
@@ -250,6 +250,21 @@ fn runs_with_the_settings_that_keep_a_saved_answer() {
         foreign_keys: true,
     };
     assert_eq!(open(&file.path).settings().unwrap(), want);
+}
+
+#[test]
+fn refuses_a_file_larger_than_sqlite_takes() {
+    let file = file();
+    let store = open(&file.path);
+    let scope = samples::scope(1);
+    let hash = samples::book(1).hash;
+    let too_large: Arc<[u8]> = vec![0; 1_000_000_001].into();
+
+    let refused = run(store.put_file(&scope, &hash, too_large));
+
+    let why = "string or blob too big".to_owned();
+    assert_eq!(refused, Err(StoreError::Unavailable(why)));
+    assert_eq!(run(store.file(&scope, &hash)), Err(StoreError::NotFound));
 }
 
 fn plan(path: &Path, sql: &str) -> String {
