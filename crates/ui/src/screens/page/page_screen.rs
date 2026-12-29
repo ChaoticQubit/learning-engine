@@ -5,10 +5,12 @@ use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 use crate::screens::page::leaf::Leaf;
 use crate::screens::page::page_turner::PageTurner;
+use crate::screens::page::turning::KeyTurn;
 
 /// A book opened at one page. The way to other pages stays while they load.
 #[component]
 pub(crate) fn PageScreen(book: BookId, page: u32) -> Element {
+    use_context_provider(|| KeyTurn(Signal::new(false)));
     let view = use_load("the book", move |backend| async move {
         backend.book(book).await
     });

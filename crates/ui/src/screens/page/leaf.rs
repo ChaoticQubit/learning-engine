@@ -6,13 +6,13 @@ use dioxus::prelude::*;
 use crate::backend::Backend;
 use crate::page_size::picture_side;
 use crate::screens::load::use_load;
-use crate::screens::page::object_url::use_object_url;
+use crate::screens::page::sheet::Sheet;
 
 /// One page as loaded.
 #[derive(PartialEq)]
-struct Loaded {
-    view: PageView,
-    picture: Vec<u8>,
+pub(crate) struct Loaded {
+    pub(crate) view: PageView,
+    pub(crate) picture: Vec<u8>,
 }
 
 /// The picture of one page. The next one is asked for ahead, and the browser
@@ -29,24 +29,9 @@ pub(crate) fn Leaf(book: BookId, page: u32, count: u32, title: String) -> Elemen
     use_ahead(book, page.saturating_add(1), count, side);
     match loaded {
         Ok((loaded, _)) => rsx! {
-            Sheet { loaded, label: "Page {page + 1} of {title}" }
+            Sheet { loaded, book, page, count, label: "Page {page + 1} of {title}" }
         },
         Err(shown) => shown,
-    }
-}
-
-#[component]
-fn Sheet(loaded: Rc<Loaded>, label: String) -> Element {
-    let url = use_object_url(&loaded.picture);
-    rsx! {
-        div { class: "sheet-scroll",
-            div { class: "sheet",
-                img { src: url, alt: label, draggable: "false" }
-            }
-        }
-        if loaded.view.words.is_empty() {
-            p { class: "empty", "This page has no text, so there are no words to pick." }
-        }
     }
 }
 

@@ -8,6 +8,8 @@
   --accent: #2f5d8a;
   --on-accent: #ffffff;
   --bad: #9a2c1f;
+  --mark: rgb(255 204 0 / 35%);
+  --pencil: #3a3f46;
   --font: system-ui, sans-serif;
   --size: 1rem;
   --size-large: 1.6rem;
