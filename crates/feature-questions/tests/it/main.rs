@@ -4,12 +4,13 @@ mod replace;
 use std::sync::Arc;
 
 use contract::{
-    BookId, BookQuestions, CharRange, Content, NewQuestion, Origin, PageIndex, QuestionCard,
-    QuestionId, QuestionState, Quote, Scope, Timestamp, TypedContent,
+    BookId, BookQuestions, CharRange, Content, Memory, NewQuestion, Origin, PageIndex,
+    QuestionCard, QuestionId, QuestionState, Quote, Scope, Timestamp, TypedContent,
 };
 use feature_questions::{Questions, QuestionsError, Refusal};
 use gateway_store::{Question, StudyStore};
 use quiz::{Quiz, QuizError};
+use testkit::samples::answer;
 use testkit::samples::{id, question, scope};
 use testkit::{MemoryStore, run};
 
@@ -257,5 +258,60 @@ fn no_error_repeats_the_text_of_a_question() {
         let error = add(&questions, new).expect_err("refused");
         let shown = format!("{error} {error:?}");
         assert!(!shown.contains(SECRET), "{shown}");
+    }
+}
+
+#[test]
+fn a_removed_question_is_taken_back_and_asked_again() {
+    let (store, questions) = fresh();
+    add(&questions, new(5)).expect("added");
+    run(questions.reject(&me(), id(5))).expect("rejected");
+
+    run(questions.restore(&me(), id(5))).expect("restored");
+    run(questions.restore(&me(), id(5))).expect("a second time");
+
+    assert_eq!(states(&questions), [(id(5), QuestionState::Active)]);
+    assert_eq!(asked(&store), [id(5)]);
+    let kept = run(questions.accept(&me(), id(5)));
+    assert_eq!(kept, Ok(()));
+}
+
+#[test]
+fn taking_back_keeps_what_the_learner_remembers() {
+    let (store, questions) = fresh();
+    add(&questions, new(5)).expect("added");
+    let memory = Memory::new(3.0, 4.0, Timestamp::from_millis(-1)).expect("a memory");
+    run(store.record_answer(&me(), &answer(1, id(5)), Some(memory))).expect("answered");
+    run(questions.reject(&me(), id(5))).expect("rejected");
+    assert_eq!(asked(&store), []);
+
+    run(questions.restore(&me(), id(5))).expect("restored");
+
+    assert_eq!(run(store.memory(&me(), id(5))), Ok(Some(memory)));
+    assert_eq!(asked(&store), [id(5)]);
+}
+
+#[test]
+fn only_a_removed_question_changes_when_taken_back() {
+    let (store, questions) = fresh();
+    let parked = [
+        (id(1), QuestionState::Draft),
+        (id(2), QuestionState::Suspended),
+    ];
+    for (number, (question, state)) in (1..).zip(parked) {
+        let content = r#"{"prompt":"p","accepted":["yes"],"wrong":[]}"#;
+        seed(&store, number, content, state);
+        run(questions.restore(&me(), question)).expect("no error");
+    }
+    assert_eq!(states(&questions), parked);
+}
+
+#[test]
+fn an_unknown_question_cannot_be_taken_back() {
+    let (_store, questions) = fresh();
+    add(&questions, new(5)).expect("added");
+    for (who, number) in [(scope(2), 5), (me(), 9)] {
+        let refused = run(questions.restore(&who, id(number)));
+        assert_eq!(refused, Err(QuestionsError::NotFound), "{number}");
     }
 }

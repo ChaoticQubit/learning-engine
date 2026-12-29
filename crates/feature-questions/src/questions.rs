@@ -58,6 +58,16 @@ impl Questions {
     /// Saves `new` in place of `old`, with the origin of `old`, then rejects
     /// `old`. Sending it again finishes a replace that stopped between the two.
     /// A rejected `old` takes only a `new` that is already saved.
+    /// Takes a reject back. What the learner remembered of it is kept. A
+    /// question that was not rejected stays as it is. [`Questions::accept`]
+    /// does not do this, so that a late repeat of it cannot bring one back.
+    pub async fn restore(&self, scope: &Scope, id: QuestionId) -> Result<(), QuestionsError> {
+        match self.stored(scope, id).await?.state {
+            QuestionState::Rejected => self.set(scope, id, QuestionState::Active).await,
+            QuestionState::Active | QuestionState::Draft | QuestionState::Suspended => Ok(()),
+        }
+    }
+
     pub async fn replace(
         &self,
         scope: &Scope,

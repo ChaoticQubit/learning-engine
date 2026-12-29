@@ -29,6 +29,7 @@ pub(crate) async fn add(
 pub(crate) enum Decision {
     Accept,
     Reject,
+    Restore,
 }
 
 pub(crate) fn decides(decision: Decision) -> MethodRouter<Engine> {
@@ -50,6 +51,7 @@ async fn decide(
     match decision {
         Decision::Accept => questions.accept(&scope, id).await?,
         Decision::Reject => questions.reject(&scope, id).await?,
+        Decision::Restore => questions.restore(&scope, id).await?,
     }
     Ok(StatusCode::NO_CONTENT)
 }
