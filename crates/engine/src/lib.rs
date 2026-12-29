@@ -3,6 +3,8 @@ mod clock;
 mod drafts;
 mod engine;
 mod error;
+mod judging;
+mod lines;
 mod ollama;
 mod png;
 mod questions;

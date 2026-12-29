@@ -2,6 +2,7 @@ mod books;
 mod drafting;
 mod drafts;
 mod failing;
+mod judge;
 mod labels;
 mod real_model;
 mod score;
