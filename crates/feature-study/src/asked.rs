@@ -3,7 +3,7 @@ use gateway_store::{Answer, Grader, Question, QuestionState};
 use quiz::Quiz;
 use schedule::{Recall, Review, Schedule, ScheduleError};
 
-use crate::error::StudyError;
+use crate::error::{Refusal, StudyError};
 
 /// One stored question and the answers it has had, oldest first.
 pub(crate) struct Asked {
@@ -34,17 +34,34 @@ impl Asked {
         self.question.state == QuestionState::Suspended
     }
 
+    /// Whether the learner may now say how the reply `answer` went.
+    pub(crate) fn may_be_judged(&self, answer: AnswerId) -> Result<(), Refusal> {
+        if !self.waits_for_judgement() {
+            return Err(Refusal::NotUnsure);
+        }
+        self.is_last_reply(answer)
+            .then_some(())
+            .ok_or(Refusal::NotLast)
+    }
+
+    /// Rows after a reply are judgements of it, until the next reply.
+    pub(crate) fn is_last_reply(&self, answer: AnswerId) -> bool {
+        let mut replies = self.answers.iter().rev();
+        let last = replies.find(|one| one.grader == Grader::Exact);
+        last.is_some_and(|last| last.id == answer)
+    }
+
     /// Whether the learner may say how the last answer went: it is `Unsure`, or
-    /// the app marked words of their own as `Again`.
-    pub(crate) fn waits_for_judgement(&self) -> bool {
-        self.answers.last().is_some_and(|last| {
-            let is_of_the_app = last.grader != Grader::Learner;
-            is_of_the_app
-                && match last.grade {
-                    Grade::Unsure => true,
-                    Grade::Again => self.holds_own_words(last),
-                    Grade::Good => false,
-                }
+    /// the app marked words of their own as `Again`, or a model ruled on it.
+    fn waits_for_judgement(&self) -> bool {
+        self.answers.last().is_some_and(|last| match last.grader {
+            Grader::Learner => false,
+            Grader::Model => true,
+            Grader::Exact => match last.grade {
+                Grade::Unsure => true,
+                Grade::Again => self.holds_own_words(last),
+                Grade::Good => false,
+            },
         })
     }
 

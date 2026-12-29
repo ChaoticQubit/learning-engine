@@ -79,8 +79,8 @@ impl Study {
         said: &Judgement,
     ) -> Result<Verdict, StudyError> {
         let asked = self.asked(scope, said.question).await?;
-        if asked.position(said.id).is_none() && !asked.waits_for_judgement() {
-            return Err(Refusal::NotUnsure.into());
+        if asked.position(said.id).is_none() {
+            asked.may_be_judged(said.answer)?;
         }
         let offered = Answer {
             id: said.id,

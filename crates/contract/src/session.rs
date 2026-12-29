@@ -41,6 +41,8 @@ pub struct Reply {
 pub struct Judgement {
     pub id: AnswerId,
     pub question: QuestionId,
+    /// The id of the [`Reply`] it is about. It is refused once another came.
+    pub answer: AnswerId,
     pub knew: bool,
     pub taken_ms: u32,
 }

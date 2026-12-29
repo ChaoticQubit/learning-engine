@@ -74,10 +74,12 @@ fn a_judgement_refuses_a_field_it_does_not_know() {
     let judgement = Judgement {
         id: AnswerId::from_uuid(uuid(A)),
         question: QuestionId::from_uuid(uuid(B)),
+        answer: AnswerId::from_uuid(uuid(C)),
         knew: true,
         taken_ms: 900,
     };
-    let json = format!(r#"{{"id":"{A}","question":"{B}","knew":true,"taken_ms":900}}"#);
+    let json =
+        format!(r#"{{"id":"{A}","question":"{B}","answer":"{C}","knew":true,"taken_ms":900}}"#);
     pinned(judgement, &json);
     let more = json.replace("900}", r#"900,"grade":"good"}"#);
     assert!(refusal::<Judgement>(&more).contains("unknown field `grade`"));

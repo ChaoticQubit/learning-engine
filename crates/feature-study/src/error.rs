@@ -21,6 +21,8 @@ pub enum Refusal {
     NotActive,
     /// The last answer is neither `Unsure` nor one the learner may overrule.
     NotUnsure,
+    /// Another answer to the question came after the one spoken of.
+    NotLast,
     /// The id of the answer is already in use for something else.
     IdInUse,
     Reply(QuizError),
@@ -45,6 +47,7 @@ impl fmt::Display for Refusal {
             Self::Limit => f.write_str("the number of cards is not 1 to 200"),
             Self::NotActive => f.write_str("the question is not being asked"),
             Self::NotUnsure => f.write_str("the last answer is not waiting for a judgement"),
+            Self::NotLast => f.write_str("another answer to the question came after this one"),
             Self::IdInUse => f.write_str("the id of the answer is already in use"),
             Self::Reply(why) => why.fmt(f),
             Self::Schedule(why) => why.fmt(f),
