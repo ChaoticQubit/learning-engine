@@ -199,7 +199,7 @@ fn leaves_a_file_of_a_newer_version_byte_for_byte() {
         newer.execute_batch(&script).unwrap();
         drop(newer);
         let before = fs::read(&file.path).unwrap();
-        let too_new = StoreError::TooNew { found: 7, known: 5 };
+        let too_new = StoreError::TooNew { found: 7, known: 6 };
         assert_eq!(refusal(&file.path), too_new);
         assert_eq!(fs::read(&file.path).unwrap(), before, "{mode}");
     }
@@ -217,7 +217,7 @@ fn leaves_the_log_a_newer_app_did_not_copy_into_its_file() {
     fs::copy(log(&live.path), log(&crashed.path)).unwrap();
     let read = |path: &Path| (fs::read(path).unwrap(), fs::read(log(path)).unwrap());
     let before = read(&crashed.path);
-    let too_new = StoreError::TooNew { found: 7, known: 5 };
+    let too_new = StoreError::TooNew { found: 7, known: 6 };
     assert_eq!(refusal(&crashed.path), too_new);
     assert_eq!(read(&crashed.path), before);
 }

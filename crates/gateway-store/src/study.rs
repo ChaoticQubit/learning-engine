@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use contract::{
-    AnswerId, BookId, ConceptId, Grade, Memory, Origin, QuestionId, QuestionState, Quote, Reading,
-    Scope, Timestamp,
+    AnswerId, BookId, ConceptId, Grade, Memory, Origin, Place, QuestionId, QuestionState, Quote,
+    Reading, Scope, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,26 @@ pub struct Question {
     pub origin: Origin,
     pub quotes: Vec<Quote>,
     pub state: QuestionState,
+}
+
+impl Question {
+    /// Where the question stands in its book: the start of its first quote.
+    pub fn place(&self) -> Option<Place> {
+        self.quotes.first().map(|quote| Place {
+            page: quote.page,
+            character: quote.range.start(),
+        })
+    }
+}
+
+/// What a count of the questions of a part of a book needs of one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PlacedQuestion {
+    /// `None` for a question without a quote.
+    pub place: Option<Place>,
+    pub state: QuestionState,
+    /// `None` until a memory is recorded.
+    pub due: Option<Timestamp>,
 }
 
 /// Who decided the grade of an answer.
@@ -77,6 +97,14 @@ pub trait StudyStore: Send + Sync {
     /// The learner's questions of `book`, in any state, by id. An unknown book
     /// gives an empty list.
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError>;
+
+    /// The learner's questions of `book`, in any state, by place and then id,
+    /// those without a place first. An unknown book gives an empty list.
+    async fn question_places(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<PlacedQuestion>, StoreError>;
 
     /// At most `limit` active questions. First those with a memory due at `now`
     /// or before, by due time, then id. Then those with no memory, by id, also

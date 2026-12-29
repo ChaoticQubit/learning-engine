@@ -3,7 +3,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
 use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
-use gateway_store::{Answer, NewJob, Question, QuestionState, StoreError, StudyStore};
+use gateway_store::{
+    Answer, NewJob, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
+};
 use testkit::MemoryStore;
 
 /// A store whose next change of state fails, as if the database went away.
@@ -58,6 +60,14 @@ impl StudyStore for FailingStore {
 
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
         self.inner.questions(scope, book).await
+    }
+
+    async fn question_places(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<PlacedQuestion>, StoreError> {
+        self.inner.question_places(scope, book).await
     }
 
     async fn due(

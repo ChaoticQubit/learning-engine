@@ -1,6 +1,8 @@
 use async_trait::async_trait;
 use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
-use gateway_store::{Answer, NewJob, Question, QuestionState, StoreError, StudyStore};
+use gateway_store::{
+    Answer, NewJob, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
+};
 
 use super::MemoryStore;
 use super::jobs::add_jobs;
@@ -34,6 +36,14 @@ impl StudyStore for MemoryStore {
             questions.sort_by_key(|question| question.id);
             Ok(questions)
         })
+    }
+
+    async fn question_places(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<PlacedQuestion>, StoreError> {
+        self.step(|state| Ok(places(state, scope, book)))
     }
 
     async fn set_state(
@@ -162,4 +172,17 @@ fn record_answer(
         state.memories.insert(answer.question, memory);
     }
     Ok(())
+}
+
+fn places(state: &State, scope: &Scope, book: BookId) -> Vec<PlacedQuestion> {
+    let mut questions: Vec<&Question> = owned(&state.questions, scope)
+        .filter(|question| question.book == Some(book))
+        .collect();
+    questions.sort_by_key(|question| (question.place(), question.id));
+    let placed = |question: &Question| PlacedQuestion {
+        place: question.place(),
+        state: question.state,
+        due: state.memories.get(&question.id).map(|memory| memory.due()),
+    };
+    questions.into_iter().map(placed).collect()
 }

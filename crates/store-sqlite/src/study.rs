@@ -1,12 +1,15 @@
 use async_trait::async_trait;
 use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
-use gateway_store::{Answer, NewJob, Question, QuestionState, StoreError, StudyStore};
+use gateway_store::{
+    Answer, NewJob, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
+};
 use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
 use crate::answer_rows::{already_answered, answer_from, insert_answer};
 use crate::jobs::add_jobs;
 use crate::open::{READ, WRITE};
+use crate::places;
 use crate::record::{
     all, blob, column, damaged, exists, id, json, known, name, named, of_learner, optional_id,
     owner, parsed, require, run,
@@ -61,6 +64,14 @@ impl StudyStore for SqliteStore {
         self.step(READ, |connection| {
             all(connection, OF_BOOK, values, question_from)
         })
+    }
+
+    async fn question_places(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<PlacedQuestion>, StoreError> {
+        self.step(READ, |connection| places::of_book(connection, scope, book))
     }
 
     async fn set_state(
@@ -171,9 +182,11 @@ fn insert_new(connection: &Connection, scope: &Scope, new: &Question) -> Result<
         return Ok(false);
     }
     let sql = "INSERT INTO questions
-               (id, tenant, learner, book, format, content, origin, quotes, state)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
+               (id, tenant, learner, book, format, content, origin, quotes, state,
+                quote_page, quote_start)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
     let (tenant, learner) = owner(scope);
+    let place = new.place();
     let values = params![
         blob(new.id),
         tenant,
@@ -184,6 +197,8 @@ fn insert_new(connection: &Connection, scope: &Scope, new: &Question) -> Result<
         name(&new.origin)?,
         json(&new.quotes)?,
         name(&new.state)?,
+        place.map(|place| place.page.get()),
+        place.map(|place| place.character),
     ];
     run(connection, sql, values).map(|_| true)
 }
