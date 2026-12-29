@@ -31,6 +31,24 @@ fn a_broken_question_is_left_out_and_counted() {
 }
 
 #[test]
+fn broken_questions_do_not_block_those_after_them() {
+    let desk = Desk::with(&[question(1), question(2), typed(3), question(4), typed(5)]);
+    assert_eq!(desk.asked(0), [key(3), key(5)]);
+    let found = desk.cards(0, 1).unwrap();
+    assert_eq!((found.cards.len(), found.cards[0].question), (1, key(3)));
+    assert_eq!(found.left_out, 2);
+    let found = desk.cards(0, 2).unwrap();
+    assert_eq!((found.cards.len(), found.left_out), (2, 3));
+}
+
+#[test]
+fn only_broken_questions_give_no_card() {
+    let found = Desk::with(&[question(1), question(2)]).cards(0, 1);
+    let found = found.unwrap();
+    assert_eq!((found.cards.len(), found.left_out), (0, 2));
+}
+
+#[test]
 fn due_questions_come_first_and_the_limit_is_kept() {
     let desk = Desk::with(&[typed(1), typed(2)]);
     desk.answer(0, &reply(1, 2, "ribosome")).unwrap();

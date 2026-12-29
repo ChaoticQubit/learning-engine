@@ -24,7 +24,8 @@ impl Study {
         }
     }
 
-    /// At most `limit` due questions, in the order of the store.
+    /// At most `limit` due questions, in the order of the store. Those that
+    /// cannot be read take no place, so they never block the ones after them.
     pub async fn cards(
         &self,
         scope: &Scope,
@@ -34,8 +35,17 @@ impl Study {
         if !(1..=MOST_CARDS).contains(&limit) {
             return Err(Refusal::Limit.into());
         }
-        let due = self.store.due(scope, now, limit).await?;
-        Ok(Cards::of(due))
+        let mut wanted = limit;
+        loop {
+            let due = self.store.due(scope, now, wanted).await?;
+            let is_all = due.len() < wanted as usize;
+            let mut found = Cards::of(due);
+            if is_all || found.cards.len() >= limit as usize {
+                found.cards.truncate(limit as usize);
+                return Ok(found);
+            }
+            wanted = limit.saturating_add(found.left_out);
+        }
     }
 
     pub async fn answer(
