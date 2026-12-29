@@ -1,0 +1,126 @@
+use capture::{Corners, ReadLine, ReadWord};
+use contract::Picture;
+
+pub(crate) const WIDTH: u32 = 900;
+pub(crate) const HEIGHT: u32 = 560;
+/// The height of the small letters.
+pub(crate) const LETTER: f32 = 14.0;
+pub(crate) const LINES: usize = 9;
+pub(crate) const WORDS: usize = 7;
+const PITCH: f32 = 48.0;
+const PAPER: u8 = 222;
+const PRINT: u8 = 40;
+const LEFT: f32 = 100.0;
+
+/// A page of text blocks as a camera would see it, with what a reader of the
+/// page would say of it.
+pub(crate) struct Page {
+    pub(crate) pixels: Vec<u8>,
+    pub(crate) lines: Vec<ReadLine>,
+    /// How far the middle of the page hangs below its edges.
+    pub(crate) bend: f32,
+}
+
+impl Page {
+    pub(crate) fn new() -> Self {
+        Self::curved(0.0)
+    }
+
+    pub(crate) fn curved(bend: f32) -> Self {
+        let paper = (0..WIDTH * HEIGHT).flat_map(|i| {
+            let shade = PAPER - (mixed(i) % 5) as u8;
+            [shade, shade, shade, 255]
+        });
+        let mut page = Self {
+            pixels: paper.collect(),
+            lines: Vec::new(),
+            bend,
+        };
+        for line in 0..LINES {
+            page.print_line(line);
+        }
+        page
+    }
+
+    pub(crate) fn picture(&self) -> Picture {
+        Picture::new(WIDTH, HEIGHT, self.pixels.clone()).expect("the pixels fill the page")
+    }
+
+    /// Where the letters of a line stand at a column.
+    pub(crate) fn baseline(&self, line: usize, x: f32) -> f32 {
+        let across = x / WIDTH as f32 * std::f32::consts::PI;
+        80.0 + line as f32 * PITCH + self.bend * across.sin()
+    }
+
+    /// The first and last column of a word.
+    pub(crate) fn columns(&self, line: usize, word: usize) -> (f32, f32) {
+        let mut left = LEFT;
+        for before in 0..word {
+            left += letters(line, before) as f32 * 11.0 - 3.0 + 11.0;
+        }
+        (left, left + letters(line, word) as f32 * 11.0 - 3.0)
+    }
+
+    pub(crate) fn paint(&mut self, x: f32, y: f32, shade: [u8; 3]) {
+        let (x, y) = (x.round() as i64, y.round() as i64);
+        if x >= 0 && y >= 0 && x < i64::from(WIDTH) && y < i64::from(HEIGHT) {
+            let at = (y as usize * WIDTH as usize + x as usize) * 4;
+            self.pixels[at..at + 3].copy_from_slice(&shade);
+        }
+    }
+
+    fn print_line(&mut self, line: usize) {
+        let words = (0..WORDS).map(|word| self.print_word(line, word)).collect();
+        let (first, _) = self.columns(line, 0);
+        let (_, last) = self.columns(line, WORDS - 1);
+        let corners = self.corners(line, first, last);
+        self.lines.push(ReadLine { corners, words });
+    }
+
+    fn print_word(&mut self, line: usize, word: usize) -> ReadWord {
+        let (left, right) = self.columns(line, word);
+        for letter in 0..letters(line, word) {
+            let kind = mixed((line * 97 + word * 13 + letter) as u32);
+            self.print_letter(line, left + letter as f32 * 11.0, kind);
+        }
+        ReadWord {
+            corners: self.corners(line, left, right),
+            page_word: Some((line * WORDS + word) as u32),
+        }
+    }
+
+    fn print_letter(&mut self, line: usize, left: f32, kind: u32) {
+        for column in 0..8 {
+            let x = left + column as f32;
+            let base = self.baseline(line, x);
+            let stem = !(2..=5).contains(&column);
+            let tall = if column < 2 && kind % 4 == 0 {
+                7.0
+            } else {
+                0.0
+            };
+            let printed = (0..(LETTER + tall) as u32).filter(|&up| {
+                let bar = (LETTER - 2.0..LETTER).contains(&(up as f32));
+                stem || bar || (up < 2 && kind % 3 == 0)
+            });
+            for up in printed {
+                self.paint(x, base - up as f32, [PRINT; 3]);
+            }
+        }
+    }
+
+    fn corners(&self, line: usize, left: f32, right: f32) -> Corners {
+        let top = |x: f32| [x, self.baseline(line, x) - 1.8 * LETTER];
+        let bottom = |x: f32| [x, self.baseline(line, x) + 0.6 * LETTER];
+        [top(left), top(right), bottom(right), bottom(left)]
+    }
+}
+
+fn letters(line: usize, word: usize) -> usize {
+    3 + mixed((line * 31 + word) as u32) as usize % 5
+}
+
+fn mixed(seed: u32) -> u32 {
+    let sum = (seed ^ 0x811c_9dc5).wrapping_mul(0x0100_0193);
+    sum ^ (sum >> 13)
+}
