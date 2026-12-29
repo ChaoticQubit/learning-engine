@@ -216,6 +216,10 @@ button.wick.on-trail:active {
     display: none;
   }
 
+  .land.tall .hut {
+    margin-left: -1.75rem;
+  }
+
   .land.today .head {
     flex-direction: row;
     flex-wrap: wrap;
