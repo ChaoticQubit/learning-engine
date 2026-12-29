@@ -1,21 +1,22 @@
 use std::fmt;
 
-use crate::{NAME_RULE, OptionId};
+use crate::OptionId;
+use crate::name::NAME_RULE;
 
-/// Text that is not a well formed option id, kept so the person who
-/// edited the settings can find it.
+/// Text that is not a well formed name, kept so the person who wrote it
+/// can find it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InvalidOptionId {
+pub struct InvalidName {
     pub text: String,
 }
 
-impl fmt::Display for InvalidOptionId {
+impl fmt::Display for InvalidName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "invalid option id {:?}: use {NAME_RULE}", self.text)
+        write!(f, "invalid name {:?}: use {NAME_RULE}", self.text)
     }
 }
 
-impl std::error::Error for InvalidOptionId {}
+impl std::error::Error for InvalidName {}
 
 /// Why a registry refused a request. A refused request changes nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]

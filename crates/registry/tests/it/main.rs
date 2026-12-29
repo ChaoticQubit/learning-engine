@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use registry::{InvalidOptionId, OptionId, Registry, RegistryError};
+use registry::{InvalidName, OptionId, Registry, RegistryError};
 
 trait Speaker {
     fn speak(&self) -> &'static str;
@@ -97,7 +97,7 @@ fn rejects_any_other_text_and_shows_it() {
         let error = text.parse::<OptionId>().expect_err(text);
         assert_eq!(
             error,
-            InvalidOptionId {
+            InvalidName {
                 text: text.to_owned()
             }
         );

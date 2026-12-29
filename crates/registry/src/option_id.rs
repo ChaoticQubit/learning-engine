@@ -1,10 +1,10 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::{InvalidOptionId, is_name};
+use crate::{InvalidName, checked_name};
 
 /// The name of one option as settings spell it, for example `hugging-face`.
-/// [`NAME_RULE`](crate::NAME_RULE) says what it may hold.
+/// [`checked_name`](crate::checked_name) says what it may hold.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OptionId(String);
 
@@ -15,16 +15,10 @@ impl OptionId {
 }
 
 impl FromStr for OptionId {
-    type Err = InvalidOptionId;
+    type Err = InvalidName;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        if is_name(text) {
-            Ok(Self(text.to_owned()))
-        } else {
-            Err(InvalidOptionId {
-                text: text.to_owned(),
-            })
-        }
+        checked_name(text).map(Self)
     }
 }
 
