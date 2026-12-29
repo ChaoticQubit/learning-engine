@@ -1,0 +1,47 @@
+/// A PDF written by hand, with one line of Helvetica on each page. The lines
+/// are plain ASCII without brackets or backslashes.
+pub fn of_pages(lines: &[&str]) -> Vec<u8> {
+    let kids: Vec<String> = (0..lines.len())
+        .map(|at| format!("{} 0 R", 4 + at * 2))
+        .collect();
+    let mut objects = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        format!(
+            "<< /Type /Pages /Kids [{}] /Count {} >>",
+            kids.join(" "),
+            lines.len()
+        ),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_owned(),
+    ];
+    for (at, line) in lines.iter().enumerate() {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents {} 0 R \
+             /Resources << /Font << /F1 3 0 R >> >> >>",
+            5 + at * 2
+        ));
+        let content = format!("BT /F1 12 Tf 10 50 Td ({line}) Tj ET");
+        objects.push(format!(
+            "<< /Length {} >>\nstream\n{content}\nendstream",
+            content.len()
+        ));
+    }
+    file(&objects, "")
+}
+
+/// The header, the objects numbered from 1, the table of their places and the
+/// trailer with `trailer` added. Object 1 is the catalog.
+pub fn file(objects: &[String], trailer: &str) -> Vec<u8> {
+    let mut out = String::from("%PDF-1.7\n");
+    let mut places = String::new();
+    for (index, body) in objects.iter().enumerate() {
+        places.push_str(&format!("{:010} 00000 n \n", out.len()));
+        out.push_str(&format!("{} 0 obj\n{body}\nendobj\n", index + 1));
+    }
+    let table = out.len();
+    let count = objects.len() + 1;
+    out.push_str(&format!("xref\n0 {count}\n0000000000 65535 f \n{places}"));
+    out.push_str(&format!(
+        "trailer\n<< /Size {count} /Root 1 0 R {trailer} >>\nstartxref\n{table}\n%%EOF\n"
+    ));
+    out.into_bytes()
+}

@@ -14,5 +14,8 @@ contract = { path = "../contract" }
 gateway-pdf = { path = "../gateway-pdf" }
 hayro = "0.10"
 
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
 [lints]
 workspace = true

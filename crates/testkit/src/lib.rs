@@ -1,4 +1,5 @@
 mod memory_store;
+pub mod pdf;
 mod run;
 pub mod samples;
 mod store_cases;

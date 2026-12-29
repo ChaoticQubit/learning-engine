@@ -5,6 +5,7 @@ use std::sync::Arc;
 use contract::PageIndex;
 use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 use pdf_local::LocalPdf;
+use testkit::pdf::file;
 
 pub(crate) const FIRST: PageIndex = PageIndex::new(0);
 
@@ -29,23 +30,6 @@ pub(crate) fn page(size: &'static str, content: impl Into<String>) -> Page {
 pub(crate) fn stream(content: &str) -> String {
     let length = content.len();
     format!("<< /Length {length} >>\nstream\n{content}\nendstream")
-}
-
-/// The header, the objects numbered from 1, the table of their places and the trailer.
-fn file(objects: &[String], trailer: &str) -> Vec<u8> {
-    let mut out = String::from("%PDF-1.7\n");
-    let mut places = String::new();
-    for (index, body) in objects.iter().enumerate() {
-        places.push_str(&format!("{:010} 00000 n \n", out.len()));
-        out.push_str(&format!("{} 0 obj\n{body}\nendobj\n", index + 1));
-    }
-    let table = out.len();
-    let count = objects.len() + 1;
-    out.push_str(&format!("xref\n0 {count}\n0000000000 65535 f \n{places}"));
-    out.push_str(&format!(
-        "trailer\n<< /Size {count} /Root 1 0 R {trailer} >>\nstartxref\n{table}\n%%EOF\n"
-    ));
-    out.into_bytes()
 }
 
 /// A document of these pages, with Helvetica as the font `F1`.
