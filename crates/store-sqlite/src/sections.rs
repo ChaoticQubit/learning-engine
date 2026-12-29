@@ -2,7 +2,7 @@ use contract::{BookId, PageIndex, Place, Scope};
 use gateway_store::{StoreError, StoredSection};
 use rusqlite::{Connection, Row, params};
 
-use crate::library::find;
+use crate::library::{find, looked_at};
 use crate::record::{all, blob, column, name, named, owner, require, run};
 
 pub(crate) fn read(
@@ -32,8 +32,7 @@ pub(crate) fn keep(
     let (tenant, learner) = owner(scope);
     let mark = "UPDATE books SET outline_read = 1
                 WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
-    let marked = run(connection, mark, params![tenant, learner, blob(book)])?;
-    require(marked == 1, StoreError::NotFound)?;
+    looked_at(connection, scope, book, mark)?;
     let old = "DELETE FROM sections WHERE tenant = ?1 AND learner = ?2 AND book = ?3";
     run(connection, old, params![tenant, learner, blob(book)])?;
     let sql = "INSERT INTO sections

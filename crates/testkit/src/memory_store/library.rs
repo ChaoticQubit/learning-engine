@@ -21,6 +21,24 @@ pub(super) struct Shelved {
     sections: Option<Vec<StoredSection>>,
 }
 
+impl MemoryStore {
+    /// Writes what was found in the file of a book of the learner.
+    fn keep(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        write: impl FnOnce(&mut Shelved),
+    ) -> Result<(), StoreError> {
+        self.step(|state| {
+            let held = find(&state.books, scope, &book).cloned();
+            let mut shelved = held.ok_or(StoreError::NotFound)?;
+            write(&mut shelved);
+            state.books.insert(book, (*scope, shelved));
+            Ok(())
+        })
+    }
+}
+
 #[async_trait]
 impl LibraryStore for MemoryStore {
     async fn add_book(
@@ -78,12 +96,8 @@ impl LibraryStore for MemoryStore {
         book: BookId,
         labels: &[Option<String>],
     ) -> Result<(), StoreError> {
-        self.step(|state| {
-            let held = find(&state.books, scope, &book).cloned();
-            let mut shelved = held.ok_or(StoreError::NotFound)?;
+        self.keep(scope, book, |shelved| {
             shelved.labels = Some(labels.to_vec());
-            state.books.insert(book, (*scope, shelved));
-            Ok(())
         })
     }
 
@@ -104,12 +118,8 @@ impl LibraryStore for MemoryStore {
         book: BookId,
         sections: &[StoredSection],
     ) -> Result<(), StoreError> {
-        self.step(|state| {
-            let held = find(&state.books, scope, &book).cloned();
-            let mut shelved = held.ok_or(StoreError::NotFound)?;
+        self.keep(scope, book, |shelved| {
             shelved.sections = Some(sections.to_vec());
-            state.books.insert(book, (*scope, shelved));
-            Ok(())
         })
     }
 

@@ -154,6 +154,19 @@ fn shelve(
     Ok(())
 }
 
+/// Runs `mark`, which writes on one book of the learner that its file was
+/// looked at. `NotFound` for an unknown one.
+pub(crate) fn looked_at(
+    connection: &Connection,
+    scope: &Scope,
+    book: BookId,
+    mark: &str,
+) -> Result<(), StoreError> {
+    let (tenant, learner) = owner(scope);
+    let marked = run(connection, mark, params![tenant, learner, blob(book)])?;
+    require(marked == 1, StoreError::NotFound)
+}
+
 pub(crate) fn find(
     connection: &Connection,
     scope: &Scope,
