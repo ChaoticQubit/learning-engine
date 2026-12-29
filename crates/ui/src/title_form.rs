@@ -8,61 +8,56 @@ use crate::adding::{added_note, too_large};
 use crate::backend::Backend;
 use crate::refusal::refusal;
 
-/// How far the sending of one file is.
-#[derive(Clone, PartialEq)]
-enum Sending {
-    Not,
-    Reading,
-    Failed(String),
-}
-
 /// The title of the chosen file, to change before it is sent.
 #[component]
 pub(crate) fn TitleForm(
     title: String,
     file: FileData,
     known: Vec<BookCard>,
+    busy: Signal<bool>,
     done: EventHandler<String>,
     cancel: EventHandler<()>,
 ) -> Element {
     let backend = use_context::<Rc<dyn Backend>>();
     let mut title = use_signal(|| title);
-    let mut sending = use_signal(|| Sending::Not);
+    let mut failed = use_signal(|| None::<String>);
     let send = move |event: FormEvent| {
         event.prevent_default();
         let name = title().trim().to_owned();
-        if name.is_empty() || sending() == Sending::Reading {
+        if name.is_empty() || busy() {
             return;
         }
-        sending.set(Sending::Reading);
+        busy.set(true);
+        failed.set(None);
         let (backend, file, known) = (Rc::clone(&backend), file.clone(), known.clone());
         spawn(async move {
-            match add(backend.as_ref(), &name, &file, &known).await {
+            let said = add(backend.as_ref(), &name, &file, &known).await;
+            busy.set(false);
+            match said {
                 Ok(said) => done.call(said),
-                Err(why) => sending.set(Sending::Failed(why)),
+                Err(why) => failed.set(Some(why)),
             }
         });
     };
-    let busy = sending() == Sending::Reading;
     rsx! {
         form { onsubmit: send,
             label { r#for: "title", "Title" }
             input {
                 id: "title",
                 required: true,
-                readonly: busy,
+                readonly: busy(),
                 value: "{title}",
                 oninput: move |event| title.set(event.value()),
                 onmounted: move |mounted| async move {
                     drop(mounted.set_focus(true).await);
                 },
             }
-            SendingNote { sending: sending() }
+            SendingNote { busy: busy(), failed: failed() }
             div { class: "actions",
-                button { class: "main", r#type: "submit", disabled: busy, "Add book" }
+                button { class: "main", r#type: "submit", disabled: busy(), "Add book" }
                 button {
                     r#type: "button",
-                    disabled: busy,
+                    disabled: busy(),
                     onclick: move |_| cancel.call(()),
                     "Cancel"
                 }
@@ -72,16 +67,19 @@ pub(crate) fn TitleForm(
 }
 
 #[component]
-fn SendingNote(sending: Sending) -> Element {
-    match sending {
-        Sending::Not => rsx! {},
-        Sending::Reading => rsx! {
+fn SendingNote(busy: bool, failed: Option<String>) -> Element {
+    if busy {
+        return rsx! {
             div { class: "waiting", role: "status",
                 p { "Reading the book. A long one takes a while." }
                 progress {}
             }
-        },
-        Sending::Failed(why) => rsx! { p { class: "failed", role: "alert", {why} } },
+        };
+    }
+    rsx! {
+        if let Some(why) = failed {
+            p { class: "failed", role: "alert", {why} }
+        }
     }
 }
 
