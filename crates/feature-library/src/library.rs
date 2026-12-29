@@ -13,10 +13,10 @@ const LONGEST_TITLE: usize = 300;
 
 /// The books of each learner.
 pub struct Library {
-    books: Arc<dyn LibraryStore>,
-    files: Arc<dyn FileStore>,
-    reader: Arc<dyn PdfReader>,
-    reading: Duration,
+    pub(crate) books: Arc<dyn LibraryStore>,
+    pub(crate) files: Arc<dyn FileStore>,
+    pub(crate) reader: Arc<dyn PdfReader>,
+    pub(crate) reading: Duration,
     most_text: usize,
 }
 
@@ -65,15 +65,19 @@ impl Library {
         scope: &Scope,
         now: Timestamp,
         title: &str,
-        read: ReadBook,
+        mut read: ReadBook,
     ) -> Result<AddedBook, LibraryError> {
         check_title(title)?;
+        let labels = read.pages.labels.take();
         let pages = &read.pages;
         let (count, has_text, pages_unread) = (pages.texts.len(), pages.has_text, pages.unread);
         let book = match self.with_hash(scope, read.hash).await? {
             Some(old) => old,
             None => self.shelve(scope, now, title, read).await?,
         };
+        if let Some(labels) = labels {
+            self.books.set_labels(scope, book.id, &labels).await?;
+        }
         Ok(AddedBook {
             book: card(book),
             pages: u32::try_from(count).map_err(|_| LibraryError::TooManyPages)?,
@@ -85,6 +89,15 @@ impl Library {
     pub async fn books(&self, scope: &Scope) -> Result<Vec<BookCard>, LibraryError> {
         let books = self.books.books(scope).await?;
         Ok(books.into_iter().map(card).collect())
+    }
+
+    /// The number printed on each page, in page order.
+    pub async fn labels(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<Option<String>>, LibraryError> {
+        Ok(self.books.labels(scope, book).await?)
     }
 
     /// Opens the file on the thread that polls this, and blocks it meanwhile.

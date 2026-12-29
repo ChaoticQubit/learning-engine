@@ -1,4 +1,5 @@
 mod error;
+mod labels;
 mod library;
 mod open_book;
 mod quote;

@@ -1,6 +1,6 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use contract::{BookCard, BookView, PageView, Quote};
+use contract::{AddedBook, BookCard, BookView, PageView, Quote};
 use serde_json::json;
 
 use crate::App;
@@ -83,4 +83,19 @@ async fn a_learner_sees_only_their_own_books() {
     for path in [format!("{book}/pages/0"), book] {
         assert_eq!(other(path).await.status, StatusCode::NOT_FOUND);
     }
+}
+
+#[tokio::test]
+async fn the_printed_number_of_every_page_stands_next_to_its_index() {
+    let app = App::new();
+    let pdf = testkit::pdf::numbered(&["Cover", "Water boils"], "1 << /S /D >>");
+    let added = app
+        .post("/v1/books?title=water", "application/pdf", pdf)
+        .await;
+    let added: AddedBook = serde_json::from_value(added.json()).expect("a book");
+
+    let path = format!("/v1/books/{}/labels", added.book.id.uuid());
+    assert_eq!(app.get(&path).await.json(), json!([null, "1"]));
+    let unknown = "/v1/books/00000000-0000-0000-0000-000000000009/labels";
+    assert_eq!(app.get(unknown).await.status, StatusCode::NOT_FOUND);
 }
