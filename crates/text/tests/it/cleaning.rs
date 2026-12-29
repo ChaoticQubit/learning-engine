@@ -40,6 +40,7 @@ fn a_raised_number_is_not_part_of_the_number_before_it() {
         ("10\u{2075}", "10^5", Closeness::Same),
         ("10\u{2075}", "105", Closeness::Unclear),
         ("10\u{207b}\u{b2}\u{b3}", "10^-23", Closeness::Same),
+        ("10\u{200b}\u{2075}", "10^5", Closeness::Same),
         ("x\u{b2}", "x^2", Closeness::Same),
         ("Ca\u{b2}\u{207a}", "Ca2+", Closeness::Same),
         ("H\u{2082}O", "h2o", Closeness::Same),
@@ -51,10 +52,13 @@ fn parts_of_a_number_keep_their_value() {
     check(&[
         ("5", ".5", Closeness::Different),
         ("0.5", "(.5)", Closeness::Same),
+        ("-0.5", "\u{2212}.5", Closeness::Same),
+        ("+0.5", "+.5", Closeness::Same),
         ("5", "...5", Closeness::Same),
         ("\u{bd}", "1/2", Closeness::Same),
         ("1\u{bd}", "1 1/2", Closeness::Same),
         ("1\u{bd}", "11/2", Closeness::Unclear),
+        ("1\u{200b}\u{bd}", "1 1/2", Closeness::Same),
     ]);
 }
 

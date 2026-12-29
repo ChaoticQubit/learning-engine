@@ -21,8 +21,7 @@ pub(crate) struct Word {
 
 impl Word {
     pub(crate) fn new(text: &str) -> Self {
-        let zero = if text.starts_with('.') { "0" } else { "" };
-        let text = format!("{zero}{text}");
+        let text = with_leading_zero(text);
         let kind = kind_of(&text);
         let bare = match kind {
             Kind::Number => without_separators(&text),
@@ -62,6 +61,13 @@ impl Word {
             Closeness::Different
         }
     }
+}
+
+/// Writes ".5" as "0.5", also after a sign.
+fn with_leading_zero(text: &str) -> String {
+    let (sign, number) = text.split_at(usize::from(text.starts_with(['-', '+'])));
+    let zero = if number.starts_with('.') { "0" } else { "" };
+    format!("{sign}{zero}{number}")
 }
 
 fn kind_of(text: &str) -> Kind {

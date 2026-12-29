@@ -5,19 +5,18 @@ use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfkc_quick};
 
 /// Gives every way of writing the same text one spelling.
 pub(crate) fn normalize(text: &str) -> String {
-    let lowered = compose(&part_numbers(text)).to_lowercase();
-    let composed = compose(&lowered);
-    let shown = composed.chars().filter(|&letter| !is_invisible(letter));
-    shown.map(straighten).collect()
+    let shown = text.chars().filter(|&letter| !is_invisible(letter));
+    let lowered = compose(&part_numbers(shown)).to_lowercase();
+    compose(&lowered).chars().map(straighten).collect()
 }
 
 /// Keeps a raised number or a fraction apart from the digit before it, which
 /// NFKC would join: 10 to the power of 5 becomes "10^5", not "105". After
 /// anything but a digit the sign is dropped, so "x^2" is "x2".
-fn part_numbers(text: &str) -> String {
-    let mut parted = String::with_capacity(text.len());
+fn part_numbers(text: impl Iterator<Item = char>) -> String {
+    let mut parted = String::new();
     let mut before = ' ';
-    for letter in text.chars() {
+    for letter in text {
         let after_digit = before.is_numeric() && !is_raised(before);
         match letter {
             '^' if !after_digit => {}
