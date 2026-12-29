@@ -2,7 +2,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use contract::PageIndex;
-use gateway_pdf::{PdfDocument, PdfReader};
+use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 use gateway_store::{ContentHash, PageText};
 use sha2::{Digest, Sha256};
 
@@ -11,6 +11,7 @@ use crate::LibraryError;
 /// The most bytes the file of a book may have.
 pub const LARGEST_FILE: usize = 500_000_000;
 const MOST_PAGES: u32 = 5000;
+const MOST_REOPENINGS: u32 = 3;
 
 /// A file that has been read and is ready to be added.
 pub struct ReadBook {
@@ -33,8 +34,7 @@ pub(crate) fn read_book(reader: &dyn PdfReader, pdf: Arc<[u8]>) -> Result<ReadBo
     if pdf.len() > LARGEST_FILE {
         return Err(LibraryError::FileTooLarge);
     }
-    let document = reader.open(Arc::clone(&pdf))?;
-    let (pages, has_text) = pages_of(document.as_ref())?;
+    let (pages, has_text) = pages_of(reader, &pdf)?;
     let hash = ContentHash::from_bytes(Sha256::digest(&pdf).into());
     Ok(ReadBook {
         pdf,
@@ -46,8 +46,12 @@ pub(crate) fn read_book(reader: &dyn PdfReader, pdf: Arc<[u8]>) -> Result<ReadBo
 
 /// The text of every page, and whether any page has a word. A page that cannot
 /// be read has no text: one bad page must not cost the whole book.
-fn pages_of(document: &dyn PdfDocument) -> Result<(Vec<PageText>, bool), LibraryError> {
-    let count = document.page_count();
+fn pages_of(
+    reader: &dyn PdfReader,
+    pdf: &Arc<[u8]>,
+) -> Result<(Vec<PageText>, bool), LibraryError> {
+    let mut book = Reading::open(reader, pdf)?;
+    let count = book.document.page_count();
     if count == 0 {
         return Err(LibraryError::NoPages);
     }
@@ -55,16 +59,53 @@ fn pages_of(document: &dyn PdfDocument) -> Result<(Vec<PageText>, bool), Library
         return Err(LibraryError::TooManyPages);
     }
     let mut has_text = false;
-    let pages = (0..count).map(PageIndex::new).map(|page| {
-        let text = document.words(page).map_or_else(
-            |_| String::new(),
-            |words| {
-                has_text |= !words.words().is_empty();
-                words.text().to_owned()
-            },
-        );
-        PageText { page, text }
-    });
-    let pages = pages.collect();
+    let mut pages = Vec::new();
+    for page in (0..count).map(PageIndex::new) {
+        let (text, has_words) = book.text(page)?;
+        has_text |= has_words;
+        pages.push(PageText { page, text });
+    }
     Ok((pages, has_text))
+}
+
+/// A file while its pages are read.
+struct Reading<'a> {
+    reader: &'a dyn PdfReader,
+    pdf: &'a Arc<[u8]>,
+    document: Box<dyn PdfDocument>,
+    reopenings: u32,
+}
+
+impl<'a> Reading<'a> {
+    fn open(reader: &'a dyn PdfReader, pdf: &'a Arc<[u8]>) -> Result<Self, LibraryError> {
+        Ok(Self {
+            reader,
+            pdf,
+            document: reader.open(Arc::clone(pdf))?,
+            reopenings: 0,
+        })
+    }
+
+    /// The text of `page`, and whether it has a word.
+    fn text(&mut self, page: PageIndex) -> Result<(String, bool), LibraryError> {
+        match self.document.words(page) {
+            Ok(words) => Ok((words.text().to_owned(), !words.words().is_empty())),
+            Err(PdfError::Failed) => {
+                self.reopen()?;
+                Ok((String::new(), false))
+            }
+            Err(_) => Ok((String::new(), false)),
+        }
+    }
+
+    /// A document that has failed may give nothing more, so the next page is
+    /// read from a new one.
+    fn reopen(&mut self) -> Result<(), LibraryError> {
+        if self.reopenings == MOST_REOPENINGS {
+            return Err(PdfError::Failed.into());
+        }
+        self.reopenings += 1;
+        self.document = self.reader.open(Arc::clone(self.pdf))?;
+        Ok(())
+    }
 }
