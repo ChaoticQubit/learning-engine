@@ -1,4 +1,5 @@
 mod ask;
+mod book;
 mod content;
 mod event;
 mod feature;
@@ -11,6 +12,7 @@ mod study;
 mod time;
 
 pub use ask::{Ask, Help};
+pub use book::{AddedBook, BookCard, PageView, PageWord};
 pub use content::{ChoiceContent, ClozeContent, Content, TypedContent};
 pub use event::{Event, EventKind};
 pub use feature::Feature;
