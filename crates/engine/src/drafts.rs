@@ -18,6 +18,8 @@ use crate::{Books, EngineError, Questions};
 
 const LONGEST_REQUEST: Duration = Duration::from_secs(120);
 const LONGEST_PROBE: Duration = Duration::from_secs(5);
+/// Long enough to hear that the learner stopped the wish before.
+const LONGEST_STOP: Duration = Duration::from_secs(2);
 
 /// Questions a model proposes about a passage. Nothing of them is saved.
 #[derive(Clone)]
@@ -84,7 +86,8 @@ impl Drafts {
     ) -> Result<Writing, EngineError> {
         let model = self.model.clone().ok_or_else(no_model)?;
         let busy = || EngineError::new(Code::Refused, "questions are already being written");
-        let turn = self.turns.take(*scope).ok_or_else(busy)?;
+        let turn = self.turns.take(*scope, LONGEST_STOP).await;
+        let turn = turn.ok_or_else(busy)?;
         let until = Instant::now() + LONGEST_REQUEST;
         let DraftsRequest {
             page,

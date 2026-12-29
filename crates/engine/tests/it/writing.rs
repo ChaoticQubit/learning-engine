@@ -6,7 +6,7 @@ use engine::{Engine, EngineError, ModelError, Writing};
 use tempfile::TempDir;
 use testkit::ScriptedModel;
 use testkit::samples::scope;
-use tokio::time::{Instant, timeout};
+use tokio::time::{Instant, sleep, timeout};
 
 use crate::drafts::{asking, request};
 
@@ -69,6 +69,19 @@ async fn a_caller_that_leaves_stops_the_model_and_frees_the_turn() {
     drop(first);
     assert_eq!(model.open(), 0);
     assert!(writing(&engine, book).await.is_ok());
+}
+
+/// A browser tells that a wish was stopped a moment after it sends the next.
+#[tokio::test(start_paused = true)]
+async fn a_wish_right_after_a_stop_waits_for_the_stopped_one_to_end() {
+    let (_dir, engine, book, _model) = app(silent_after_one()).await;
+    let first = after_one(&engine, book).await;
+    let stopped = async {
+        sleep(Duration::from_millis(500)).await;
+        drop(first);
+    };
+    let (second, ()) = tokio::join!(writing(&engine, book), stopped);
+    assert!(second.is_ok());
 }
 
 #[tokio::test]
