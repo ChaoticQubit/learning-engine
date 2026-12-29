@@ -26,7 +26,7 @@ pub(crate) fn AskButton(asking: Asking, target: Target) -> Element {
                     }
                 },
                 onclick: move |_| asking.propose.call(target),
-                {target.about.button()}
+                {asking.proposing.read().button(target.about)}
             }
             if let Some(why) = (asking.missing)() {
                 p { class: "failed", role: "alert", {why} }

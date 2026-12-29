@@ -4,7 +4,7 @@ use contract::{BookId, DraftsRequest, PageIndex, QuestionId};
 use dioxus::core::Task;
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
-use web_sys::HtmlElement;
+use web_sys::{FocusOptions, HtmlElement};
 
 use crate::backend::Backend;
 use crate::questions::offer::Target;
@@ -35,7 +35,7 @@ pub(crate) fn use_asking(book: BookId, page: PageIndex) -> Asking {
     let mut proposing = use_signal(Proposing::default);
     let wish = use_signal(Wish::default);
     let missing = use_signal(|| None);
-    let mut onwards = use_signal(|| false);
+    let onwards = use_signal(|| false);
     let focus = use_signal(|| None);
     let task = use_signal(|| None::<Task>);
     let propose = use_propose((book, page), (proposing, wish, missing), (task, onwards));
@@ -43,8 +43,8 @@ pub(crate) fn use_asking(book: BookId, page: PageIndex) -> Asking {
         if let Some(task) = task() {
             task.cancel();
         }
-        onwards.set(true);
         proposing.write().stop();
+        settle(proposing, onwards);
     });
     let keep = use_keep(proposing, focus);
     Asking {
@@ -69,7 +69,7 @@ type Wished = (
 fn use_propose(
     (book, page): (BookId, PageIndex),
     (mut proposing, wish, mut missing): Wished,
-    (mut task, mut onwards): (Signal<Option<Task>>, Signal<bool>),
+    (mut task, onwards): (Signal<Option<Task>>, Signal<bool>),
 ) -> Callback<Target> {
     let backend = use_context::<Rc<dyn Backend>>();
     use_callback(move |target: Target| {
@@ -89,11 +89,13 @@ fn use_propose(
         };
         let backend = Rc::clone(&backend);
         task.set(Some(spawn(async move {
-            let reply = backend.drafts(book, &request).await;
-            if focused_id().as_deref() == Some(STOP) {
-                onwards.set(true);
+            let mut came = |question| proposing.write().came(ticket, question);
+            let reply = backend.drafts(book, &request, &mut came).await;
+            let stood_on_stop = focused_id().as_deref() == Some(STOP);
+            proposing.write().ended(ticket, reply);
+            if stood_on_stop {
+                settle(proposing, onwards);
             }
-            proposing.write().reply(ticket, reply);
         })));
     })
 }
@@ -123,14 +125,22 @@ fn use_keep(
 
 impl Asking {
     pub(crate) fn waiting(&self) -> bool {
-        matches!(self.proposing.read().round, Round::Waiting(_))
+        matches!(self.proposing.read().round, Round::Writing(_))
     }
 
     /// Takes a proposal out of sight and goes on with what stays.
     pub(crate) fn remove(mut self, id: QuestionId) {
         self.proposing.write().remove(id);
         let emptied = self.proposing.peek().proposals().is_empty();
-        focus_on(if emptied { ASK } else { LIST });
+        let writing = matches!(self.proposing.peek().round, Round::Writing(_));
+        let next = match (emptied, writing) {
+            (false, _) => LIST,
+            (true, false) => ASK,
+            (true, true) => STOP,
+        };
+        if let Some(found) = element(next) {
+            drop(found.focus());
+        }
     }
 
     /// Gives the focus to what was just drawn, once, when it is its turn.
@@ -147,10 +157,20 @@ fn focused_id() -> Option<String> {
     Some(document.active_element()?.id())
 }
 
-fn focus_on(id: &str) {
-    let document = web_sys::window().and_then(|window| window.document());
-    let found = document.and_then(|document| document.get_element_by_id(id));
-    if let Some(Ok(found)) = found.map(JsCast::dyn_into::<HtmlElement>) {
-        drop(found.focus());
-    }
+fn element(id: &str) -> Option<HtmlElement> {
+    let document = web_sys::window()?.document()?;
+    document.get_element_by_id(id)?.dyn_into().ok()
+}
+
+/// Where the focus goes when the button that stopped the wait leaves. With
+/// questions there it goes to their heading and nothing scrolls.
+fn settle(proposing: Signal<Proposing>, mut onwards: Signal<bool>) {
+    let none = proposing.peek().proposals().is_empty();
+    let heading = if none { None } else { element(LIST) };
+    let Some(heading) = heading else {
+        return onwards.set(true);
+    };
+    let still = FocusOptions::new();
+    still.set_prevent_scroll(true);
+    drop(heading.focus_with_options(&still));
 }

@@ -1,6 +1,6 @@
 use contract::{
-    BookId, CharRange, ChoiceContent, Code, Content, DraftQuestions, ErrorBody, NewQuestion,
-    PageIndex, QuestionId, Quote,
+    BookId, CharRange, ChoiceContent, Code, Content, ErrorBody, NewQuestion, PageIndex, QuestionId,
+    Quote,
 };
 use ui::{About, BackendError, Proposing, Round, shown};
 use uuid::Uuid;
@@ -17,7 +17,7 @@ fn passage(text: &str) -> Quote {
     }
 }
 
-fn id(number: u128) -> QuestionId {
+pub(crate) fn id(number: u128) -> QuestionId {
     QuestionId::from_uuid(Uuid::from_u128(number))
 }
 
@@ -30,17 +30,21 @@ fn asked(content: Content) -> NewQuestion {
     }
 }
 
-fn drafts(numbers: &[u128]) -> Result<DraftQuestions, BackendError> {
-    let question = |&number: &u128| NewQuestion {
+pub(crate) fn question(number: u128) -> NewQuestion {
+    NewQuestion {
         id: id(number),
         ..asked(typed("What?"))
-    };
-    Ok(DraftQuestions {
-        questions: numbers.iter().map(question).collect(),
-    })
+    }
 }
 
-fn said(code: Code, message: &str) -> BackendError {
+pub(crate) fn reply(proposing: &mut Proposing, ticket: u32, numbers: &[u128]) {
+    for &number in numbers {
+        proposing.came(ticket, question(number));
+    }
+    proposing.ended(ticket, Ok(()));
+}
+
+pub(crate) fn said(code: Code, message: &str) -> BackendError {
     BackendError::Answered(ErrorBody {
         code,
         message: message.to_owned(),
@@ -50,7 +54,7 @@ fn said(code: Code, message: &str) -> BackendError {
 fn offered(numbers: &[u128]) -> Proposing {
     let mut proposing = Proposing::default();
     let ticket = proposing.ask(About::Page).expect("not waiting");
-    proposing.reply(ticket, drafts(numbers));
+    reply(&mut proposing, ticket, numbers);
     proposing
 }
 
@@ -59,10 +63,10 @@ fn the_reply_brings_the_proposals_of_the_wait_it_was_asked_in() {
     let mut proposing = Proposing::default();
     let ticket = proposing.ask(About::Page).unwrap();
 
-    assert_eq!(proposing.round, Round::Waiting(About::Page));
+    assert_eq!(proposing.round, Round::Writing(About::Page));
     assert!(proposing.ask(About::Picked).is_none());
 
-    proposing.reply(ticket, drafts(&[1, 2]));
+    reply(&mut proposing, ticket, &[1, 2]);
     assert_eq!(proposing.proposals().len(), 2);
 }
 
@@ -87,13 +91,13 @@ fn a_reply_to_a_wait_given_up_changes_nothing() {
     let old = proposing.ask(About::Page).unwrap();
     proposing.stop();
     assert!(matches!(proposing.round, Round::Idle));
-    proposing.reply(old, drafts(&[1]));
+    reply(&mut proposing, old, &[1]);
     assert!(proposing.proposals().is_empty());
 
     let new = proposing.ask(About::Picked).unwrap();
-    proposing.reply(old, drafts(&[1]));
-    assert!(matches!(proposing.round, Round::Waiting(_)));
-    proposing.reply(new, drafts(&[]));
+    reply(&mut proposing, old, &[1]);
+    assert!(matches!(proposing.round, Round::Writing(_)));
+    reply(&mut proposing, new, &[]);
     assert!(matches!(proposing.round, Round::NoneFound));
 }
 
@@ -116,7 +120,7 @@ fn what_went_wrong_is_said_in_words() {
     for (why, words) in failures {
         let mut proposing = Proposing::default();
         let ticket = proposing.ask(About::Page).unwrap();
-        proposing.reply(ticket, Err(why));
+        proposing.ended(ticket, Err(why));
         assert!(matches!(&proposing.round, Round::Failed(said) if said == words));
     }
 }
@@ -130,13 +134,12 @@ fn each_state_has_its_line() {
         proposing.status(),
         "The AI is writing questions about this page. This can take a minute or two."
     );
-    proposing.reply(ticket, drafts(&[]));
+    reply(&mut proposing, ticket, &[]);
     assert_eq!(
         proposing.status(),
         "The AI found no good question here. Try again, or pick other words."
     );
-    assert_eq!(offered(&[1]).status(), "1 question proposed.");
-    assert_eq!(offered(&[1, 2]).status(), "2 questions proposed.");
+    assert_eq!(offered(&[1]).status(), "");
 }
 
 #[test]

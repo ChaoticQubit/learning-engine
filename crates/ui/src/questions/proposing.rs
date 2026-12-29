@@ -1,56 +1,94 @@
-use contract::{Content, DraftQuestions, NewQuestion, QuestionId};
+use contract::{Content, NewQuestion, QuestionId};
 
 use crate::error::BackendError;
 use crate::questions::offer::About;
 use crate::questions::proposal::Proposal;
 use crate::refusal::refusal;
 
-/// Where the last wish for questions stands.
+/// Where the last wish for questions stands. What came of it is held beside
+/// this, so that a question can be kept while more are written.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Round {
     #[default]
     Idle,
-    Waiting(About),
+    Writing(About),
+    Done,
     NoneFound,
     Failed(String),
-    Offered(Vec<Proposal>),
 }
 
-/// The questions the AI is asked for. A reply counts only for the wait it was
-/// asked in, so that one given up never lands.
+/// The questions the AI is asked for. A question counts only for the wait it
+/// was asked in, so that one given up never lands.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Proposing {
     ticket: u32,
     pub round: Round,
+    proposals: Vec<Proposal>,
+    arrived: usize,
 }
 
 impl Proposing {
-    /// Starts to wait, and gives the ticket the reply has to bring. `None`
+    /// Starts to wait, and gives the ticket what comes has to bring. `None`
     /// while it waits already, or while a proposal is held.
     pub fn ask(&mut self, about: About) -> Option<u32> {
-        if matches!(self.round, Round::Waiting(_)) || self.held().is_some() {
+        if matches!(self.round, Round::Writing(_)) || self.held().is_some() {
             return None;
         }
         self.ticket += 1;
-        self.round = Round::Waiting(about);
+        self.round = Round::Writing(about);
+        self.proposals.clear();
+        self.arrived = 0;
         Some(self.ticket)
     }
 
-    pub fn reply(&mut self, ticket: u32, reply: Result<DraftQuestions, BackendError>) {
-        if ticket != self.ticket || !matches!(self.round, Round::Waiting(_)) {
+    pub fn came(&mut self, ticket: u32, question: NewQuestion) {
+        if self.waits_for(ticket) {
+            self.arrived += 1;
+            self.proposals.push(Proposal::new(question));
+        }
+    }
+
+    /// What a screen reader is told of the newest question, once each.
+    pub fn announcement(&self) -> String {
+        match self.arrived {
+            0 => String::new(),
+            number => format!("Question {number} is ready."),
+        }
+    }
+
+    /// The words on the button that asks: after a wish that broke off with
+    /// questions there, they say it is the same wish again.
+    pub fn button(&self, about: About) -> &'static str {
+        match self.round {
+            Round::Failed(_) if !self.proposals.is_empty() => "Try again",
+            _ => about.button(),
+        }
+    }
+
+    pub fn ended(&mut self, ticket: u32, reply: Result<(), BackendError>) {
+        if !self.waits_for(ticket) {
             return;
         }
         self.round = match reply {
             Err(why) => Round::Failed(refusal(&why)),
-            Ok(drafts) if drafts.questions.is_empty() => Round::NoneFound,
-            Ok(drafts) => Round::Offered(drafts.questions.into_iter().map(Proposal::new).collect()),
+            Ok(()) if self.arrived == 0 => Round::NoneFound,
+            Ok(()) if self.proposals.is_empty() => Round::Idle,
+            Ok(()) => Round::Done,
         };
     }
 
     pub fn stop(&mut self) {
-        if matches!(self.round, Round::Waiting(_)) {
-            self.round = Round::Idle;
+        if matches!(self.round, Round::Writing(_)) {
+            self.round = if self.proposals.is_empty() {
+                Round::Idle
+            } else {
+                Round::Done
+            };
         }
+    }
+
+    fn waits_for(&self, ticket: u32) -> bool {
+        ticket == self.ticket && matches!(self.round, Round::Writing(_))
     }
 
     /// Why nothing new can be asked for yet: a new reply would take away
@@ -72,8 +110,11 @@ impl Proposing {
 
     pub fn status(&self) -> String {
         match &self.round {
-            Round::Idle | Round::Failed(_) => String::new(),
-            Round::Waiting(about) => {
+            Round::Idle | Round::Done | Round::Failed(_) => String::new(),
+            Round::Writing(_) if !self.proposals.is_empty() => {
+                "More questions are coming.".to_owned()
+            }
+            Round::Writing(about) => {
                 let what = match about {
                     About::Page => "this page",
                     About::Picked => "the picked words",
@@ -83,16 +124,11 @@ impl Proposing {
             Round::NoneFound => {
                 "The AI found no good question here. Try again, or pick other words.".to_owned()
             }
-            Round::Offered(proposals) if proposals.len() == 1 => "1 question proposed.".to_owned(),
-            Round::Offered(proposals) => format!("{} questions proposed.", proposals.len()),
         }
     }
 
     pub fn proposals(&self) -> &[Proposal] {
-        match &self.round {
-            Round::Offered(proposals) => proposals,
-            _ => &[],
-        }
+        &self.proposals
     }
 
     /// What to send to keep a proposal: the same each time, so that a lost
@@ -126,19 +162,15 @@ impl Proposing {
         if self.open(id).is_none() {
             return;
         }
-        if let Round::Offered(proposals) = &mut self.round {
-            proposals.retain(|proposal| proposal.question.id != id);
-            if proposals.is_empty() {
-                self.round = Round::Idle;
-            }
+        self.proposals.retain(|proposal| proposal.question.id != id);
+        if self.proposals.is_empty() && !matches!(self.round, Round::Writing(_)) {
+            self.round = Round::Idle;
         }
     }
 
     fn find(&mut self, id: QuestionId) -> Option<&mut Proposal> {
-        let Round::Offered(proposals) = &mut self.round else {
-            return None;
-        };
-        proposals.iter_mut().find(|found| found.question.id == id)
+        let mut proposals = self.proposals.iter_mut();
+        proposals.find(|found| found.question.id == id)
     }
 
     /// A proposal that is neither kept nor on its way.

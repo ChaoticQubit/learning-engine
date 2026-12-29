@@ -32,7 +32,7 @@ pub(crate) fn ProposeQuestions(
     rsx! {
         section { class: "drafting", aria_labelledby: "drafting-name",
             h2 { id: "drafting-name", "Questions by the AI" }
-            match offered {
+            match &offered {
                 Offer::NothingToRead => rsx! {
                     p { "There is nothing to read on this page. It may be a picture or a scan." }
                     p { "Turn to a page with text to have questions made." }
@@ -47,16 +47,18 @@ pub(crate) fn ProposeQuestions(
                         },
                     }
                 },
-                Offer::Failed(why) => rsx! { Failed { why, retry: move |()| model.restart() } },
-                Offer::Ask(target) => rsx! {
-                    if !asking.waiting() {
-                        AskButton { asking, target }
-                    }
+                Offer::Failed(why) => rsx! {
+                    Failed { why: why.clone(), retry: move |()| model.restart() }
                 },
+                Offer::Ask(_) => rsx! {},
             }
+            Proposals { asking, book }
+            p { class: "unseen", role: "status", {asking.proposing.read().announcement()} }
             p { role: "status", {asking.proposing.read().status()} }
-            if asking.waiting() {
+            if asking.waiting() && asking.proposing.read().proposals().is_empty() {
                 progress {}
+            }
+            if asking.waiting() {
                 button {
                     id: STOP,
                     r#type: "button",
@@ -64,8 +66,9 @@ pub(crate) fn ProposeQuestions(
                     onclick: move |_| asking.stop.call(()),
                     "Stop waiting"
                 }
+            } else if let Offer::Ask(target) = offered {
+                AskButton { asking, target }
             }
-            Proposals { asking, book }
         }
     }
 }

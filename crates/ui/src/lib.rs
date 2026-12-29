@@ -3,6 +3,8 @@ mod abort;
 mod adding;
 mod backend;
 mod book;
+#[cfg(target_arch = "wasm32")]
+mod drafts_stream;
 mod error;
 mod event;
 #[cfg(target_arch = "wasm32")]

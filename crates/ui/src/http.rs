@@ -1,23 +1,25 @@
 use async_trait::async_trait;
 use contract::{
     AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
-    DraftQuestions, DraftsRequest, ErrorBody, JudgeRequest, Judgement, KEY_HEADER, KEY_SCHEME,
-    ModelState, NewQuestion, PageIndex, PageSize, PageView, QuestionCard, QuestionId, Quote, Reply,
-    Round, RoundRequest, Section, StudyCards, Verdict,
+    DraftsRequest, ErrorBody, JudgeRequest, Judgement, KEY_HEADER, KEY_SCHEME, ModelState,
+    NewQuestion, PageIndex, PageSize, PageView, QuestionCard, QuestionId, Quote, Reply, Round,
+    RoundRequest, Section, StudyCards, Verdict,
 };
 use gloo_net::Error;
-use gloo_net::http::Request;
+use gloo_net::http::{Request, Response};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::abort::Abort;
 use crate::backend::Backend;
+use crate::drafts_stream::read_drafts;
 use crate::error::BackendError;
 use crate::kept_key;
 use crate::response::{check, parse};
 use crate::routes;
 
 const JSON: &str = "application/json";
+const LINES: &str = "application/x-ndjson";
 
 /// The program that served the screens, spoken to over HTTP.
 #[derive(Clone, Copy, Debug, Default)]
@@ -138,10 +140,17 @@ impl Backend for HttpBackend {
         &self,
         book: BookId,
         asked: &DraftsRequest,
-    ) -> Result<DraftQuestions, BackendError> {
+        came: &mut dyn FnMut(NewQuestion),
+    ) -> Result<(), BackendError> {
         let abort = Abort::new();
-        let request = Request::post(&routes::drafts(book)).abort_signal(abort.signal().as_ref());
-        read(request.json(asked)).await
+        let request = Request::post(&routes::drafts(book))
+            .header("accept", LINES)
+            .abort_signal(abort.signal().as_ref());
+        let response = answered(request.json(asked)).await?;
+        if !response.ok() {
+            return whole(response).await.map(drop);
+        }
+        read_drafts(response.body(), asked.wanted.count(), came).await
     }
 }
 
@@ -162,15 +171,22 @@ async fn read<T: DeserializeOwned>(request: Result<Request, Error>) -> Result<T,
     parse(&sent(request).await?)
 }
 
-/// The body of a successful answer to `request`. Every call goes through here,
-/// which is where it gets the key.
+/// The body of a successful answer to `request`.
 async fn sent(request: Result<Request, Error>) -> Result<Vec<u8>, BackendError> {
+    whole(answered(request).await?).await
+}
+
+/// Every call goes through here, which is where it gets the key.
+async fn answered(request: Result<Request, Error>) -> Result<Response, BackendError> {
     let request = request.map_err(|_| unsendable())?;
     if let Some(key) = kept_key::kept() {
         let said = format!("{KEY_SCHEME}{key}");
         request.headers().set(KEY_HEADER, &said);
     }
-    let response = request.send().await.map_err(|_| BackendError::NotThere)?;
+    request.send().await.map_err(|_| BackendError::NotThere)
+}
+
+async fn whole(response: Response) -> Result<Vec<u8>, BackendError> {
     let status = response.status();
     let body = response.binary().await;
     let body = body.map_err(|_| BackendError::NotThere)?;
