@@ -5,9 +5,11 @@ use dioxus::prelude::*;
 
 use crate::book::choice::Choice;
 use crate::book::outline::Outline;
+use crate::book::promised::promised;
 use crate::place::Place;
 use crate::screens::address::go;
 use crate::screens::book::opened::Opened;
+use crate::screens::count::use_count;
 use crate::screens::icon::{Icon, Picture};
 use crate::screens::practice::Practice;
 
@@ -38,31 +40,37 @@ pub(crate) fn Actions(
                 },
                 "Pick what to practise"
             }
-            Practise { book, title, questions, outline, opened }
+            if questions > 0 {
+                Practise { book, title, outline, opened }
+            }
         }
     }
 }
 
 /// Practises the section opened last, or the whole book when none is open or
-/// the open one has no questions.
+/// the open one has no questions. The program counts what a round would give.
 #[component]
-fn Practise(
-    book: BookId,
-    title: String,
-    questions: u32,
-    outline: Rc<Outline>,
-    opened: Opened,
-) -> Element {
+fn Practise(book: BookId, title: String, outline: Rc<Outline>, opened: Opened) -> Element {
     let practice = use_context::<Practice>();
-    let last = (opened.last)().filter(|&at| {
-        let section = outline.section(at);
-        section.is_some_and(|section| section.questions > 0)
+    let tree = outline.clone();
+    let wanted = use_memo(move || {
+        let held = |at: &usize| tree.section(*at).is_some_and(|one| one.questions > 0);
+        let last = (opened.last)().filter(held);
+        let mut choice = Choice::default();
+        match last {
+            Some(at) => choice.toggle(book, &tree, at),
+            None => choice.toggle_book(book, &title),
+        }
+        (last, choice)
     });
-    let (what, count) = match last.and_then(|at| Some((at, outline.section(at)?))) {
-        Some((at, section)) => (outline.kind(at), section.questions),
-        None => ("book", questions),
+    let counted = use_count(move || wanted.read().1.scope());
+    let (last, choice) = wanted();
+    let what = last.map_or("book", |at| outline.kind(at));
+    let total = match &*counted.read() {
+        Some(Some((scope, Ok(round)))) if *scope == choice.scope() => Some(round.total),
+        _ => None,
     };
-    if count == 0 {
+    if total == Some(0) {
         return rsx! {};
     }
     rsx! {
@@ -70,16 +78,13 @@ fn Practise(
             class: "main",
             r#type: "button",
             onclick: move |_| {
-                let mut choice = Choice::default();
-                match last {
-                    Some(at) => choice.toggle(book, &outline, at),
-                    None => choice.toggle_book(book, &title),
-                }
-                practice.choose(choice);
+                practice.choose(choice.clone());
                 go(Place::Chosen);
             },
             "Practise this {what} "
-            span { class: "number", "{count}" }
+            if let Some(total) = total {
+                span { class: "number", "{promised(total)}" }
+            }
             Icon { picture: Picture::Go }
         }
     }

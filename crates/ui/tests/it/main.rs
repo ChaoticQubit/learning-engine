@@ -16,6 +16,7 @@ mod page_size;
 mod picking;
 mod place;
 mod placed;
+mod promised;
 mod proposing;
 mod refusal;
 mod response;

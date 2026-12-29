@@ -1,29 +1,23 @@
 use std::rc::Rc;
 
-use contract::{Code, Round as Cards, RoundRequest, StudyCards};
+use contract::{Round as Cards, RoundRequest, StudyCards};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
 use crate::book::choice::Choice;
+use crate::book::promised::MOST_IN_A_ROUND;
 use crate::error::BackendError;
 use crate::place::Place;
+use crate::screens::count::out_of_date;
 use crate::screens::load::{Failed, Waiting};
 use crate::screens::practice::Practice;
 use crate::screens::study::studying::Round;
-
-/// The most cards the program gives for one round.
-const MOST: u32 = 200;
 
 /// What the end of a round on a choice says and offers.
 #[derive(Clone, PartialEq)]
 struct After {
     choice: Choice,
     again: Signal<u32>,
-}
-
-/// Whether a number that was chosen is no longer in its book.
-pub(crate) fn out_of_date(why: &BackendError) -> bool {
-    matches!(why, BackendError::Answered(body) if body.code == Code::OutOfDate)
 }
 
 /// Studying what was chosen.
@@ -46,7 +40,7 @@ fn Turn(again: Signal<u32>) -> Element {
     let nothing = scope.0.is_empty();
     let mut loaded = use_resource(move || {
         let (backend, scope) = (Rc::clone(&backend), scope.clone());
-        let limit = Some(MOST);
+        let limit = Some(MOST_IN_A_ROUND);
         async move { backend.round(&RoundRequest { scope, limit }).await }
     });
     let retry = use_callback(move |()| loaded.restart());

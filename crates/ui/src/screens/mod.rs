@@ -6,6 +6,7 @@ pub(crate) mod book;
 pub(crate) mod book_row;
 pub(crate) mod books;
 pub(crate) mod chosen;
+pub(crate) mod count;
 pub(crate) mod cover_art;
 pub(crate) mod file_way;
 pub(crate) mod first_start;
