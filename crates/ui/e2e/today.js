@@ -45,6 +45,9 @@ async (kit) => {
   await heading('Seven stops today');
   const moving = await app.evaluate(() => document.getAnimations().length);
   ensure(moving === 0, `${moving} things still move`);
+  await button('Pet Wick, the goat: waiting').press('Enter');
+  await button('Pet Wick, the goat: delighted, lantern lit').waitFor();
+  await button('Pet Wick, the goat: waiting').waitFor({ timeout: 5000 });
   await app.emulateMedia({ reducedMotion: 'no-preference' });
   await link('Set off').press('Enter');
   await see('Question 1 of');

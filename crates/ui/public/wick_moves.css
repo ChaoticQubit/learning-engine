@@ -1,0 +1,140 @@
+.idle .ear-r {
+  animation: listen var(--listen) infinite;
+}
+
+@keyframes listen {
+  0%,
+  84%,
+  92%,
+  100% {
+    transform: none;
+  }
+
+  88%,
+  96% {
+    transform: rotate(-22deg);
+  }
+}
+
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink var(--blink) infinite;
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+
+.nap .all {
+  animation: breathe var(--breathe) infinite ease-in-out;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scaleY(0.975);
+  }
+}
+
+.chew .jaw {
+  animation: jaw var(--chew) infinite alternate ease-in-out;
+}
+
+@keyframes jaw {
+  to {
+    transform: translate(2px, 4px);
+  }
+}
+
+.goat.react {
+  animation: cheer var(--react) !important;
+}
+
+@keyframes cheer {
+  to {
+    opacity: 1;
+  }
+}
+
+.react .all {
+  animation: hop var(--pop) 2 var(--leap);
+}
+
+@keyframes hop {
+  45% {
+    transform: translateY(-24px) rotate(-3deg);
+  }
+}
+
+.react .tail {
+  animation: wag var(--wag) 9 alternate ease-in-out;
+}
+
+@keyframes wag {
+  from {
+    transform: rotate(-18deg);
+  }
+
+  to {
+    transform: rotate(22deg);
+  }
+}
+
+.spark {
+  fill: var(--glow);
+  opacity: 0;
+}
+
+.react .spark {
+  animation: spark var(--spark) var(--spark-after) ease-out;
+}
+
+.spark.a {
+  --x: -34px;
+  --y: -26px;
+}
+
+.spark.b {
+  --x: -10px;
+  --y: -42px;
+}
+
+.spark.c {
+  --x: 22px;
+  --y: -36px;
+}
+
+.spark.d {
+  --x: -42px;
+  --y: 4px;
+}
+
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goat.react {
+    background: radial-gradient(circle at 26% 30%, var(--lit), transparent 60%);
+  }
+}
