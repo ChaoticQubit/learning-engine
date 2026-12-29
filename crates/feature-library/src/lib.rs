@@ -8,4 +8,4 @@ pub use error::LibraryError;
 pub use library::Library;
 pub use open_book::OpenBook;
 pub use quote::quote;
-pub use read_book::ReadBook;
+pub use read_book::{LARGEST_FILE, ReadBook};

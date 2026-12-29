@@ -8,7 +8,8 @@ use sha2::{Digest, Sha256};
 
 use crate::LibraryError;
 
-const LARGEST_FILE: usize = 500_000_000;
+/// The most bytes the file of a book may have.
+pub const LARGEST_FILE: usize = 500_000_000;
 const MOST_PAGES: u32 = 5000;
 
 /// A file that has been read and is ready to be added.

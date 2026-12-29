@@ -73,7 +73,8 @@ async fn a_book_goes_in_and_its_page_comes_out() {
         listed.iter().map(|card| card.id).collect::<Vec<_>>(),
         [book]
     );
-    assert_eq!(books.page_count(&me, book).await.expect("a count"), 1);
+    let view = books.view(&me, book).await.expect("a view");
+    assert_eq!((view.pages, view.book.id), (1, book));
     let page = books.page(&me, book, FIRST).await.expect("a page");
     assert_eq!((page.text.as_str(), page.words.len()), ("Water boils", 2));
     let range = CharRange::new(6, 7).expect("one character");
@@ -100,6 +101,9 @@ async fn a_book_that_cannot_be_used_says_why() {
     let book = add_book(&engine, &me, "a").await;
     let beyond = books.page(&me, book, PageIndex::new(7)).await;
     assert_eq!(beyond.expect_err("one page").code, Code::NotFound);
+    let nothing = books.view(&me, BookId::from_bytes([7; 16])).await;
+    assert_eq!(nothing.expect_err("no such book").code, Code::NotFound);
+    assert_eq!(engine::LARGEST_BOOK, 500_000_000);
     let flat = books.picture(&me, book, FIRST, 0).await;
     assert_eq!(flat.expect_err("no pixels").code, Code::Refused);
 }

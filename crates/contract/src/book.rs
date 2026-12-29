@@ -28,6 +28,13 @@ pub struct AddedBook {
     pub has_text: bool,
 }
 
+/// One book with what is known only once it is opened.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BookView {
+    pub book: BookCard,
+    pub pages: u32,
+}
+
 /// The text of a page and where its words are, in reading order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PageView {

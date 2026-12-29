@@ -13,7 +13,7 @@ mod study;
 mod time;
 
 pub use ask::{Ask, Help};
-pub use book::{AddedBook, BookCard, PageView, PageWord};
+pub use book::{AddedBook, BookCard, BookView, PageView, PageWord};
 pub use content::{ChoiceContent, ClozeContent, Content, TypedContent};
 pub use error::{Code, ErrorBody};
 pub use event::{Event, EventKind};
