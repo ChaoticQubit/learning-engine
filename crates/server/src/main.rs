@@ -1,10 +1,13 @@
 mod data;
+mod entry;
+mod key;
 mod learner;
 mod options;
 mod pdf_process;
 mod stop;
 
 use std::ffi::OsString;
+use std::io::Write;
 use std::net::Ipv4Addr;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -14,6 +17,8 @@ use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
 
 use crate::data::DataFolder;
+use crate::entry::Entry;
+use crate::key::Key;
 use crate::learner::Learner;
 use crate::options::Options;
 
@@ -44,6 +49,8 @@ fn start(words: impl Iterator<Item = OsString>) -> Result<(), String> {
 }
 
 async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
+    let page = folder.page();
+    entry::remove(&page).map_err(|why| format!("cannot remove the old page: {why}"))?;
     let database = folder.database();
     let engine = Engine::open_with(&database, pdf_process::reader()?);
     let engine = engine.map_err(|why| format!("cannot open the data: {why}"))?;
@@ -59,7 +66,10 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     let address = listener.local_addr();
     let address = address.map_err(|why| format!("cannot listen: {why}"))?;
     let stop = stop::on_ctrl_c().map_err(|why| format!("cannot wait for Ctrl+C: {why}"))?;
+    let key = Key::new()?;
+    let _entry = Entry::write(page.clone(), address, &key)?;
+    _ = writeln!(std::io::stderr(), "to use the app, open {}", page.display());
     println!("ready on http://{address}");
-    let served = api::serve(listener, engine, Learner, options.screens, stop).await;
+    let served = api::serve(listener, engine, Learner(key), options.screens, stop).await;
     served.map_err(|why| format!("stopped serving: {why}"))
 }

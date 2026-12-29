@@ -37,6 +37,11 @@ impl DataFolder {
     pub(crate) fn database(&self) -> PathBuf {
         self.path.join("learning.db")
     }
+
+    /// The page with the key, there only while the program runs.
+    pub(crate) fn page(&self) -> PathBuf {
+        self.path.join("open.html")
+    }
 }
 
 #[cfg(unix)]

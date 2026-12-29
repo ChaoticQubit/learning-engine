@@ -15,6 +15,10 @@ async (kit) => {
     await stage(name);
     await button('Cancel').click();
   };
+  const stranger = await app.context().browser().newPage();
+  await stranger.goto(`${settings.base}/#/books`);
+  await stranger.getByText('This window cannot use the app. Start the app again').waitFor();
+  await stranger.close();
   kit.expect(/(status|console) \/v1\/books\?title=Broken.*4\d\d/);
   kit.expect(/(status|console) \/v1\/books\?title=Heavy.*422/);
   await app.goto(`${settings.base}/#/books`);
@@ -45,7 +49,11 @@ async (kit) => {
   await see('The program is not running.');
   await stage('stopped');
   await kit.program('start');
+  kit.expect(/(status|console) \/v1\/.*401/);
   await button('Try again').click();
+  await see('This window cannot use the app.');
+  await stage('earlier-key');
+  await kit.enter();
   await see('Page 3 of 3');
   await kit.picture();
   await stage('running-again');
