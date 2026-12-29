@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
-use contract::{BookId, DraftsRequest, QuestionId, Quote};
+use contract::{BookId, DraftsRequest, PageIndex, QuestionId};
 use dioxus::core::Task;
 use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
 use crate::backend::Backend;
+use crate::questions::offer::Target;
 use crate::questions::proposing::{Proposing, Round};
 use crate::questions::wish::Wish;
 use crate::screens::questions::removal::Next;
@@ -16,7 +17,7 @@ pub(crate) const STOP: &str = "stop-proposing";
 pub(crate) const ASK: &str = "propose-questions";
 pub(crate) const LIST: &str = "proposed-questions";
 
-/// The wish of one page, what came of it and where the focus goes next.
+/// The wish on one page, what came of it and where the focus goes next.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct Asking {
     pub(crate) proposing: Signal<Proposing>,
@@ -25,19 +26,19 @@ pub(crate) struct Asking {
     pub(crate) focus: Signal<Option<Next>>,
     /// Set when the button or heading that stands next is to take the focus.
     pub(crate) onwards: Signal<bool>,
-    pub(crate) propose: Callback<Quote>,
+    pub(crate) propose: Callback<Target>,
     pub(crate) stop: Callback<()>,
     pub(crate) keep: Callback<QuestionId>,
 }
 
-pub(crate) fn use_asking(book: BookId) -> Asking {
+pub(crate) fn use_asking(book: BookId, page: PageIndex) -> Asking {
     let mut proposing = use_signal(Proposing::default);
     let wish = use_signal(Wish::default);
     let missing = use_signal(|| None);
     let mut onwards = use_signal(|| false);
     let focus = use_signal(|| None);
     let task = use_signal(|| None::<Task>);
-    let propose = use_propose(book, (proposing, wish, missing), (task, onwards));
+    let propose = use_propose((book, page), (proposing, wish, missing), (task, onwards));
     let stop = use_callback(move |()| {
         if let Some(task) = task() {
             task.cancel();
@@ -66,25 +67,24 @@ type Wished = (
 
 /// Asks for proposals. The task is held, so that giving up ends the request.
 fn use_propose(
-    book: BookId,
+    (book, page): (BookId, PageIndex),
     (mut proposing, wish, mut missing): Wished,
     (mut task, mut onwards): (Signal<Option<Task>>, Signal<bool>),
-) -> Callback<Quote> {
+) -> Callback<Target> {
     let backend = use_context::<Rc<dyn Backend>>();
-    use_callback(move |quote: Quote| {
+    use_callback(move |target: Target| {
         let held = proposing.peek().held();
         let wanted = match held.map_or_else(|| wish().wanted(), Err) {
             Ok(wanted) => wanted,
             Err(why) => return missing.set(Some(why)),
         };
         missing.set(None);
-        let (page, range) = (quote.page, quote.range);
-        let Some(ticket) = proposing.write().ask(quote) else {
+        let Some(ticket) = proposing.write().ask(target.about) else {
             return;
         };
         let request = DraftsRequest {
             page,
-            range,
+            range: target.range,
             wanted,
         };
         let backend = Rc::clone(&backend);
@@ -123,7 +123,7 @@ fn use_keep(
 
 impl Asking {
     pub(crate) fn waiting(&self) -> bool {
-        self.proposing.read().round == Round::Waiting
+        matches!(self.proposing.read().round, Round::Waiting(_))
     }
 
     /// Takes a proposal out of sight and goes on with what stays.

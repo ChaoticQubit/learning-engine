@@ -5,6 +5,7 @@ mod intent;
 mod key;
 mod keys;
 mod listing;
+mod offer;
 mod overrule;
 mod page_key;
 mod page_size;

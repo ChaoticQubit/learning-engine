@@ -1,8 +1,8 @@
 use contract::{
-    BookId, CharRange, ChoiceContent, Code, Content, DraftQuestions, ErrorBody, ModelState,
-    NewQuestion, PageIndex, QuestionId, Quote,
+    BookId, CharRange, ChoiceContent, Code, Content, DraftQuestions, ErrorBody, NewQuestion,
+    PageIndex, QuestionId, Quote,
 };
-use ui::{BackendError, Offer, Proposing, Round, offer, shown};
+use ui::{About, BackendError, Proposing, Round, shown};
 use uuid::Uuid;
 
 use crate::intent::content as typed;
@@ -49,38 +49,50 @@ fn said(code: Code, message: &str) -> BackendError {
 
 fn offered(numbers: &[u128]) -> Proposing {
     let mut proposing = Proposing::default();
-    let ticket = proposing.ask(passage("first")).expect("not waiting");
+    let ticket = proposing.ask(About::Page).expect("not waiting");
     proposing.reply(ticket, drafts(numbers));
     proposing
 }
 
 #[test]
-fn the_reply_brings_the_proposals_for_the_passage_asked_about() {
+fn the_reply_brings_the_proposals_of_the_wait_it_was_asked_in() {
     let mut proposing = Proposing::default();
-    let ticket = proposing.ask(passage("first")).unwrap();
+    let ticket = proposing.ask(About::Page).unwrap();
 
-    assert!(matches!(proposing.round, Round::Waiting));
-    assert!(proposing.ask(passage("second")).is_none());
-    assert!(proposing.elsewhere(Some(&passage("second"))));
-    assert!(!proposing.elsewhere(Some(&passage("first"))));
+    assert_eq!(proposing.round, Round::Waiting(About::Page));
+    assert!(proposing.ask(About::Picked).is_none());
 
     proposing.reply(ticket, drafts(&[1, 2]));
     assert_eq!(proposing.proposals().len(), 2);
-    assert_eq!(proposing.asked(), Some(&passage("first")));
+}
+
+#[test]
+fn the_wait_says_what_the_questions_are_about() {
+    let said = |about| {
+        let mut proposing = Proposing::default();
+        proposing.ask(about).unwrap();
+        proposing.status()
+    };
+    let wait = "This can take a minute or two.";
+    let page = format!("The AI is writing questions about this page. {wait}");
+    let picked = format!("The AI is writing questions about the picked words. {wait}");
+
+    assert_eq!(said(About::Page), page);
+    assert_eq!(said(About::Picked), picked);
 }
 
 #[test]
 fn a_reply_to_a_wait_given_up_changes_nothing() {
     let mut proposing = Proposing::default();
-    let old = proposing.ask(passage("first")).unwrap();
+    let old = proposing.ask(About::Page).unwrap();
     proposing.stop();
     assert!(matches!(proposing.round, Round::Idle));
     proposing.reply(old, drafts(&[1]));
     assert!(proposing.proposals().is_empty());
 
-    let new = proposing.ask(passage("second")).unwrap();
+    let new = proposing.ask(About::Picked).unwrap();
     proposing.reply(old, drafts(&[1]));
-    assert!(matches!(proposing.round, Round::Waiting));
+    assert!(matches!(proposing.round, Round::Waiting(_)));
     proposing.reply(new, drafts(&[]));
     assert!(matches!(proposing.round, Round::NoneFound));
 }
@@ -103,7 +115,7 @@ fn what_went_wrong_is_said_in_words() {
     ];
     for (why, words) in failures {
         let mut proposing = Proposing::default();
-        let ticket = proposing.ask(passage("first")).unwrap();
+        let ticket = proposing.ask(About::Page).unwrap();
         proposing.reply(ticket, Err(why));
         assert!(matches!(&proposing.round, Round::Failed(said) if said == words));
     }
@@ -113,15 +125,15 @@ fn what_went_wrong_is_said_in_words() {
 fn each_state_has_its_line() {
     let mut proposing = Proposing::default();
     assert_eq!(proposing.status(), "");
-    let ticket = proposing.ask(passage("first")).unwrap();
+    let ticket = proposing.ask(About::Page).unwrap();
     assert_eq!(
         proposing.status(),
-        "A model is writing questions. This can take a minute or two."
+        "The AI is writing questions about this page. This can take a minute or two."
     );
     proposing.reply(ticket, drafts(&[]));
     assert_eq!(
         proposing.status(),
-        "No good question found in this passage. Try a longer one, or another."
+        "The AI found no good question here. Try again, or pick other words."
     );
     assert_eq!(offered(&[1]).status(), "1 question proposed.");
     assert_eq!(offered(&[1, 2]).status(), "2 questions proposed.");
@@ -201,34 +213,15 @@ fn a_new_wish_waits_for_a_change_or_a_keep_under_way() {
         proposing.held(),
         Some("Finish the change you started first.")
     );
-    assert!(proposing.ask(passage("second")).is_none());
+    assert!(proposing.ask(About::Picked).is_none());
     assert_eq!(proposing.proposals().len(), 1);
 
     proposing.change(id(1), false);
     proposing.keep(id(1));
     assert_eq!(proposing.held(), Some("Wait until the question is kept."));
-    assert!(proposing.ask(passage("second")).is_none());
+    assert!(proposing.ask(About::Picked).is_none());
 
     proposing.not_kept(id(1), &BackendError::NotThere);
     assert_eq!(proposing.held(), None);
-    assert!(proposing.ask(passage("second")).is_some());
-}
-
-#[test]
-fn what_the_model_offers_follows_whether_it_is_there() {
-    let there = |ready| Ok(ModelState { ready });
-    let lost = Err(BackendError::NotThere);
-
-    assert_eq!(offer(None, true), Offer::Nothing);
-    assert_eq!(offer(Some(&there(true)), false), Offer::Ask);
-    assert_eq!(offer(Some(&there(false)), false), Offer::Nothing);
-    assert_eq!(offer(Some(&lost), false), Offer::Nothing);
-    assert_eq!(
-        offer(Some(&lost), true),
-        Offer::Failed(BackendError::NotThere)
-    );
-    assert!(matches!(
-        offer(Some(&there(false)), true),
-        Offer::NoModel(line) if line.starts_with("No model on this computer.")
-    ));
+    assert!(proposing.ask(About::Picked).is_some());
 }

@@ -1,6 +1,7 @@
-use contract::{Content, DraftQuestions, NewQuestion, QuestionId, Quote};
+use contract::{Content, DraftQuestions, NewQuestion, QuestionId};
 
 use crate::error::BackendError;
+use crate::questions::offer::About;
 use crate::questions::proposal::Proposal;
 use crate::refusal::refusal;
 
@@ -9,36 +10,34 @@ use crate::refusal::refusal;
 pub enum Round {
     #[default]
     Idle,
-    Waiting,
+    Waiting(About),
     NoneFound,
     Failed(String),
     Offered(Vec<Proposal>),
 }
 
-/// The questions a model is asked for about one passage. A reply counts only
-/// for the wait it was asked in, so that it never lands on another passage.
+/// The questions the AI is asked for. A reply counts only for the wait it was
+/// asked in, so that one given up never lands.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Proposing {
     ticket: u32,
-    asked: Option<Quote>,
     pub round: Round,
 }
 
 impl Proposing {
     /// Starts to wait, and gives the ticket the reply has to bring. `None`
     /// while it waits already, or while a proposal is held.
-    pub fn ask(&mut self, passage: Quote) -> Option<u32> {
-        if self.round == Round::Waiting || self.held().is_some() {
+    pub fn ask(&mut self, about: About) -> Option<u32> {
+        if matches!(self.round, Round::Waiting(_)) || self.held().is_some() {
             return None;
         }
         self.ticket += 1;
-        self.asked = Some(passage);
-        self.round = Round::Waiting;
+        self.round = Round::Waiting(about);
         Some(self.ticket)
     }
 
     pub fn reply(&mut self, ticket: u32, reply: Result<DraftQuestions, BackendError>) {
-        if ticket != self.ticket || self.round != Round::Waiting {
+        if ticket != self.ticket || !matches!(self.round, Round::Waiting(_)) {
             return;
         }
         self.round = match reply {
@@ -49,7 +48,7 @@ impl Proposing {
     }
 
     pub fn stop(&mut self) {
-        if self.round == Round::Waiting {
+        if matches!(self.round, Round::Waiting(_)) {
             self.round = Round::Idle;
         }
     }
@@ -71,25 +70,18 @@ impl Proposing {
         }
     }
 
-    /// The passage of the last wish.
-    pub fn asked(&self) -> Option<&Quote> {
-        self.asked.as_ref()
-    }
-
-    /// Whether what is shown belongs to other words than the ones picked now.
-    pub fn elsewhere(&self, picked: Option<&Quote>) -> bool {
-        let shown = matches!(self.round, Round::Waiting | Round::Offered(_));
-        shown && self.asked.as_ref() != picked
-    }
-
     pub fn status(&self) -> String {
         match &self.round {
             Round::Idle | Round::Failed(_) => String::new(),
-            Round::Waiting => {
-                "A model is writing questions. This can take a minute or two.".to_owned()
+            Round::Waiting(about) => {
+                let what = match about {
+                    About::Page => "this page",
+                    About::Picked => "the picked words",
+                };
+                format!("The AI is writing questions about {what}. This can take a minute or two.")
             }
             Round::NoneFound => {
-                "No good question found in this passage. Try a longer one, or another.".to_owned()
+                "The AI found no good question here. Try again, or pick other words.".to_owned()
             }
             Round::Offered(proposals) if proposals.len() == 1 => "1 question proposed.".to_owned(),
             Round::Offered(proposals) => format!("{} questions proposed.", proposals.len()),

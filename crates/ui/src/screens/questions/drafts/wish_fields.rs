@@ -1,21 +1,15 @@
-use contract::Quote;
 use dioxus::prelude::*;
 
-use crate::questions::proposing::Round;
-use crate::screens::questions::drafts::asking::{ASK, Asking};
+use crate::screens::questions::drafts::asking::Asking;
 
-/// The kinds, how many, and the button that asks. Looks and input only.
+/// The kinds and how many. Looks and input only.
 #[component]
-pub(crate) fn WishFields(asking: Asking, quote: Quote) -> Element {
+pub(crate) fn WishFields(asking: Asking) -> Element {
     let mut wish = asking.wish;
     let chosen = wish();
-    let failed = match &asking.proposing.read().round {
-        Round::Failed(why) => Some(why.clone()),
-        _ => None,
-    };
     rsx! {
         fieldset { class: "kinds",
-            legend { "Kinds a model may propose" }
+            legend { "Kinds the AI may propose" }
             Tick { name: "Written answer", ticked: chosen.typed, set: move |on| wish.write().typed = on }
             Tick { name: "Blanked word", ticked: chosen.blank, set: move |on| wish.write().blank = on }
             Tick { name: "Choice", ticked: chosen.choice, set: move |on| wish.write().choice = on }
@@ -32,23 +26,6 @@ pub(crate) fn WishFields(asking: Asking, quote: Quote) -> Element {
                     option { value: "{count}", selected: count == chosen.count, "{count}" }
                 }
             }
-        }
-        if let Some(why) = (asking.missing)() {
-            p { class: "failed", role: "alert", {why} }
-        }
-        if let Some(why) = failed {
-            p { class: "failed", role: "alert", {why} }
-        }
-        button {
-            id: ASK,
-            r#type: "button",
-            onmounted: move |mounted| async move {
-                if asking.proposing.peek().proposals().is_empty() {
-                    asking.take_focus(mounted).await;
-                }
-            },
-            onclick: move |_| asking.propose.call(quote.clone()),
-            "Propose questions"
         }
     }
 }
