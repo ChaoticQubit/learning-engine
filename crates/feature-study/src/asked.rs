@@ -125,6 +125,7 @@ impl Asked {
             book: self.question.book,
             due: recall.map(|recall| recall.memory().due()),
             needs_rewrite: recall.is_some_and(|recall| recall.needs_rewrite()),
+            reading: self.answers[position].reading.clone(),
         }
     }
 }

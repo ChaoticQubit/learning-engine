@@ -86,6 +86,7 @@ pub(crate) fn verdict(grade: Grade) -> Verdict {
         book: None,
         due: None,
         needs_rewrite: false,
+        reading: None,
     }
 }
 

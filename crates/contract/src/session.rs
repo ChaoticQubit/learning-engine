@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::ask::{Ask, Help};
 use crate::id::{AnswerId, BookId, QuestionId};
 use crate::quote::Quote;
-use crate::study::Grade;
+use crate::study::{Grade, Reading};
 use crate::time::Timestamp;
 
 /// One question to put to the learner.
@@ -57,4 +57,7 @@ pub struct Verdict {
     pub book: Option<BookId>,
     pub due: Option<Timestamp>,
     pub needs_rewrite: bool,
+    /// What a model said, when it is the model that judged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<Reading>,
 }

@@ -96,7 +96,7 @@ impl Study {
         self.settle(scope, asked, offered).await
     }
 
-    async fn asked(&self, scope: &Scope, id: QuestionId) -> Result<Asked, StudyError> {
+    pub(crate) async fn asked(&self, scope: &Scope, id: QuestionId) -> Result<Asked, StudyError> {
         let question = self.store.question(scope, id).await?;
         let question = question.ok_or(StudyError::NotFound)?;
         let answers = self.store.answers(scope, id).await?;
@@ -104,7 +104,7 @@ impl Study {
     }
 
     /// Saves `offered` unless it is a repeat, and gives its verdict.
-    async fn settle(
+    pub(crate) async fn settle(
         &self,
         scope: &Scope,
         mut asked: Asked,

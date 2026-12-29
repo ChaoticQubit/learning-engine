@@ -100,6 +100,7 @@ fn a_verdict_shows_the_solution_with_its_source() {
         book: Some(BookId::from_uuid(uuid(C))),
         due: Some(Timestamp::from_millis(60_000)),
         needs_rewrite: false,
+        reading: None,
     };
     let quoted = r#"{"text":"q","page":3,"range":{"start":0,"end":1},"boxes":[]}"#;
     let json = format!(
