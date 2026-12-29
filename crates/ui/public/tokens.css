@@ -83,7 +83,8 @@
   --font-wick: "Shantell", cursive;
   --size-small: 0.8125rem;
   --size: 0.90625rem;
-  --size-button: 0.96875rem;
+  --size-head: 0.96875rem;
+  --size-wick: 1rem;
   --size-large: 1.375rem;
   --light: 400;
   --strong: 500;
@@ -105,12 +106,27 @@
   --side: max(var(--space-5), (100vw - var(--width)) / 2);
   --banner: 11.625rem;
   --strip: 5.625rem;
+  --banner-phone: 12.875rem;
+  --banner-tall: 12.5rem;
+  --banner-tall-phone: 14.5rem;
+  --strip-phone: 4.75rem;
 
   --quick: 0.12s;
   --pop: 0.42s;
   --light-up: 0.8s;
   --walk: 1s;
   --react: 0.95s;
+  --busy: 1.4s;
+  --flicker: 2.6s;
+  --step: 0.25s;
+  --listen: 6s;
+  --blink: 5s;
+  --breathe: 4s;
+  --chew: 0.34s;
+  --wag: 0.16s;
+  --spark: 0.8s;
+  --spark-after: 0.15s;
+  --leap: cubic-bezier(0.3, 0, 0.5, 1);
   --spring: cubic-bezier(0.2, 1.5, 0.4, 1);
   --settle: cubic-bezier(0.4, 0, 0.3, 1);
 }

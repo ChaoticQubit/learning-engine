@@ -21,7 +21,7 @@ pub(crate) fn Wick(mood: Mood, plate: &'static str, class: &'static str) -> Elem
                 view_box: "0 0 200 190",
                 "aria-hidden": "true",
                 onanimationend: move |event| {
-                    if event.animation_name() == "hop" {
+                    if event.animation_name() == "cheer" {
                         petted.set(false);
                     }
                 },

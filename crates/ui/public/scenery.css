@@ -6,7 +6,7 @@
 }
 
 .land.tall {
-  --banner: 12.5rem;
+  --banner: var(--banner-tall);
 }
 
 .land.strip {
@@ -151,11 +151,11 @@
 }
 
 .low .flame {
-  animation: flick 2.6s infinite;
+  animation: flick var(--flicker) infinite;
 }
 
 .stop:nth-of-type(even) .flame {
-  animation-delay: -1.3s;
+  animation-delay: calc(var(--flicker) / -2);
 }
 
 @keyframes flick {
@@ -179,7 +179,7 @@
   padding: 0.125rem var(--gap-small);
   border-radius: var(--radius-small);
   background: var(--panel);
-  font-size: var(--size-small);
+  font-size: var(--size);
   font-weight: var(--strong);
   text-align: center;
 }
@@ -199,7 +199,7 @@
 }
 
 .bob {
-  animation: bob 0.25s 4 alternate ease-in-out;
+  animation: bob var(--step) 4 alternate ease-in-out;
 }
 
 @keyframes bob {

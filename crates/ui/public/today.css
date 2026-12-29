@@ -201,15 +201,15 @@ button.wick.on-trail:active {
 
 @media (max-width: 40rem) {
   .land {
-    --banner: 12.875rem;
+    --banner: var(--banner-phone);
   }
 
   .land.tall {
-    --banner: 14.5rem;
+    --banner: var(--banner-tall-phone);
   }
 
   .land.strip {
-    --banner: 4.75rem;
+    --banner: var(--strip-phone);
   }
 
   .land.today .hut {

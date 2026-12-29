@@ -59,7 +59,11 @@ h1 {
 
 h2,
 h3 {
-  font-size: var(--size-button);
+  font-size: var(--size-head);
+}
+
+h3 {
+  font-weight: var(--strong);
 }
 
 h1:focus {
@@ -91,7 +95,7 @@ summary,
   background: var(--raise-face);
   box-shadow: 0 var(--lip) 0 var(--raise-edge);
   color: var(--ink);
-  font-size: var(--size-button);
+  font-size: var(--size);
   font-weight: var(--strong);
   line-height: 1.2;
   text-decoration: none;
@@ -215,7 +219,7 @@ progress::-moz-progress-bar {
 progress:indeterminate {
   background: linear-gradient(90deg, var(--lit) 30%, var(--glow) 50%, var(--lit) 70%);
   background-size: 200% 100%;
-  animation: busy 1.4s linear infinite;
+  animation: busy var(--busy) linear infinite;
 }
 
 progress:indeterminate::-webkit-progress-bar {
