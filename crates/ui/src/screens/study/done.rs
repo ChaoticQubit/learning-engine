@@ -1,7 +1,7 @@
 use contract::Grade;
 use dioxus::prelude::*;
 
-use crate::place::Place;
+use crate::screens::chosen::AfterRound;
 use crate::screens::heading::Heading;
 use crate::session::Session;
 use crate::study::ask_text::ask_text;
@@ -44,6 +44,6 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
         if session.left_out() > 0 {
             p { class: "failed", "Questions that cannot be read: {session.left_out()}." }
         }
-        a { class: "button main", href: Place::Today.address(), "Back to Today" }
+        AfterRound {}
     }
 }

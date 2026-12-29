@@ -36,7 +36,7 @@ pub(crate) fn Study() -> Element {
 }
 
 #[component]
-fn Round(cards: StudyCards) -> Element {
+pub(crate) fn Round(cards: StudyCards) -> Element {
     let session = use_signal(|| Session::new(cards.clone()));
     let step = use_step(session);
     let attempt = use_attempt();
