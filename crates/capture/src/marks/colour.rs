@@ -1,0 +1,73 @@
+use super::ink::Ink;
+use super::numbers::word as number;
+use super::quantile::middle;
+use super::reading::Corners;
+
+/// The colour of the print of one word and of the paper around it.
+#[derive(Clone, Copy)]
+pub(crate) struct Colours {
+    /// Red against blue and against green, of the darkest pixels.
+    pub(crate) print: [f32; 2],
+    /// The paper against the paper of the page, 0 black and 1 as bright.
+    pub(crate) paper: f32,
+}
+
+impl Colours {
+    pub(crate) fn of(ink: &Ink, corners: &Corners, white: f32) -> Self {
+        let mut pixels = inside(ink, corners);
+        pixels.sort_by(|a, b| ink.colour[*a][1].total_cmp(&ink.colour[*b][1]));
+        let darkest = &pixels[..pixels.len() / 8 + 1];
+        let [r, g, b] = middle_colour(ink, darkest);
+        Self {
+            print: [r - b, r - g],
+            paper: middle(across(ink, corners)) / white,
+        }
+    }
+}
+
+/// Red against blue and green against white, of the pixels of a stroke.
+pub(crate) fn of_stroke(ink: &Ink, pixels: &[usize]) -> [f32; 2] {
+    if pixels.is_empty() {
+        return [0.0, 0.0];
+    }
+    let channel = |c: usize| {
+        let against = pixels.iter().map(|&k| ink.colour[k][c] / ink.paper[k][c]);
+        middle(against.collect())
+    };
+    [channel(0) - channel(2), 1.0 - channel(1)]
+}
+
+fn middle_colour(ink: &Ink, pixels: &[usize]) -> [f32; 3] {
+    std::array::from_fn(|c| middle(pixels.iter().map(|&k| ink.colour[k][c]).collect()))
+}
+
+/// Pixels on an even grid over the four corners of a word.
+fn inside(ink: &Ink, [a, b, c, d]: &Corners) -> Vec<usize> {
+    let [most_across, most_down] = number::MOST_SAMPLES;
+    let across = ((b[0] - a[0]).abs() as usize).clamp(number::FEWEST_SAMPLES, most_across);
+    let down = ((d[1] - a[1]).abs() as usize).clamp(number::FEWEST_SAMPLES, most_down);
+    (0..across * down)
+        .map(|i| {
+            let s = ((i / down) as f32 + 0.5) / across as f32;
+            let t = ((i % down) as f32 + 0.5) / down as f32;
+            let mix = |k: usize| {
+                let top = a[k] * (1.0 - s) + b[k] * s;
+                let foot = d[k] * (1.0 - s) + c[k] * s;
+                top * (1.0 - t) + foot * t
+            };
+            ink.pixel(mix(0), mix(1))
+        })
+        .collect()
+}
+
+/// The green of the pixels of the box from one corner to the opposite one.
+fn across(ink: &Ink, [a, _, c, _]: &Corners) -> Vec<f32> {
+    let [columns, rows] = number::PAPER_SAMPLES;
+    (0..columns * rows)
+        .map(|i| {
+            let x = a[0] + (c[0] - a[0]) * ((i / rows) as f32 + 0.5) / columns as f32;
+            let y = a[1] + (c[1] - a[1]) * ((i % rows) as f32 + 0.5) / rows as f32;
+            ink.colour[ink.pixel(x, y)][1]
+        })
+        .collect()
+}

@@ -9,6 +9,8 @@ use super::quantile::{middle, quantile};
 pub(crate) struct Ink {
     pub(crate) width: usize,
     pub(crate) height: usize,
+    pub(crate) colour: Vec<[f32; 3]>,
+    pub(crate) paper: Vec<[f32; 3]>,
     pub(crate) dark: Vec<f32>,
     pub(crate) noise: f32,
 }
@@ -35,9 +37,18 @@ impl Ink {
         Self {
             width,
             height,
+            colour,
+            paper,
             dark,
             noise,
         }
+    }
+
+    /// The number of the pixel at a place, the nearest one inside the picture.
+    pub(crate) fn pixel(&self, x: f32, y: f32) -> usize {
+        let column = x.clamp(0.0, self.width as f32 - 1.0) as usize;
+        let row = y.clamp(0.0, self.height as f32 - 1.0) as usize;
+        row * self.width + column
     }
 
     /// The darkness between four pixels, 0 outside the picture.

@@ -61,6 +61,11 @@ impl Page {
         (left, left + letters(line, word) as f32 * 11.0 - 3.0)
     }
 
+    /// The first and last column of some words of a line.
+    pub(crate) fn span(&self, line: usize, [from, to]: [usize; 2]) -> [f32; 2] {
+        [self.columns(line, from).0, self.columns(line, to).1]
+    }
+
     pub(crate) fn paint(&mut self, x: f32, y: f32, shade: [u8; 3]) {
         let (x, y) = (x.round() as i64, y.round() as i64);
         if x >= 0 && y >= 0 && x < i64::from(WIDTH) && y < i64::from(HEIGHT) {
@@ -144,10 +149,8 @@ impl Stroke {
 }
 
 /// Draws one stroke under the words `from` to `to` of a line.
-pub(crate) fn underline(page: &mut Page, line: usize, [from, to]: [usize; 2], stroke: Stroke) {
-    let (left, _) = page.columns(line, from);
-    let (_, right) = page.columns(line, to);
-    draw(page, line, [left, right], stroke);
+pub(crate) fn underline(page: &mut Page, line: usize, span: [usize; 2], stroke: Stroke) {
+    draw(page, line, page.span(line, span), stroke);
 }
 
 /// Draws one stroke between two columns, following the line of text.

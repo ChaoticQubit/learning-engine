@@ -1,5 +1,6 @@
 mod baseline;
 mod between;
+mod colour;
 mod curve_fit;
 mod evidence;
 mod flat_map;
@@ -9,6 +10,7 @@ mod limits;
 mod mark;
 mod measure;
 mod numbers;
+mod past;
 mod quantile;
 mod reading;
 mod runs;
