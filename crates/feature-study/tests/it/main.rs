@@ -1,12 +1,13 @@
 mod answers;
 mod cards;
+mod overrule;
 mod refusals;
 
 use std::sync::Arc;
 
 use contract::{
-    BookId, CharRange, Help, Judgement, PageIndex, QuestionId, Quote, Reply, Scope, StudyCards,
-    Timestamp, Verdict,
+    BookId, CharRange, Help, Judgement, Memory, PageIndex, QuestionId, Quote, Reply, Scope,
+    StudyCards, Timestamp, Verdict,
 };
 use feature_study::{Study, StudyError};
 use gateway_store::{Answer, Question, QuestionState, StudyStore};
@@ -68,6 +69,16 @@ fn judgement(number: u128, question: u128, knew: bool) -> Judgement {
     }
 }
 
+const CHOICE: &str = r#"{"prompt":"p","options":["a","b"],"right":0}"#;
+
+fn in_format(format: &str, content: &str) -> Question {
+    Question {
+        format: format.into(),
+        content: content.into(),
+        ..typed(1)
+    }
+}
+
 /// One learner at a study screen over a store in memory.
 struct Desk {
     store: Arc<MemoryStore>,
@@ -112,6 +123,10 @@ impl Desk {
     fn state(&self, number: u128) -> QuestionState {
         let found = run(self.store.question(&self.scope, id(number)));
         found.ok().flatten().expect("a question").state
+    }
+
+    fn memory(&self, number: u128) -> Option<Memory> {
+        run(self.store.memory(&self.scope, id(number))).expect("a question")
     }
 
     fn set_state(&self, number: u128, state: QuestionState) {

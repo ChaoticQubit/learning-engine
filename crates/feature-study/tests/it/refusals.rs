@@ -4,7 +4,7 @@ use quiz::QuizError;
 use testkit::run;
 use testkit::samples::scope;
 
-use crate::{Desk, RIGHT, at, judgement, reply, typed};
+use crate::{CHOICE, Desk, RIGHT, at, in_format, judgement, reply, typed};
 
 #[test]
 fn a_question_that_is_not_active_is_refused() {
@@ -18,7 +18,7 @@ fn a_question_that_is_not_active_is_refused() {
 }
 
 #[test]
-fn only_an_unsure_answer_can_be_judged() {
+fn a_right_answer_and_an_empty_log_cannot_be_judged() {
     let desk = Desk::with(&[typed(1)]);
     let refused = Err(StudyError::Refused(Refusal::NotUnsure));
     assert_eq!(desk.judge(0, &judgement(1, 1, true)), refused);
@@ -41,12 +41,7 @@ fn another_learners_question_is_not_found() {
 
 #[test]
 fn a_reply_the_format_cannot_take_is_refused_without_repeating_it() {
-    let choice = Question {
-        format: "choice".into(),
-        content: r#"{"prompt":"p","options":["a","b"],"right":0}"#.into(),
-        ..typed(1)
-    };
-    let desk = Desk::with(&[choice]);
+    let desk = Desk::with(&[in_format("choice", CHOICE)]);
     let refused = desk.answer(0, &reply(1, 1, "secret words")).unwrap_err();
     let expected = Refusal::Reply(QuizError::NotAnOption);
     assert_eq!(refused, StudyError::Refused(expected));

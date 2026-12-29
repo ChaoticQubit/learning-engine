@@ -69,7 +69,8 @@ impl Study {
         self.settle(scope, asked, offered).await
     }
 
-    /// What the learner says after an `Unsure` verdict.
+    /// What the learner says after an `Unsure` verdict, or to overrule an `Again`
+    /// that the app gave. It then counts instead of that answer.
     pub async fn judge(
         &self,
         scope: &Scope,
@@ -113,12 +114,44 @@ impl Study {
         };
         let recall = asked.recall(&self.schedule, position)?;
         let worn_out = recall.is_some_and(|recall| recall.needs_rewrite());
-        let forgotten = asked.answers[position].grade == Grade::Again;
-        let is_last = position + 1 == asked.answers.len();
-        if worn_out && forgotten && is_last && asked.is_active() {
-            self.suspend(scope, asked.question.id).await?;
-        }
+        self.place(scope, &asked, position, worn_out).await?;
         Ok(asked.verdict(position, recall))
+    }
+
+    /// Sets the question aside when its last answer wore it out, and takes it
+    /// back when a judgement undid the answer that had done so. A repeat does
+    /// the same, in case the first try could not.
+    async fn place(
+        &self,
+        scope: &Scope,
+        asked: &Asked,
+        position: usize,
+        worn_out: bool,
+    ) -> Result<(), StudyError> {
+        if position + 1 != asked.answers.len() {
+            return Ok(());
+        }
+        let answer = &asked.answers[position];
+        let state = if worn_out && answer.grade == Grade::Again && asked.is_active() {
+            QuestionState::Suspended
+        } else if !worn_out && self.overrules_the_wear(asked, position)? {
+            QuestionState::Active
+        } else {
+            return Ok(());
+        };
+        let question = asked.question.id;
+        self.store.set_state(scope, question, state).await?;
+        Ok(())
+    }
+
+    /// Whether the learner spoke at `position` about a question that the answer
+    /// before had worn out and so set aside.
+    fn overrules_the_wear(&self, asked: &Asked, position: usize) -> Result<bool, StudyError> {
+        let judged = asked.answers[position].grader == Grader::Learner;
+        let Some(before) = position.checked_sub(1).filter(|_| judged) else {
+            return Ok(false);
+        };
+        Ok(asked.is_suspended() && asked.wore_out_at(&self.schedule, before)?)
     }
 
     /// Adds `offered` to the log with the memory that follows from it, and
@@ -129,7 +162,7 @@ impl Study {
         asked: &mut Asked,
         offered: Answer,
     ) -> Result<usize, StudyError> {
-        if !asked.is_active() {
+        if !asked.is_active() && !self.may_still_judge(asked, &offered)? {
             return Err(Refusal::NotActive.into());
         }
         let position = asked.answers.len();
@@ -142,10 +175,14 @@ impl Study {
         Ok(position)
     }
 
-    async fn suspend(&self, scope: &Scope, question: QuestionId) -> Result<(), StudyError> {
-        let state = QuestionState::Suspended;
-        self.store.set_state(scope, question, state).await?;
-        Ok(())
+    /// A judgement is taken for a question that the last answer set aside.
+    fn may_still_judge(&self, asked: &Asked, offered: &Answer) -> Result<bool, StudyError> {
+        let last = asked.answers.len().checked_sub(1);
+        let judges = offered.grader == Grader::Learner && asked.is_suspended();
+        let Some(last) = last.filter(|_| judges) else {
+            return Ok(false);
+        };
+        Ok(asked.wore_out_at(&self.schedule, last)?)
     }
 }
 

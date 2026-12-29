@@ -19,7 +19,7 @@ pub enum Refusal {
     /// The number of cards asked for is not 1 to 200.
     Limit,
     NotActive,
-    /// The last answer of the question is not `Unsure`.
+    /// The last answer is neither `Unsure` nor one the learner may overrule.
     NotUnsure,
     /// The id of the answer is already in use for something else.
     IdInUse,

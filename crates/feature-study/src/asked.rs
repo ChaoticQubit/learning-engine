@@ -1,5 +1,5 @@
 use contract::{AnswerId, Grade, Timestamp, Verdict};
-use gateway_store::{Answer, Question, QuestionState};
+use gateway_store::{Answer, Grader, Question, QuestionState};
 use quiz::Quiz;
 use schedule::{Recall, Review, Schedule, ScheduleError};
 
@@ -30,9 +30,39 @@ impl Asked {
         self.question.state == QuestionState::Active
     }
 
+    pub(crate) fn is_suspended(&self) -> bool {
+        self.question.state == QuestionState::Suspended
+    }
+
+    /// Whether the learner may say how the last answer went: it is `Unsure`, or
+    /// the app marked words of their own as `Again`.
     pub(crate) fn waits_for_judgement(&self) -> bool {
-        let last = self.answers.last();
-        last.is_some_and(|answer| answer.grade == Grade::Unsure)
+        self.answers.last().is_some_and(|last| {
+            let is_of_the_app = last.grader != Grader::Learner;
+            is_of_the_app
+                && match last.grade {
+                    Grade::Unsure => true,
+                    Grade::Again => self.holds_own_words(last),
+                    Grade::Good => false,
+                }
+        })
+    }
+
+    fn holds_own_words(&self, answer: &Answer) -> bool {
+        !matches!(self.quiz, Quiz::Choice(_)) && !answer.reply.trim().is_empty()
+    }
+
+    /// Whether the app marked the answer at `position` as forgotten, and with
+    /// that the question was worn out.
+    pub(crate) fn wore_out_at(
+        &self,
+        schedule: &Schedule,
+        position: usize,
+    ) -> Result<bool, ScheduleError> {
+        let answer = &self.answers[position];
+        let forgot = answer.grader != Grader::Learner && answer.grade == Grade::Again;
+        let recall = self.recall(schedule, position)?;
+        Ok(forgot && recall.is_some_and(|recall| recall.needs_rewrite()))
     }
 
     /// `now`, or just after the last answer when the clock was set back. Equal
@@ -45,17 +75,26 @@ impl Asked {
         after_last.map_or(now, |earliest| now.max(earliest))
     }
 
-    /// What was remembered after the answer at `position`.
+    /// What was remembered after the answer at `position`. An answer that the
+    /// learner's judgement had by then taken the place of does not count.
     pub(crate) fn recall(
         &self,
         schedule: &Schedule,
         position: usize,
     ) -> Result<Option<Recall>, ScheduleError> {
-        let review = |answer: &Answer| Review {
+        let log = &self.answers[..=position];
+        let is_judged = |index: usize| {
+            let next = log.get(index + 1);
+            next.is_some_and(|next| next.grader == Grader::Learner)
+        };
+        let stands = |(index, answer): &(usize, &Answer)| {
+            answer.grader == Grader::Learner || !is_judged(*index)
+        };
+        let review = |(_, answer): (usize, &Answer)| Review {
             grade: answer.grade,
             at: answer.at,
         };
-        let reviews: Vec<Review> = self.answers[..=position].iter().map(review).collect();
+        let reviews: Vec<Review> = log.iter().enumerate().filter(stands).map(review).collect();
         schedule.recall(&reviews)
     }
 
