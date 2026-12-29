@@ -86,6 +86,35 @@ fn the_line_is_chosen_before_the_word_across_it() {
     assert_eq!(taken(at(0.5, 0.11), at(0.2, 0.142)), Some((4, 11)));
 }
 
+/// Rows set so close that the ink of one reaches into the next.
+#[test]
+fn rows_that_touch_stay_apart() {
+    let ink = |start, left, top| PageWord {
+        range: CharRange::new(start, start + 3).expect("a range"),
+        place: Rect::new(left, top, left + 0.2, top + 0.025).expect("a place"),
+    };
+    let page = PageView {
+        text: "one two six ten end".to_owned(),
+        words: vec![
+            ink(0, 0.1, 0.10),
+            ink(4, 0.4, 0.10),
+            ink(8, 0.1, 0.12),
+            ink(12, 0.2, 0.14),
+            ink(16, 0.5, 0.14),
+        ],
+    };
+    let tapped = |x, y| {
+        Some(
+            Selection::drag(&page, at(x, y), at(x, y))?
+                .range(&page)?
+                .start(),
+        )
+    };
+    assert_eq!(tapped(0.5, 0.11), Some(4));
+    assert_eq!(tapped(0.15, 0.135), Some(8));
+    assert_eq!(tapped(0.25, 0.155), Some(12));
+}
+
 #[test]
 fn a_tap_beside_the_text_takes_nothing() {
     assert_eq!(drag(at(0.8, 0.5), at(0.8, 0.5)), None);

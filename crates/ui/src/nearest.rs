@@ -6,6 +6,8 @@ use crate::selection::Point;
 struct Line {
     first: usize,
     last: usize,
+    /// The left edge of the last word.
+    newest: f64,
     left: f64,
     top: f64,
     right: f64,
@@ -18,6 +20,7 @@ impl Line {
         Self {
             first: index,
             last: index,
+            newest: place.left(),
             left: place.left(),
             top: place.top(),
             right: place.right(),
@@ -25,14 +28,21 @@ impl Line {
         }
     }
 
-    /// Whether `word`, the next one in reading order, stands on this line.
+    /// Whether `word`, the next one in reading order, stands on this line: it
+    /// goes on to the right, and the middle of one is at the height of the
+    /// other. The ink of rows set close together overlaps by less.
     fn takes(&self, word: &PageWord) -> bool {
         let place = word.place;
-        place.left() >= self.left && place.top() < self.bottom && place.bottom() > self.top
+        let middle = f64::midpoint(place.top(), place.bottom());
+        let own = f64::midpoint(self.top, self.bottom);
+        let level = gap(middle, self.top, self.bottom) == 0.0
+            || gap(own, place.top(), place.bottom()) == 0.0;
+        level && place.left() > self.newest
     }
 
     fn add(&mut self, index: usize, word: &PageWord) {
         self.last = index;
+        self.newest = word.place.left();
         self.top = self.top.min(word.place.top());
         self.right = self.right.max(word.place.right());
         self.bottom = self.bottom.max(word.place.bottom());
