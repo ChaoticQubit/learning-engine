@@ -6,6 +6,7 @@ mod judge;
 mod labels;
 mod real_model;
 mod score;
+mod writing;
 
 use std::path::Path;
 use std::sync::Arc;

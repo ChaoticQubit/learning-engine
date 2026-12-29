@@ -11,6 +11,7 @@ mod questions;
 mod shelf;
 mod study;
 mod turns;
+mod writing;
 
 pub use books::Books;
 pub use clock::Clock;
@@ -27,3 +28,4 @@ pub use pdf_local::LocalPdf;
 pub use pdf_process::{Limits as PdfLimits, ProcessPdf, serve as serve_pdf};
 pub use questions::Questions;
 pub use study::Study;
+pub use writing::Writing;
