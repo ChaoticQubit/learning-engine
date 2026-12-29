@@ -100,7 +100,7 @@ pub trait StudyStore: Send + Sync {
     /// Saves the log row and `memory` together, or neither; `None` keeps the
     /// memory. A known answer changes nothing, as `memory` is not its content,
     /// so an old repeat cannot turn memory back. Any question state will do.
-    /// `NotFound` for an unknown question.
+    /// `NotFound` for an unknown question, also when the answer is known.
     async fn record_answer(
         &self,
         scope: &Scope,
