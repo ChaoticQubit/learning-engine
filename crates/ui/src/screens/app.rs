@@ -10,6 +10,7 @@ use crate::screens::books::Books;
 use crate::screens::page::page_screen::PageScreen;
 use crate::screens::questions::list::QuestionList;
 use crate::screens::shell::Shell;
+use crate::screens::study::studying::Study;
 use crate::screens::study::today::Today;
 
 /// Puts the screens into the page, speaking to the program that served them.
@@ -26,6 +27,7 @@ fn App() -> Element {
             match place() {
                 Place::Today => rsx! { Today {} },
                 Place::Books => rsx! { Books {} },
+                Place::Study => rsx! { Study {} },
                 Place::Questions { book } => rsx! {
                     for book in [book] {
                         QuestionList { key: "{book.uuid()}", book }

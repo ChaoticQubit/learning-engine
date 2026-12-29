@@ -1,2 +1,11 @@
+pub(crate) mod asking;
+pub(crate) mod compare;
+pub(crate) mod done;
+pub(crate) mod failed;
+pub(crate) mod focus;
+pub(crate) mod keyboard;
+pub(crate) mod studying;
 pub(crate) mod today;
 pub(crate) mod today_top;
+pub(crate) mod unsure;
+pub(crate) mod verdict;

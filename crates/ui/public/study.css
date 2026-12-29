@@ -1,0 +1,105 @@
+.study {
+  display: grid;
+  gap: var(--gap);
+  justify-items: start;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.study h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.count {
+  margin: 0;
+  color: var(--quiet);
+}
+
+.guess {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  min-height: var(--target);
+}
+
+.answer,
+.options,
+.compare,
+.source,
+.results {
+  width: 100%;
+  margin: 0;
+}
+
+.answer,
+.options,
+.results {
+  display: grid;
+  gap: var(--gap-small);
+  padding: 0;
+  list-style: none;
+}
+
+.answer .field {
+  display: grid;
+}
+
+.options button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.good {
+  color: var(--accent);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.compare dt {
+  color: var(--quiet);
+}
+
+.compare dd {
+  margin: 0 0 var(--gap-small);
+  font-size: var(--size-large);
+  overflow-wrap: anywhere;
+}
+
+.source blockquote {
+  margin: 0;
+  padding-left: var(--gap);
+  border-left: 3px solid var(--accent);
+}
+
+.results li {
+  padding: var(--gap);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.results p {
+  margin: 0;
+}
+
+.guess input {
+  width: auto;
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+}
+
+.source a {
+  color: var(--accent);
+}
