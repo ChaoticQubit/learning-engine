@@ -198,19 +198,19 @@ fn an_outside_library_that_is_not_listed_is_refused() {
 
 #[test]
 fn a_library_with_one_owner_is_allowed_there() {
-    let owner = "[dependencies]\ngenai = '1'\n";
+    let owner = "[dependencies]\nreqwest = '1'\n";
     assert_allowed("layers-only-allowed", &[("model-http", owner)]);
 }
 
 #[test]
 fn a_library_with_one_owner_is_refused_elsewhere_in_every_kind_of_dependency() {
-    let engine = "[dependencies]\ngenai = '1'\n[dev-dependencies]\nrusqlite = '1'\n";
+    let engine = "[dependencies]\nreqwest = '1'\n[dev-dependencies]\nrusqlite = '1'\n";
     assert_refused(
         "layers-only-refused",
         RULES,
         &[("engine", engine)],
         &[
-            "crates/engine/Cargo.toml:1: layer-only: only `model-http` may use `genai`",
+            "crates/engine/Cargo.toml:1: layer-only: only `model-http` may use `reqwest`",
             "crates/engine/Cargo.toml:1: layer-only: only `store-sqlite` may use `rusqlite`",
         ],
     );
