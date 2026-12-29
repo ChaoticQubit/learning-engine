@@ -2,8 +2,13 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use crate::address::use_place;
 use crate::backend::Backend;
+use crate::books::Books;
 use crate::http::HttpBackend;
+use crate::place::Place;
+use crate::shell::Shell;
+use crate::today::Today;
 
 /// Puts the screens into the page, speaking to the program that served them.
 pub fn start() {
@@ -12,36 +17,14 @@ pub fn start() {
 
 #[component]
 fn App() -> Element {
-    let backend = use_hook(|| Rc::new(HttpBackend) as Rc<dyn Backend>);
-    let listing = Rc::clone(&backend);
-    let mut books = use_resource(move || {
-        let backend = Rc::clone(&listing);
-        async move { backend.books().await }
-    });
-    let add = move |event: FormEvent| {
-        let backend = Rc::clone(&backend);
-        async move {
-            let Some(file) = event.files().into_iter().next() else {
-                return;
-            };
-            if let Ok(bytes) = file.read_bytes().await {
-                let added = backend.add_book(&file.name(), bytes.to_vec()).await;
-                drop(added);
-                books.restart();
+    use_context_provider(|| Rc::new(HttpBackend) as Rc<dyn Backend>);
+    let place = use_place();
+    rsx! {
+        Shell { place: place(),
+            match place() {
+                Place::Today => rsx! { Today {} },
+                Place::Books => rsx! { Books {} },
             }
         }
-    };
-    let list = match &*books.read() {
-        None => rsx! { p { "Waiting" } },
-        Some(Err(why)) => rsx! { p { "{why}" } },
-        Some(Ok(cards)) => rsx! {
-            ul { for card in cards { li { key: "{card.id.uuid()}", "{card.title}" } } }
-        },
-    };
-    rsx! {
-        h1 { "Books" }
-        input { r#type: "file", accept: "application/pdf", onchange: add }
-        {list}
-        p { "data-testid": "new-id", "{crate::new_id::new_id::<()>().uuid()}" }
     }
 }
