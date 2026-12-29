@@ -129,7 +129,8 @@ impl Choice {
         }
     }
 
-    fn sections_of(&self, book: BookId) -> impl Iterator<Item = usize> {
+    /// The numbers of the sections held in `book`.
+    pub fn sections_of(&self, book: BookId) -> impl Iterator<Item = usize> {
         let held = self
             .0
             .iter()
