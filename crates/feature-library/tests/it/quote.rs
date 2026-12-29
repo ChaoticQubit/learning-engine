@@ -1,5 +1,5 @@
 use contract::{CharRange, PageIndex, PageView, PageWord, Quote, Rect};
-use feature_library::{LibraryError, quote};
+use feature_library::{LibraryError, passage, quote};
 
 /// One word: its characters in the text, then its left and top in hundredths.
 /// Every word is 10 wide and 4 high.
@@ -139,9 +139,30 @@ fn refuses_a_range_without_a_word() {
 
 #[test]
 fn takes_2000_characters_and_no_more() {
-    for (length, expected) in [(2000, Ok(2000)), (2001, Err(LibraryError::PassageTooLong))] {
-        let view = view(&"é".repeat(length), &[(0, length as u32, 10, 10)]);
-        let quoted = pick(&view, 0, 1).map(|quote| quote.text.chars().count());
+    for (length, expected) in [
+        (2000, Ok(2000)),
+        (2001, Err(LibraryError::PassageTooLong(2000))),
+    ] {
+        let quoted = pick(&one_word(length), 0, 1).map(|quote| quote.text.chars().count());
         assert_eq!(quoted, expected, "{length} characters");
     }
+}
+
+#[test]
+fn a_passage_to_ask_about_may_be_a_whole_dense_page() {
+    for (length, expected) in [
+        (2001, Ok(2001)),
+        (12_000, Ok(12_000)),
+        (12_001, Err(LibraryError::PassageTooLong(12_000))),
+    ] {
+        let asked = passage(PageIndex::new(3), &one_word(length), range(0, 1));
+        let asked = asked.map(|passage| passage.text.chars().count());
+        assert_eq!(asked, expected, "{length} characters");
+    }
+    let message = LibraryError::PassageTooLong(12_000).to_string();
+    assert_eq!(message, "the passage is over 12000 characters");
+}
+
+fn one_word(length: usize) -> PageView {
+    view(&"é".repeat(length), &[(0, length as u32, 10, 10)])
 }

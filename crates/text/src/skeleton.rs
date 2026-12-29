@@ -27,7 +27,7 @@ fn without_last_zeros(word: &str) -> (&str, &str) {
 }
 
 /// How a letter that carries no accent mark is typed on an English keyboard.
-fn spelled_out(letter: char) -> Option<&'static str> {
+pub(crate) fn spelled_out(letter: char) -> Option<&'static str> {
     Some(match letter {
         '\u{df}' => "ss",
         '\u{e6}' => "ae",
@@ -38,6 +38,7 @@ fn spelled_out(letter: char) -> Option<&'static str> {
         '\u{127}' => "h",
         '\u{167}' => "t",
         '\u{131}' => "i",
+        '\u{3c2}' => "\u{3c3}",
         _ => return None,
     })
 }

@@ -2,18 +2,35 @@ use contract::{CharRange, PageIndex, PageView, PageWord, Quote, Rect};
 
 use crate::LibraryError;
 
-const LONGEST_PASSAGE: u32 = 2000;
+/// The most characters a quote that is saved with a question may have.
+const LONGEST_QUOTE: u32 = 2000;
+/// Room for a dense page of a textbook, which is only asked about.
+const LONGEST_ASKED: u32 = 12_000;
 
 /// The words that `range` touches, each of them whole, with the text from the
 /// first to the last and one box for each line.
 pub fn quote(page: PageIndex, view: &PageView, range: CharRange) -> Result<Quote, LibraryError> {
+    cut(page, view, range, LONGEST_QUOTE)
+}
+
+/// Like [`quote`], for words to ask about, which may be a whole page.
+pub fn passage(page: PageIndex, view: &PageView, range: CharRange) -> Result<Quote, LibraryError> {
+    cut(page, view, range, LONGEST_ASKED)
+}
+
+fn cut(
+    page: PageIndex,
+    view: &PageView,
+    range: CharRange,
+    longest: u32,
+) -> Result<Quote, LibraryError> {
     let touched =
         |word: &&PageWord| word.range.start() < range.end() && word.range.end() > range.start();
     let words: Vec<&PageWord> = view.words.iter().filter(touched).collect();
     let whole = span(&words).ok_or(LibraryError::NoWords)?;
     let length = whole.end() - whole.start();
-    if length > LONGEST_PASSAGE {
-        return Err(LibraryError::PassageTooLong);
+    if length > longest {
+        return Err(LibraryError::PassageTooLong(longest));
     }
     let text = view.text.chars().skip(whole.start() as usize);
     Ok(Quote {
