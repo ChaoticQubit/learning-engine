@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use contract::{
-    AnswerId, BookId, ConceptId, Grade, Memory, Origin, QuestionId, QuestionState, Quote, Scope,
-    Timestamp,
+    AnswerId, BookId, ConceptId, Grade, Memory, Origin, QuestionId, QuestionState, Quote, Reading,
+    Scope, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -40,6 +40,9 @@ pub struct Answer {
     pub grader: Grader,
     pub taken_ms: u32,
     pub at: Timestamp,
+    /// What a model said, on a row whose grader is [`Grader::Model`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<Reading>,
 }
 
 /// Questions, answers and what a learner remembers. A write repeated with the

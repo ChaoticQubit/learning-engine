@@ -6,7 +6,7 @@ use std::task::{Context, Poll, Waker};
 use async_trait::async_trait;
 use contract::{
     AnswerId, BookId, CharRange, ConceptId, EventKind, Grade, JobId, Memory, Origin, PageIndex,
-    QuestionId, Quote, Rect, Scope, Timestamp,
+    QuestionId, Quote, Reading, Rect, Ruling, Scope, Timestamp,
 };
 use gateway_store::{
     Answer, Book, Claim, ContentHash, FileStore, Grader, InvalidContentHash, Job, JobState,
@@ -365,6 +365,7 @@ fn an_answer_is_pinned() {
         grader: Grader::Exact,
         taken_ms: 1200,
         at: Timestamp::from_millis(7),
+        reading: None,
     };
     let head = format!(r#""id":"{A}","question":"{B}""#);
     let tail = r#""reply":"spice","grade":"good","grader":"exact","taken_ms":1200,"at":7"#;
@@ -373,7 +374,19 @@ fn an_answer_is_pinned() {
         &format!(r#"{{{head},"concept":"{C}",{tail}}}"#),
     );
     answer.concept = None;
-    pinned(answer, &format!(r#"{{{head},"concept":null,{tail}}}"#));
+    pinned(
+        answer.clone(),
+        &format!(r#"{{{head},"concept":null,{tail}}}"#),
+    );
+    answer.reading = Some(Reading {
+        ruling: Ruling::Partly,
+        reason: "why".to_owned(),
+    });
+    let read = r#""reading":{"ruling":"partly","reason":"why"}"#;
+    pinned(
+        answer,
+        &format!(r#"{{{head},"concept":null,{tail},{read}}}"#),
+    );
 }
 
 fn event() -> Work {

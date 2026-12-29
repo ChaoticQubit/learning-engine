@@ -60,6 +60,7 @@ pub fn answer(number: u64, question: QuestionId) -> Answer {
         grader: Grader::Exact,
         taken_ms: 1000,
         at: Timestamp::from_millis(number.cast_signed()),
+        reading: None,
     }
 }
 
