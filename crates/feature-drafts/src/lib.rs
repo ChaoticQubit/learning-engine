@@ -16,7 +16,7 @@ mod shown;
 mod sift;
 mod words;
 
-pub use drafts::{Book, Coin, Draft, Drafts};
+pub use drafts::{Book, Coin, Draft, Drafts, Hand};
 pub use error::DraftsError;
 pub use form::{Form, open_forms};
 pub use material::{Material, Surroundings, surroundings};
