@@ -94,7 +94,7 @@ impl Finder {
     fn settle(&mut self, last: Seen) {
         match self.run.take() {
             Some(run) => self.found.add_still(run, Some(last.print), &self.limits),
-            None => self.found.add_restless(&last, &self.limits),
+            None => self.found.add_restless(&last),
         }
     }
 }

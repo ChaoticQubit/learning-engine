@@ -40,12 +40,19 @@ impl Stretch {
         }
     }
 
-    pub(crate) fn take(&mut self, next: Moment, apart: Duration) {
+    /// Until [`Stretch::choose`] it holds every moment. That is a time and a
+    /// number for each frame, less than 1 MB for an hour of video.
+    pub(crate) fn take(&mut self, next: Moment) {
         self.to = next.at;
-        moments::keep(&mut self.moments, next, apart);
+        self.moments.push(next);
     }
 
-    /// The sharpness of its best moment.
+    /// Leaves only its sharpest moments.
+    pub(crate) fn choose(&mut self, apart: Duration) {
+        self.moments = moments::sharpest(std::mem::take(&mut self.moments), apart);
+    }
+
+    /// The sharpness of its best moment, once they are chosen.
     pub(crate) fn best(&self) -> f64 {
         self.moments.first().map_or(0.0, |best| best.sharpness)
     }

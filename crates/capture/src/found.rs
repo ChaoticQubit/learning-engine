@@ -14,9 +14,9 @@ pub(crate) struct Found {
 
 impl Found {
     /// A frame that is in no still stretch.
-    pub(crate) fn add_restless(&mut self, seen: &Seen, limits: &Thresholds) {
+    pub(crate) fn add_restless(&mut self, seen: &Seen) {
         match &mut self.restless {
-            Some(open) => open.take(seen.moment(), limits.moments_apart),
+            Some(open) => open.take(seen.moment()),
             None => self.restless = Some(Stretch::start(seen.moment())),
         }
     }
@@ -43,7 +43,7 @@ impl Found {
                     .as_ref()
                     .is_some_and(|tail| one_page(tail, &run, limits)) =>
             {
-                join(before, run.stretch, limits);
+                join(before, run.stretch);
                 joined = true;
             }
             _ => self.stretches.push(run.stretch),
@@ -58,6 +58,9 @@ impl Found {
     /// All stretches, each weak one marked.
     pub(crate) fn finish(mut self, limits: &Thresholds) -> Vec<Stretch> {
         self.report_restless();
+        for stretch in &mut self.stretches {
+            stretch.choose(limits.moments_apart);
+        }
         let mut sharpness: Vec<f64> = self
             .stretches
             .iter()
@@ -92,11 +95,9 @@ fn one_page(tail: &Print, next: &Run, limits: &Thresholds) -> bool {
     likeness(tail, &next.first, (0, 0), &wider).one_page(limits)
 }
 
-fn join(before: &mut Stretch, after: Stretch, limits: &Thresholds) {
+fn join(before: &mut Stretch, after: Stretch) {
     before.to = after.to;
-    for moment in after.moments {
-        crate::moments::keep(&mut before.moments, moment, limits.moments_apart);
-    }
+    before.moments.extend(after.moments);
 }
 
 fn weakness(stretch: &Stretch, least: f64, limits: &Thresholds) -> Option<Weakness> {

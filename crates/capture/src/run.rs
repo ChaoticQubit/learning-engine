@@ -46,7 +46,7 @@ impl Run {
             return false;
         }
         self.shift = same.shift;
-        self.stretch.take(next.moment(), limits.moments_apart);
+        self.stretch.take(next.moment());
         true
     }
 }
