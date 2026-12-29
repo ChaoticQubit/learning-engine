@@ -24,7 +24,7 @@ impl Judge<'_> {
         let at = page as usize;
         let alone = self.on(at..at + 1);
         let gain = LEAST_GAIN.max(self.read.signs.len() / GAIN_IN);
-        if self.read.signs.len() < alone.same + gain {
+        if alone.same < gain || self.read.signs.len() < alone.same + gain {
             return alone;
         }
         let before = at.checked_sub(1).map(|before| before..at + 1);

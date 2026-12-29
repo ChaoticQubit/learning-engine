@@ -15,7 +15,9 @@ pub struct BookText {
 impl BookText {
     pub fn new(pages: Vec<String>) -> Self {
         let pages: Vec<Box<str>> = pages.into_iter().map(String::into_boxed_str).collect();
-        let index = Index::new(pages.iter().map(|page| Letters::of_page(page).signs));
+        let bytes = pages.iter().map(|page| page.len()).sum();
+        let letters = pages.iter().map(|page| Letters::of_page(page).signs);
+        let index = Index::new(letters, bytes);
         Self { pages, index }
     }
 

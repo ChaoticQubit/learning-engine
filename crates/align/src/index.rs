@@ -15,8 +15,9 @@ pub(crate) struct Index {
 }
 
 impl Index {
-    pub(crate) fn new(pages: impl Iterator<Item = Vec<char>>) -> Self {
-        let mut postings = Vec::new();
+    /// `bytes` is the length of all the texts, which bounds the room needed.
+    pub(crate) fn new(pages: impl Iterator<Item = Vec<char>>, bytes: usize) -> Self {
+        let mut postings = Vec::with_capacity(bytes / ONE_IN as usize);
         let mut count = 0;
         for (page, letters) in (0_u32..).zip(pages) {
             postings.extend(runs(&letters).map(|run| posting(run, page)));
