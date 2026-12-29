@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use api::site;
 use axum::body::Body;
@@ -114,6 +114,31 @@ async fn an_origin_is_one_of_the_two_or_the_request_is_refused() {
     assert_guarded(&preflight);
 }
 
+/// A browser leaves `origin` out for a picture or a link, and says this instead.
+#[tokio::test]
+async fn another_website_may_link_to_the_screens_and_ask_for_nothing_else() {
+    let (_dir, root) = screens();
+    let app = served(Some(root));
+    let cases = [
+        ("same-origin", "cors", "/v1/books", 200),
+        ("none", "navigate", "/v1/books", 200),
+        ("cross-site", "no-cors", "/v1/books", 403),
+        ("same-site", "no-cors", "/v1/books", 403),
+        ("cross-site", "navigate", "/v1/books", 403),
+        ("cross-site", "no-cors", "/", 403),
+        ("cross-site", "navigate", "/", 200),
+    ];
+    for (site, mode, path, status) in cases {
+        let headers = [
+            ("host", OURS),
+            ("sec-fetch-site", site),
+            ("sec-fetch-mode", mode),
+        ];
+        let answer = ask(&app, Method::GET, path, &headers).await;
+        assert_eq!(answer.status.as_u16(), status, "{site} {mode} {path}");
+    }
+}
+
 #[tokio::test]
 async fn the_files_of_the_screens_are_served() {
     let (_dir, root) = screens();
@@ -142,7 +167,7 @@ async fn no_path_leaves_the_folder_of_the_screens() {
     std::os::unix::fs::symlink(dir.path().join("secret"), link).expect("a link");
     let app = served(Some(root));
     let secret = dir.path().join("secret");
-    let whole = format!("/{}", Path::display(&secret));
+    let whole = format!("/{}", secret.display());
     let paths = [
         "/../secret",
         "/%2e%2e/secret",

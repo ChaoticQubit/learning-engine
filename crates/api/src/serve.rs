@@ -14,7 +14,8 @@ use crate::router::site;
 /// How long requests that are running get once the app is told to stop.
 const PATIENCE: Duration = Duration::from_secs(10);
 
-/// Serves [`site`] on `listener` until `stop` ends.
+/// Serves [`site`] on `listener` until `stop` ends. A request that is still
+/// running after [`PATIENCE`] goes on until the runtime of the caller ends.
 pub async fn serve(
     listener: TcpListener,
     engine: Engine,

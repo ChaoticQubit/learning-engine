@@ -1,6 +1,6 @@
 use axum::extract::{Request, State};
 use axum::http::header::{self, HeaderName};
-use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use contract::Code;
@@ -14,7 +14,9 @@ const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; 
 /// Keeps other websites that are open in the same browser away from the app,
 /// and tells the browser how little a page of it may do.
 pub(crate) async fn guard(State(port): State<u16>, request: Request, next: Next) -> Response {
-    let mut response = if is_ours(request.headers(), port) {
+    let headers = request.headers();
+    let is_ours = names_us(headers, port) && !is_from_another_site(headers, request.uri());
+    let mut response = if is_ours {
         next.run(request).await
     } else {
         let why = "this request comes from somewhere else";
@@ -36,7 +38,7 @@ fn page_headers() -> [(HeaderName, &'static str); 3] {
 }
 
 /// One `host` that names this program, and no `origin` but its own.
-fn is_ours(headers: &HeaderMap, port: u16) -> bool {
+fn names_us(headers: &HeaderMap, port: u16) -> bool {
     let names = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     let is_name = |text: &str| names.iter().any(|name| name == text);
     let mut hosts = headers.get_all(header::HOST).iter();
@@ -50,4 +52,14 @@ fn is_ours(headers: &HeaderMap, port: u16) -> bool {
                 .and_then(|origin| origin.strip_prefix("http://"))
                 .is_some_and(is_name)
         })
+}
+
+/// What a browser says about a request that another website caused, also where
+/// it sends no `origin`. A link to the screens is let through.
+fn is_from_another_site(headers: &HeaderMap, uri: &Uri) -> bool {
+    let says = |name: &str, value: &str| headers.get(name).is_some_and(|said| said == value);
+    let is_known = headers.contains_key("sec-fetch-site");
+    let is_own = says("sec-fetch-site", "same-origin") || says("sec-fetch-site", "none");
+    let is_link = says("sec-fetch-mode", "navigate") && !uri.path().starts_with("/v1");
+    is_known && !is_own && !is_link
 }
