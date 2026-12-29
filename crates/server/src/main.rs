@@ -1,3 +1,4 @@
+mod browser;
 mod data;
 mod entry;
 mod key;
@@ -69,6 +70,9 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     let key = Key::new()?;
     let _entry = Entry::write(page.clone(), address, &key)?;
     _ = writeln!(std::io::stderr(), "to use the app, open {}", page.display());
+    if options.open {
+        browser::open(&page);
+    }
     println!("ready on http://{address}");
     let served = api::serve(listener, engine, Learner(key), options.screens, stop).await;
     served.map_err(|why| format!("stopped serving: {why}"))

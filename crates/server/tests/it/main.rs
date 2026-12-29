@@ -1,6 +1,8 @@
 mod app;
 mod caller;
 mod limits;
+#[cfg(unix)]
+mod opening;
 mod program;
 
 use std::io::{BufRead, BufReader, Read, Write};
