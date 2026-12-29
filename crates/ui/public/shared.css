@@ -258,3 +258,7 @@ input[type="file"]::file-selector-button {
   font-weight: var(--strong);
   cursor: pointer;
 }
+
+.source a {
+  margin-top: var(--gap-small);
+}
