@@ -1,6 +1,7 @@
 use contract::QuestionKind;
 use gateway_model::{Field, Fields, Items, Prompt, PromptError, Shape, Words};
 
+use crate::fence::{fenced, running};
 use crate::reply::word;
 
 /// Room for one question with its proof and wrong answers.
@@ -36,13 +37,11 @@ pub(crate) fn prompt(
         .map(|question| format!("- {question}"))
         .collect();
     let written = written.join("\n");
-    let mark = mark_not_in(&format!("{passage}\n{written}"));
-    let words: Vec<&str> = kinds.iter().map(|&kind| word(kind)).collect();
+    let (mark, input) = fenced(&[("", &running(passage)), ("-WRITTEN", &written)]);
     let mut rules = RULES.to_owned();
-    let mut input = format!("<<<{mark}\n{}\n{mark}>>>", running(passage));
+    let words: Vec<&str> = kinds.iter().map(|&kind| word(kind)).collect();
     if !written.is_empty() {
         rules.push_str(WRITTEN);
-        input = format!("{input}\n<<<{mark}-WRITTEN\n{written}\n{mark}-WRITTEN>>>");
     }
     let rules = rules
         .replace("MARK", &mark)
@@ -51,37 +50,6 @@ pub(crate) fn prompt(
     let most_tokens = TOKENS_A_QUESTION * u32::try_from(count).expect("a few questions");
     let built = shape(kinds).and_then(|shape| Prompt::new(rules, input, shape, most_tokens));
     built.expect("the parts of the prompt are fixed and filled")
-}
-
-/// The passage without its line breaks, which a model copies badly: it glues
-/// the words on both sides. A word broken by a hyphen is joined at the hyphen.
-fn running(passage: &str) -> String {
-    let mut running = String::new();
-    for line in passage.lines() {
-        let words: Vec<&str> = line.split_whitespace().collect();
-        if !running.is_empty() && !words.is_empty() && !breaks_a_word(&running) {
-            running.push(' ');
-        }
-        running.push_str(&words.join(" "));
-    }
-    running
-}
-
-/// The plain hyphen, the one of its own and the one shown only at a line end.
-const HYPHENS: [char; 3] = ['-', '\u{2010}', '\u{ad}'];
-
-fn breaks_a_word(line: &str) -> bool {
-    let before = line.strip_suffix(HYPHENS);
-    before.is_some_and(|before| before.ends_with(char::is_alphabetic))
-}
-
-/// A word the passage does not hold, so that it cannot close its own marks.
-fn mark_not_in(passage: &str) -> String {
-    let mut mark = String::from("PAGE");
-    while passage.contains(&mark) {
-        mark.push('X');
-    }
-    mark
 }
 
 /// The proof comes first, so that the model finds it before it asks.
