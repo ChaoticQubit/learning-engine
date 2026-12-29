@@ -52,9 +52,9 @@ async (kit) => {
   await kit.addBook(settings.pdf, 'The SI');
   await kit.seed('The SI', 30, contents);
   await link('Today').click();
-  await see('4 questions wait.');
+  await see('Four stops today');
   await stage('today');
-  await link('Study').click();
+  await link('Set off').click();
   for (let turn = 1; turn <= 4; turn++) {
     await see(`Question ${turn} of 4`);
     const prompt = await app.locator('#question').innerText();
@@ -70,13 +70,13 @@ async (kit) => {
   await see(/Not right, in 1[01] minutes/);
   await stage('done');
   await link('Back to Today').click();
-  await see('Nothing is due.');
+  await see('Nothing is due');
   await stage('nothing-due');
   await kit.waiting(() => app.waitForTimeout(11 * 60 * 1000 + 5000));
   await app.reload();
-  await see('1 question waits.');
+  await see('One stop today');
   await stage('one-waits');
-  await link('Study').click();
+  await link('Set off').click();
   await see('Question 1 of 1');
   const back = await app.locator('#question').innerText();
   ensure(back === 'Which is a derived unit?', `came back: ${back}`);

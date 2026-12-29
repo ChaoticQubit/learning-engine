@@ -232,9 +232,9 @@ async (kit) => {
   }, contents);
 
   await app.getByRole('link', { name: 'Today', exact: true }).press('Enter');
-  await see('10 questions wait.');
+  await see('Ten stops today');
   await step();
-  await app.getByRole('link', { name: 'Study', exact: true }).press('Enter');
+  await app.getByRole('link', { name: 'Set off', exact: true }).press('Enter');
   for (let turn = 1; turn <= 10; turn++) {
     await see(`Question ${turn} of 10`);
     const prompt = await app.locator('#question').innerText();
@@ -249,7 +249,7 @@ async (kit) => {
   const summary = await app.locator('.study').innerText();
   await step();
   await app.getByRole('link', { name: 'Back to Today' }).press('Enter');
-  await see('4 questions wait.');
+  await see('Four stops today');
   await step();
 
   await app.setViewportSize({ width: 390, height: 844 });

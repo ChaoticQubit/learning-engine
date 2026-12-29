@@ -22,7 +22,7 @@ async (kit) => {
   await stage('before');
 
   await link('Today').click();
-  await link('Study').click();
+  await link('Set off').click();
   for (let turn = 1; turn <= 3; turn++) {
     await see(`Question ${turn} of 3`);
     const prompt = await app.locator('#question').innerText();
