@@ -50,7 +50,8 @@ fn nothing_else_can_be_overruled() {
         help: Help::Used,
         taken_ms: 1,
     };
-    let unsure = graded(typed(), text(1, "Lyon"), Grade::Unsure);
+    let read = graded(typed(), text(1, "Lyon"), Grade::Unsure);
+    let unsure = answered(read, 1, Err(refused())).step(Event::Amend);
     let judged = answered(unsure.step(judges(2, false)), 2, Ok(verdict(Grade::Again)));
     for session in [
         graded(typed(), text(1, "Paris"), Grade::Good),

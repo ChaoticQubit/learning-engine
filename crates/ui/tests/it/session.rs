@@ -63,16 +63,17 @@ pub(crate) fn judges(number: u128, knew: bool) -> Event {
 
 /// `event`, then whatever the program makes of what it set off.
 pub(crate) fn settled(session: Session, event: Event, fake: &Fake) -> Session {
-    let session = session.step(event);
-    match session.outgoing().cloned() {
-        Some(outgoing) => session.step(run(send(fake, &outgoing))),
-        None => session,
+    let mut session = session.step(event);
+    while let Some(outgoing) = session.outgoing().cloned() {
+        session = session.step(run(send(fake, &outgoing)));
     }
+    session
 }
 
-/// A typed card after a reply that `fake` cannot judge.
+/// A typed card after a reply that the app cannot tell, and no AI: the learner
+/// compares it themself.
 pub(crate) fn left_unsure(fake: &Fake) -> Session {
-    settled(session([typed()]), text(1, "Lyon"), fake)
+    settled(session([typed()]), text(1, "Lyon"), fake).step(Event::Amend)
 }
 
 fn unchanged(session: &Session, events: impl IntoIterator<Item = Event>) {
@@ -93,6 +94,7 @@ fn a_right_reply_is_shown_and_counted() {
     let outcome = Outcome {
         question: question(1),
         grade: Some(Grade::Good),
+        partly: false,
         due: None,
     };
     assert_eq!(done.outcomes(), [outcome]);

@@ -19,5 +19,7 @@ pub enum Phase {
 pub struct Outcome {
     pub question: QuestionId,
     pub grade: Option<Grade>,
+    /// The AI found part of the answer, which the plan counts as not known.
+    pub partly: bool,
     pub due: Option<Timestamp>,
 }

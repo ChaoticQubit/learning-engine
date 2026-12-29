@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use contract::{Grade, StudyCards};
+use contract::{Grade, Ruling, StudyCards, Verdict};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
 use crate::event::Event;
 use crate::new_id::new_id;
-use crate::outgoing::send;
+use crate::outgoing::{Outgoing, send};
 use crate::phase::Phase;
 use crate::screens::load::{Waiting, use_load};
 use crate::screens::study::asking::Asking;
@@ -14,6 +14,7 @@ use crate::screens::study::attempt::{Attempt, use_attempt};
 use crate::screens::study::done::Done;
 use crate::screens::study::failed::SendFailed;
 use crate::screens::study::keyboard::asked_by;
+use crate::screens::study::reading::AiReading;
 use crate::screens::study::unsure::Unsure;
 use crate::screens::study::verdict::Shown;
 use crate::session::Session;
@@ -67,13 +68,32 @@ fn Round(cards: StudyCards) -> Element {
 }
 
 /// What a screen reader is told as soon as a reply is judged.
-fn announced(phase: &Phase) -> &'static str {
-    match phase {
-        Phase::Shown(verdict) if verdict.grade == Grade::Good => "Right.",
-        Phase::Shown(_) => "Not right.",
+fn announced(phase: &Phase) -> String {
+    let said = match phase {
+        Phase::Shown(verdict) => return marked(verdict),
         Phase::Unsure(_) => "Were you right?",
+        Phase::Sending(pending) if is_ruling(&pending.outgoing) => "The AI reads your answer.",
         Phase::Asking | Phase::Sending(_) | Phase::Failed(..) | Phase::Done => "",
-    }
+    };
+    said.to_owned()
+}
+
+/// The mark, and after it why when the AI gave one.
+fn marked(verdict: &Verdict) -> String {
+    let Some(reading) = &verdict.reading else {
+        let right = verdict.grade == Grade::Good;
+        return if right { "Right." } else { "Not right." }.to_owned();
+    };
+    let mark = match reading.ruling {
+        Ruling::Right => "Right.",
+        Ruling::Partly => "Partly right.",
+        Ruling::Wrong => "Not right.",
+    };
+    format!("{mark} {}", reading.reason)
+}
+
+fn is_ruling(outgoing: &Outgoing) -> bool {
+    matches!(outgoing, Outgoing::Ruling { .. })
 }
 
 /// Takes the session one event further, and sends what that asks to be sent.
@@ -82,9 +102,10 @@ fn use_step(mut session: Signal<Session>) -> Callback<Event> {
     let mut answered = use_signal(|| None::<Event>);
     let step = use_callback(move |event: Event| {
         let before = session.peek().clone();
-        let was_sending = before.outgoing().is_some();
+        let was_sending = before.outgoing().cloned();
         let after = before.step(event);
-        let outgoing = after.outgoing().filter(|_| !was_sending).cloned();
+        let new = |outgoing: &&Outgoing| was_sending.as_ref() != Some(*outgoing);
+        let outgoing = after.outgoing().filter(new).cloned();
         session.set(after);
         if let Some(outgoing) = outgoing {
             let backend = Rc::clone(&backend);
@@ -113,6 +134,9 @@ fn Card(session: Signal<Session>, step: Callback<Event>, attempt: Attempt) -> El
         }
         match phase {
             Phase::Asking => rsx! { Asking { session, step, attempt } },
+            Phase::Sending(pending) if is_ruling(&pending.outgoing) => rsx! {
+                AiReading { said: session.read().said().map(str::to_owned) }
+            },
             Phase::Sending(_) => rsx! { Waiting { what: "the result" } },
             Phase::Failed(pending, why) => rsx! {
                 SendFailed { session, step, pending, why }

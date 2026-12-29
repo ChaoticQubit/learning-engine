@@ -31,6 +31,7 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
                     p { {ask_text(&card.ask)} }
                     p { class: "details",
                         match end.grade {
+                            _ if end.partly => "Partly right, ",
                             Some(Grade::Good) => "Right, ",
                             Some(_) => "Not right, ",
                             None => "Not counted, ",

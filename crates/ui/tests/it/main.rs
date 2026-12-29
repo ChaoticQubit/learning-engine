@@ -16,6 +16,7 @@ mod proposing;
 mod refusal;
 mod response;
 mod routes;
+mod ruling;
 mod score_shown;
 mod selection;
 mod session;

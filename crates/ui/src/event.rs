@@ -43,6 +43,11 @@ pub enum Event {
         id: AnswerId,
         taken_ms: u32,
     },
+    /// "I was wrong", said of a ruling of the AI.
+    Concede {
+        id: AnswerId,
+        taken_ms: u32,
+    },
 }
 
 impl Event {

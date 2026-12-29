@@ -1,5 +1,8 @@
-use contract::{AnswerId, Ask, Grade, Help, Judgement, Reply, StudyCard, StudyCards};
+use contract::{
+    AnswerId, Ask, Grade, Help, Judgement, Reply, Ruling, StudyCard, StudyCards, Verdict,
+};
 
+use crate::error::BackendError;
 use crate::event::{Event, Given};
 use crate::outgoing::Outgoing;
 use crate::pending::{Back, Pending, answered, reply_text, was_not_saved};
@@ -77,12 +80,15 @@ impl Session {
         (!text.is_empty()).then_some(text.as_str())
     }
 
-    /// Whether the learner may say "I was right": the program marked words of
-    /// their own as wrong, given without help.
+    /// Whether the learner may say "I was right": the AI did not find the whole
+    /// answer, or the program marked words of their own as wrong, without help.
     pub fn can_overrule(&self) -> bool {
-        let Phase::Shown(verdict) = &self.phase else {
+        let Some(verdict) = self.unjudged() else {
             return false;
         };
+        if let Some(reading) = &verdict.reading {
+            return reading.ruling != Ruling::Right;
+        }
         let own_words = self
             .card()
             .is_some_and(|card| !matches!(card.ask, Ask::Choice { .. }));
@@ -90,18 +96,31 @@ impl Session {
             .said
             .as_ref()
             .is_some_and(|reply| reply.help == Help::None);
-        verdict.grade == Grade::Again
-            && !self.judged
-            && own_words
-            && unaided
-            && self.said().is_some()
+        verdict.grade == Grade::Again && own_words && unaided && self.said().is_some()
+    }
+
+    /// Whether the learner may say "I was wrong": the AI found the answer, or a
+    /// part of it.
+    pub fn can_concede(&self) -> bool {
+        let reading = self.unjudged().and_then(|verdict| verdict.reading.as_ref());
+        reading.is_some_and(|reading| reading.ruling != Ruling::Wrong)
+    }
+
+    /// The verdict shown, unless it is the learner's own judgement.
+    fn unjudged(&self) -> Option<&Verdict> {
+        match &self.phase {
+            Phase::Shown(verdict) if !self.judged => Some(verdict),
+            _ => None,
+        }
     }
 
     /// Whether what failed can be taken back.
     pub fn can_amend(&self) -> bool {
         match &self.phase {
             Phase::Failed(pending, why) => {
-                matches!(pending.back, Some(Back::Shown(_))) || was_not_saved(why)
+                matches!(pending.back, Some(Back::Shown(_)))
+                    || matches!(pending.outgoing, Outgoing::Ruling { .. })
+                    || was_not_saved(why)
             }
             _ => false,
         }
@@ -135,8 +154,12 @@ impl Session {
 
     fn leave(&mut self, event: &Event) {
         let ended = match (&self.phase, event) {
-            (Phase::Shown(verdict), Event::Next) => (Some(verdict.grade), verdict.due),
-            (Phase::Unsure(_) | Phase::Failed(..), Event::Skip) => (None, None),
+            (Phase::Shown(verdict), Event::Next) => {
+                let ruling = verdict.reading.as_ref().map(|reading| reading.ruling);
+                let partly = ruling == Some(Ruling::Partly);
+                (Some(verdict.grade), partly, verdict.due)
+            }
+            (Phase::Unsure(_) | Phase::Failed(..), Event::Skip) => (None, false, None),
             _ => return,
         };
         let Some(question) = self.card().map(|card| card.question) else {
@@ -145,7 +168,8 @@ impl Session {
         self.outcomes.push(Outcome {
             question,
             grade: ended.0,
-            due: ended.1,
+            partly: ended.1,
+            due: ended.2,
         });
         self.said = None;
         self.judged = false;
@@ -159,7 +183,7 @@ impl Session {
         };
         match (&self.phase, &phase) {
             (Phase::Sending(sent), Phase::Shown(_)) => {
-                self.judged |= matches!(sent.back, Some(Back::Unsure(_)));
+                self.judged |= matches!(sent.outgoing, Outgoing::Judgement(_));
             }
             (
                 _,
@@ -195,8 +219,13 @@ impl Session {
                 let may = self.can_overrule();
                 may.then(|| self.judging(id, (true, taken_ms), back))?
             }
+            (Phase::Shown(verdict), Event::Concede { id, taken_ms }) => {
+                let back = Back::Shown(verdict.clone());
+                let may = self.can_concede();
+                may.then(|| self.judging(id, (false, taken_ms), back))?
+            }
             (Phase::Sending(pending), Event::Answered { id, result }) => {
-                (pending.outgoing.id() == id).then(|| answered(pending, result))
+                (pending.outgoing.id() == id).then(|| self.after_sending(pending, result))
             }
             (Phase::Failed(pending, _), Event::Retry) => Some(Phase::Sending(pending.clone())),
             (Phase::Failed(pending, _), Event::Amend) if self.can_amend() => {
@@ -207,6 +236,27 @@ impl Session {
                 })
             }
             _ => None,
+        }
+    }
+
+    /// A typed reply the program cannot tell goes on to the AI, once saved.
+    fn after_sending(&self, sent: &Pending, result: Result<Verdict, BackendError>) -> Phase {
+        let phase = answered(sent, result);
+        let Phase::Unsure(verdict) = &phase else {
+            return phase;
+        };
+        let typed = self
+            .card()
+            .filter(|card| matches!(card.ask, Ask::Typed { .. }));
+        match (&sent.outgoing, typed) {
+            (Outgoing::Reply(reply), Some(card)) => Phase::Sending(Pending {
+                outgoing: Outgoing::Ruling {
+                    question: card.question,
+                    answer: reply.id,
+                },
+                back: Some(Back::Unsure(verdict.clone())),
+            }),
+            _ => phase,
         }
     }
 
