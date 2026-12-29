@@ -3,8 +3,9 @@ use serde::Serialize;
 
 use crate::judge::Case;
 
-/// Far longer than a question or an answer in own words needs.
-const MOST_CHARACTERS: usize = 2000;
+/// Far longer than a question or an answer in own words needs, and four such
+/// parts fit the room a small model is given even when each byte is a token.
+const MOST_BYTES: usize = 1800;
 const MOST_TOKENS: u32 = 200;
 
 const RULES: &str = "A learner answered a question about a book from memory. The input is one object: the question, the answer of the book, the sentence of the book and the words of the learner.
@@ -35,10 +36,9 @@ pub(crate) fn prompt(case: &Case<'_>) -> Prompt {
     built.expect("the parts of the prompt are fixed and filled")
 }
 
-/// At most the first characters of `text`.
+/// At most the first bytes of `text`, ending with a whole character.
 fn cut(text: &str) -> &str {
-    let end = text.char_indices().nth(MOST_CHARACTERS);
-    end.map_or(text, |(end, _)| &text[..end])
+    &text[..text.floor_char_boundary(MOST_BYTES)]
 }
 
 /// The reason comes first, so that the model weighs before it decides.
