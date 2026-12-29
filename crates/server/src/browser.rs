@@ -10,13 +10,22 @@ pub(crate) fn open(page: &Path) {
     let mut command = opener();
     command.arg(page).stdin(Stdio::null());
     command.stdout(Stdio::null()).stderr(Stdio::null());
-    if let Err(why) = command.spawn().map(wait_aside) {
-        _ = writeln!(io::stderr(), "cannot open the browser: {why}");
+    match command.spawn() {
+        Ok(child) => wait_aside(child),
+        Err(why) => tell(&why.to_string()),
     }
 }
 
 fn wait_aside(mut child: Child) {
-    thread::spawn(move || child.wait());
+    thread::spawn(move || match child.wait() {
+        Ok(status) if status.success() => (),
+        Ok(status) => tell(&status.to_string()),
+        Err(why) => tell(&why.to_string()),
+    });
+}
+
+fn tell(why: &str) {
+    _ = writeln!(io::stderr(), "cannot open the browser: {why}");
 }
 
 fn opener() -> Command {
