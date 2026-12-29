@@ -9,15 +9,19 @@ pub(crate) struct Letters {
 }
 
 impl Letters {
-    /// The letters of a page, and the characters each of its words stands at.
-    pub(crate) fn of_page(text: &str) -> (Self, Vec<(u32, u32)>) {
-        let mut letters = Self::default();
-        let mut spans = Vec::new();
-        for (at, word) in (0..).zip(spelled(text)) {
-            letters.push(at, &word.letters);
+    /// Adds the letters of a page, and to `spans` the characters each of its
+    /// words stands at. Words are numbered on across pages.
+    pub(crate) fn add_page(&mut self, text: &str, spans: &mut Vec<(u32, u32)>) {
+        for word in spelled(text) {
+            self.push(spans.len() as u32, &word.letters);
             spans.push((word.start, word.end));
         }
-        (letters, spans)
+    }
+
+    pub(crate) fn of_page(text: &str) -> Self {
+        let mut letters = Self::default();
+        letters.add_page(text, &mut Vec::new());
+        letters
     }
 
     /// The letters of words read one by one; a word is numbered as in `read`.

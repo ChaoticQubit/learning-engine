@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use crate::found::{Found, PageMatch};
 use crate::passage::Heard;
 
@@ -12,9 +14,12 @@ const LEAST_SAME: usize = 20;
 const LEAST_SHARE: f64 = 0.4;
 const LEAST_LEAD: usize = 4;
 
-/// A candidate page with the number of letters of the reading that it holds.
+/// A candidate with the number of letters of the reading that it holds: the
+/// pages from `first` to `end`, of which `page` holds the most.
 pub(crate) struct Judged {
     pub(crate) page: u32,
+    pub(crate) first: u32,
+    pub(crate) end: u32,
     pub(crate) same: usize,
     pub(crate) heard: Vec<Heard>,
 }
@@ -34,8 +39,7 @@ pub(crate) fn candidates(ranked: &[(u32, f64)], last: Option<u32>, count: u32) -
 }
 
 pub(crate) fn decide(mut judged: Vec<Judged>, read: usize, last: Option<u32>) -> Found {
-    judged.sort_by(|a, b| b.same.cmp(&a.same).then(a.page.cmp(&b.page)));
-    let Some(best) = judged.first().map(|judged| judged.same) else {
+    let Some(best) = judged.iter().map(|judged| judged.same).max() else {
         return Found::NoneFits;
     };
     if best < LEAST_SAME || (best as f64) < read as f64 * LEAST_SHARE {
@@ -43,6 +47,8 @@ pub(crate) fn decide(mut judged: Vec<Judged>, read: usize, last: Option<u32>) ->
     }
     let lead = LEAST_LEAD.max(best / 100);
     judged.retain(|other| other.same + lead > best);
+    let mut judged = apart(judged);
+    judged.sort_by(|a, b| b.same.cmp(&a.same).then(a.page.cmp(&b.page)));
     let is_near = |page: u32| last.is_some_and(|last| page.abs_diff(last) <= 1);
     let mut near = judged.iter().filter(|j| j.same == best && is_near(j.page));
     let alone = match (near.next(), near.next()) {
@@ -54,11 +60,29 @@ pub(crate) fn decide(mut judged: Vec<Judged>, read: usize, last: Option<u32>) ->
     }
     let found = |judged: Judged| {
         let share = judged.same as f64 / read as f64;
-        PageMatch::new(judged.page, share, judged.heard)
+        PageMatch::new(judged.page, judged.first, share, judged.heard)
     };
     let mut matches: Vec<PageMatch> = judged.into_iter().map(found).collect();
     match matches.len() {
         1 => matches.pop().map_or(Found::NoneFits, Found::One),
         _ => Found::Several(matches),
     }
+}
+
+/// Of candidates that fit equally well and share a page, those that need no more
+/// pages than the others, once for each page that holds the most.
+fn apart(mut judged: Vec<Judged>) -> Vec<Judged> {
+    judged.sort_by_key(|one| (one.end - one.first, Reverse(one.same), one.page));
+    let mut kept: Vec<Judged> = Vec::new();
+    for next in judged {
+        let says_it = |one: &Judged| {
+            let shares = one.first < next.end && next.first < one.end;
+            let shorter = one.end - one.first < next.end - next.first;
+            shares && (shorter || one.page == next.page)
+        };
+        if !kept.iter().any(says_it) {
+            kept.push(next);
+        }
+    }
+    kept
 }

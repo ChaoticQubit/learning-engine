@@ -1,6 +1,7 @@
 mod books;
 mod pages;
 mod ranges;
+mod spread;
 
 use align::{Found, PageMatch};
 

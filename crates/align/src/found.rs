@@ -14,19 +14,22 @@ pub enum Found {
 #[derive(Debug)]
 pub struct PageMatch {
     page: PageIndex,
+    first: u32,
     confidence: f64,
     heard: Vec<Heard>,
 }
 
 impl PageMatch {
-    pub(crate) fn new(page: u32, confidence: f64, heard: Vec<Heard>) -> Self {
+    pub(crate) fn new(page: u32, first: u32, confidence: f64, heard: Vec<Heard>) -> Self {
         Self {
             page: PageIndex::new(page),
+            first,
             confidence,
             heard,
         }
     }
 
+    /// The page that holds the most of the reading.
     pub fn page(&self) -> PageIndex {
         self.page
     }
@@ -38,6 +41,6 @@ impl PageMatch {
     /// The words of the page that the read words from `first` to `last`, both
     /// counted from 0, stand for. Nothing when too few of their letters are there.
     pub fn range_of(&self, first: usize, last: usize) -> Option<Passage> {
-        passage(self.heard.get(first..=last)?, self.page)
+        passage(self.heard.get(first..=last)?, self.first)
     }
 }

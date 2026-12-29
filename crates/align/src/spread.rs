@@ -1,0 +1,34 @@
+use crate::letters::Letters;
+
+/// The text of one page, or of two that follow each other, as a reading is laid
+/// on it. A paper book of another edition can show the end of one page of the
+/// text and the start of the next.
+pub(crate) struct Spread {
+    pub(crate) letters: Letters,
+    spans: Vec<(u32, u32)>,
+    second: usize,
+}
+
+impl Spread {
+    pub(crate) fn new(pages: &[Box<str>]) -> Self {
+        let mut letters = Letters::default();
+        let mut spans = Vec::new();
+        let mut second = usize::MAX;
+        for text in pages {
+            letters.add_page(text, &mut spans);
+            second = second.min(spans.len());
+        }
+        Self {
+            letters,
+            spans,
+            second,
+        }
+    }
+
+    /// Where the word of the letter at `at` stands: on the first or the second
+    /// page, and from which of its characters to which.
+    pub(crate) fn place(&self, at: usize) -> (usize, (u32, u32)) {
+        let word = self.letters.word[at] as usize;
+        (usize::from(word >= self.second), self.spans[word])
+    }
+}
