@@ -4,6 +4,8 @@ pub(crate) mod limit {
     pub(crate) const SHORTEST_SIDE: u32 = 32;
     pub(crate) const WORDS: usize = 4_000;
     pub(crate) const CORNER: f32 = 100_000.0;
+    pub(crate) const FRAMES: usize = 3;
+    pub(crate) const PAGE_WORDS: usize = 20_000;
 }
 
 /// How the paper behind the print is told apart from the print.

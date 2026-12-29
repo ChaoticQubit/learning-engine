@@ -9,6 +9,8 @@ pub enum CaptureError {
     PictureSize { width: u32, height: u32 },
     TooManyWords { words: usize },
     Corner,
+    TooManyFrames { frames: usize },
+    PageWord { word: u32 },
 }
 
 impl fmt::Display for CaptureError {
@@ -28,6 +30,8 @@ impl fmt::Display for CaptureError {
             }
             Self::TooManyWords { words } => write!(f, "{words} read words are too many"),
             Self::Corner => f.write_str("a corner of a word lies far outside any picture"),
+            Self::TooManyFrames { frames } => write!(f, "{frames} frames of a page are too many"),
+            Self::PageWord { word } => write!(f, "word {word} is past the end of the page"),
         }
     }
 }

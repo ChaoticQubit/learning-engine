@@ -30,6 +30,15 @@ pub struct Frame<'a> {
     pub lines: &'a [ReadLine],
 }
 
+/// What is known of the page beyond what one picture shows.
+#[derive(Clone, Copy, Debug)]
+pub struct PageWords<'a> {
+    /// How many words the page has.
+    pub count: u32,
+    /// The words of running heads and page numbers, which are never marks.
+    pub furniture: &'a [u32],
+}
+
 /// The usual height of a line box, from the lines of more than two words.
 pub(crate) fn letter_of(lines: &[ReadLine]) -> f32 {
     let sides = lines
