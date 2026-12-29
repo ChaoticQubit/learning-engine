@@ -80,6 +80,10 @@ pub trait StudyStore: Send + Sync {
         state: QuestionState,
     ) -> Result<(), StoreError>;
 
+    /// The learner's questions of `book`, in any state, by id. An unknown book
+    /// gives an empty list.
+    async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError>;
+
     /// At most `limit` active questions. First those with a memory due at `now`
     /// or before, by due time, then id. Then those with no memory, by id, also
     /// ones answered only with `Unsure`.

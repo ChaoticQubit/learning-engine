@@ -1,3 +1,5 @@
+mod upgrade;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Barrier};
@@ -10,7 +12,9 @@ use gateway_store::{
 };
 use rusqlite::{Connection, params};
 use serde::Serialize;
-use store_sqlite::{DUE_NEW, DUE_REMEMBERED, EXPIRE, KEY_BUSY, Settings, SqliteStore, TAKE_NEXT};
+use store_sqlite::{
+    DUE_NEW, DUE_REMEMBERED, EXPIRE, KEY_BUSY, OF_BOOK, Settings, SqliteStore, TAKE_NEXT,
+};
 use tempfile::{TempDir, tempdir};
 use testkit::{check_store, run, samples};
 
@@ -183,7 +187,7 @@ fn leaves_a_file_of_a_newer_version_byte_for_byte() {
         newer.execute_batch(&script).unwrap();
         drop(newer);
         let before = fs::read(&file.path).unwrap();
-        let too_new = StoreError::TooNew { found: 7, known: 1 };
+        let too_new = StoreError::TooNew { found: 7, known: 2 };
         assert_eq!(refusal(&file.path), too_new);
         assert_eq!(fs::read(&file.path).unwrap(), before, "{mode}");
     }
@@ -201,7 +205,7 @@ fn leaves_the_log_a_newer_app_did_not_copy_into_its_file() {
     fs::copy(log(&live.path), log(&crashed.path)).unwrap();
     let read = |path: &Path| (fs::read(path).unwrap(), fs::read(log(path)).unwrap());
     let before = read(&crashed.path);
-    let too_new = StoreError::TooNew { found: 7, known: 1 };
+    let too_new = StoreError::TooNew { found: 7, known: 2 };
     assert_eq!(refusal(&crashed.path), too_new);
     assert_eq!(read(&crashed.path), before);
 }
@@ -272,6 +276,7 @@ fn searches_an_index_for_due_take_expiry_and_the_key_check() {
     let wanted = [
         (DUE_REMEMBERED, "questions_due"),
         (DUE_NEW, "questions_due"),
+        (OF_BOOK, "questions_of_book"),
         (TAKE_NEXT, "jobs_queued"),
         (EXPIRE, "jobs_running"),
         (KEY_BUSY, "jobs_key"),

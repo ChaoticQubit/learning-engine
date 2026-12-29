@@ -239,6 +239,11 @@ impl StudyStore for Faulty {
         self.real.question(&self.scope(scope), id).await
     }
 
+    async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
+        let questions = self.real.questions(&self.scope(scope), book).await?;
+        Ok(self.listed(questions))
+    }
+
     async fn set_state(
         &self,
         scope: &Scope,
@@ -381,6 +386,7 @@ fn mixed_up_learners_are_caught() {
         &[
             "another_learners_book_is_unknown",
             "another_learners_question_is_unknown",
+            "only_the_questions_of_the_book_are_listed",
             "keys_are_unique_for_one_learner_only",
         ],
     );
@@ -424,6 +430,7 @@ fn a_wrong_order_is_caught() {
         Fault::WrongOrder,
         &[
             "books_are_listed_by_added_then_id",
+            "a_books_questions_come_back_in_every_state_by_id",
             "answers_are_listed_by_time_then_id",
             "due_lists_the_oldest_due_first_and_then_new_questions_by_id",
             "jobs_lists_every_state_by_ready_then_id",

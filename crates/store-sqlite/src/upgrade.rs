@@ -5,7 +5,10 @@ use crate::record::{column, damaged, failed, one};
 
 /// The steps from an empty file to the tables of this app, one for each
 /// version.
-const STEPS: [&str; 1] = [include_str!("schema.sql")];
+const STEPS: [&str; 2] = [
+    include_str!("schema.sql"),
+    "CREATE INDEX questions_of_book ON questions (tenant, learner, book, id);",
+];
 
 /// The mark of this app in the header of its files. It never changes.
 const APPLICATION: i32 = 0x5B7A_19C4;
