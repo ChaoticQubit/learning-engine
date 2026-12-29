@@ -1,4 +1,6 @@
 mod adding;
+#[cfg(target_arch = "wasm32")]
+mod app;
 mod backend;
 mod error;
 mod event;
@@ -16,6 +18,8 @@ mod selection;
 mod session;
 
 pub use adding::{added_note, title_from_file};
+#[cfg(target_arch = "wasm32")]
+pub use app::start;
 pub use backend::Backend;
 pub use error::BackendError;
 pub use event::{Event, Given};
