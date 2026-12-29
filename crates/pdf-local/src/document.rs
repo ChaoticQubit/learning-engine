@@ -1,8 +1,10 @@
 use contract::PageIndex;
 use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, Picture};
+use hayro::hayro_interpret::InterpreterCache;
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page;
 
+use crate::page_words::page_words;
 use crate::picture::draw;
 use crate::shielded::shielded;
 
@@ -42,10 +44,7 @@ impl PdfDocument for LocalDocument {
     }
 
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
-        shielded(|| {
-            self.page(page)?;
-            PageWords::new(String::new(), Vec::new()).map_err(|_| PdfError::Failed)
-        })
+        shielded(|| page_words(self.page(page)?, &InterpreterCache::new()))
     }
 
     fn picture(&self, page: PageIndex, longest_side: LongestSide) -> Result<Picture, PdfError> {
