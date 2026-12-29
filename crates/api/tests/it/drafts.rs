@@ -9,8 +9,8 @@ use testkit::agreeing;
 
 use crate::{Answer, App, ByHeader};
 
-const LINE: &str = "Habit is the enormous fly-wheel of society";
-const PASSAGE: &str =
+pub(crate) const LINE: &str = "Habit is the enormous fly-wheel of society";
+pub(crate) const PASSAGE: &str =
     r#"{"page":0,"range":{"start":0,"end":42},"wanted":{"kinds":["typed"],"count":1}}"#;
 
 /// A model that writes the same reply every time and agrees to every check.
@@ -28,7 +28,7 @@ impl Model for Saying {
     }
 }
 
-fn reply(proof: &str) -> String {
+pub(crate) fn reply(proof: &str) -> String {
     let question = json!({
         "proof": proof,
         "kind": "short",

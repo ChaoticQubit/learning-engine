@@ -4,6 +4,7 @@ mod drafts;
 mod error;
 mod guard;
 mod input;
+mod lines;
 mod pages;
 mod patient_body;
 mod patient_stream;
