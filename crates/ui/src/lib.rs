@@ -65,7 +65,7 @@ pub use questions::gap::words_of;
 pub use questions::intent::Intent;
 pub use questions::listing::{Row, rows};
 pub use questions::offer::{About, Offer, Target, offer};
-pub use questions::proposal::{Proposal, Shown, shown};
+pub use questions::proposal::{Answer, Proposal, Shown, shown};
 pub use questions::proposing::{Proposing, Round};
 pub use questions::wish::Wish;
 pub use reading::column::{Column, Position};

@@ -3,7 +3,8 @@ use dioxus::prelude::*;
 
 use crate::place::Place;
 use crate::questions::draft::Draft;
-use crate::questions::proposal::{Proposal, Shown, shown};
+use crate::questions::proposal::{Answer, Proposal, Shown, shown};
+use crate::screens::icon::{Icon, Picture};
 use crate::screens::more::More;
 use crate::screens::questions::drafts::asking::Asking;
 use crate::screens::questions::form::{QuestionForm, Writing};
@@ -72,12 +73,35 @@ pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element 
 fn Proposed(text: Shown) -> Element {
     rsx! {
         p { class: "question-text", "{text.question}" }
-        p { class: "solved", "Answer: {text.answer}" }
-        if !text.wrong.is_empty() {
-            p { class: "details", "Wrong options: {text.wrong.join(\" · \")}" }
+        match text.answer {
+            Answer::Written(answer) => rsx! { p { class: "solved", "Answer: {answer}" } },
+            Answer::Choice { options, right } => rsx! { Options { options, right } },
         }
         for words in text.quoted {
             blockquote { class: "quoted", tabindex: "0", "{words}" }
+        }
+    }
+}
+
+/// The options as they will be asked. The right one says so in words and
+/// with a tick, not by colour alone.
+#[component]
+fn Options(options: Vec<String>, right: usize) -> Element {
+    rsx! {
+        ul { class: "options answered",
+            for (at, option) in options.into_iter().enumerate() {
+                li { key: "{at}", class: if at == right { "opt yes" } else { "opt" },
+                    span {
+                        if at == right {
+                            span { class: "said", "Right answer: " }
+                        }
+                        {option}
+                    }
+                    if at == right {
+                        Icon { picture: Picture::Yes }
+                    }
+                }
+            }
         }
     }
 }

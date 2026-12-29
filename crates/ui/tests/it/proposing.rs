@@ -2,7 +2,7 @@ use contract::{
     BookId, CharRange, ChoiceContent, Code, Content, ErrorBody, NewQuestion, PageIndex, QuestionId,
     Quote,
 };
-use ui::{About, BackendError, Proposing, Round, shown};
+use ui::{About, Answer, BackendError, Proposing, Round, shown};
 use uuid::Uuid;
 
 use crate::intent::content as typed;
@@ -177,23 +177,36 @@ fn removing_the_last_proposal_leaves_nothing() {
     assert!(matches!(proposing.round, Round::Idle));
 }
 
+fn choice(options: &[&str], right: usize) -> Content {
+    Content::Choice(ChoiceContent {
+        prompt: "Which?".to_owned(),
+        options: options.iter().map(|&option| option.to_owned()).collect(),
+        right,
+    })
+}
+
 #[test]
-fn a_proposal_shows_its_question_its_answer_and_the_wrong_options() {
-    assert_eq!(shown(&asked(typed("What?"))).answer, "a");
+fn a_proposal_shows_its_question_and_the_answer_to_write() {
+    let written = |answer: &str| Answer::Written(answer.to_owned());
+    assert_eq!(shown(&asked(typed("What?"))).answer, written("a"));
 
     let cloze = shown(&asked(gap()));
-    assert_eq!(
-        (cloze.question.as_str(), cloze.answer.as_str()),
-        ("The ____ turns.", "wheel")
-    );
+    assert_eq!(cloze.question, "The ____ turns.");
+    assert_eq!(cloze.answer, written("wheel"));
+}
 
-    let choice = shown(&asked(Content::Choice(ChoiceContent {
-        prompt: "Which?".to_owned(),
-        options: vec!["x".to_owned(), "y".to_owned(), "z".to_owned()],
-        right: 1,
-    })));
-    assert_eq!(choice.answer, "y");
-    assert_eq!(choice.wrong, ["x", "z"]);
+#[test]
+fn a_choice_is_shown_with_its_options_in_the_order_they_are_asked_in() {
+    for (options, right) in [(["x", "y", "z"].as_slice(), 1), (&["True", "False"], 1)] {
+        let offered = options.iter().map(|&option| option.to_owned()).collect();
+        assert_eq!(
+            shown(&asked(choice(options, right))).answer,
+            Answer::Choice {
+                options: offered,
+                right
+            }
+        );
+    }
 }
 
 #[test]

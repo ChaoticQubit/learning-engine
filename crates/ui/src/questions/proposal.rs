@@ -28,39 +28,42 @@ impl Proposal {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Shown {
     pub question: String,
-    pub answer: String,
-    /// The other options of a choice.
-    pub wrong: Vec<String>,
+    pub answer: Answer,
     /// The words of the book this one question comes from.
     pub quoted: Vec<String>,
 }
 
+/// How a question will be answered, with what is right.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Written(String),
+    /// The options in the order they are asked in.
+    Choice {
+        options: Vec<String>,
+        right: usize,
+    },
+}
+
 pub fn shown(proposed: &NewQuestion) -> Shown {
-    let (question, answer, wrong) = match &proposed.content {
-        Content::Typed(typed) => (
-            typed.prompt.clone(),
-            typed.accepted.first().cloned(),
-            Vec::new(),
-        ),
+    let written =
+        |accepted: &[String]| Answer::Written(accepted.first().cloned().unwrap_or_default());
+    let (question, answer) = match &proposed.content {
+        Content::Typed(typed) => (typed.prompt.clone(), written(&typed.accepted)),
         Content::Cloze(cloze) => (
             format!("{}____{}", cloze.before, cloze.after),
-            cloze.accepted.first().cloned(),
-            Vec::new(),
+            written(&cloze.accepted),
         ),
-        Content::Choice(choice) => {
-            let others = choice.options.iter().enumerate();
-            let others = others.filter(|(index, _)| *index != choice.right);
-            (
-                choice.prompt.clone(),
-                choice.options.get(choice.right).cloned(),
-                others.map(|(_, option)| option.clone()).collect(),
-            )
-        }
+        Content::Choice(choice) => (
+            choice.prompt.clone(),
+            Answer::Choice {
+                options: choice.options.clone(),
+                right: choice.right,
+            },
+        ),
     };
     Shown {
         question,
-        answer: answer.unwrap_or_default(),
-        wrong,
+        answer,
         quoted: proposed
             .quotes
             .iter()
