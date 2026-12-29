@@ -1,6 +1,7 @@
 use contract::BookId;
 use dioxus::prelude::*;
 
+use crate::place::Place;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 use crate::screens::page::leaf::Leaf;
@@ -20,6 +21,7 @@ pub(crate) fn PageScreen(book: BookId, page: u32) -> Element {
     };
     rsx! {
         Heading { text: view.book.title.clone() }
+        a { href: Place::Questions { book }.address(), "Questions of this book" }
         PageTurner { book, page, count: view.pages }
         for page in [page] {
             Leaf { key: "{page}", book, page, count: view.pages, title: view.book.title.clone() }

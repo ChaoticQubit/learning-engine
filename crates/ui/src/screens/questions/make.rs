@@ -1,6 +1,7 @@
 use contract::{BookId, Quote};
 use dioxus::prelude::*;
 
+use crate::place::Place;
 use crate::questions::draft::Draft;
 use crate::screens::questions::form::{QuestionForm, Writing};
 
@@ -46,7 +47,8 @@ pub(crate) fn MakeQuestion(book: BookId, quote: Option<Quote>) -> Element {
         }
         p { role: "status",
             if saved() {
-                "Question saved."
+                "Question saved. "
+                a { href: Place::Questions { book }.address(), "See the questions of this book" }
             }
         }
     }

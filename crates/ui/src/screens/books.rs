@@ -36,6 +36,7 @@ fn BookList(cards: Vec<BookCard>) -> Element {
                     key: "{card.id.uuid()}",
                     title: card.title,
                     href: Place::Page { book: card.id, page: 0 }.address(),
+                    questions: Place::Questions { book: card.id }.address(),
                 }
             }
         }
