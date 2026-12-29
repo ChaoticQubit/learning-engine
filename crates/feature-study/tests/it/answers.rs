@@ -110,11 +110,17 @@ fn forget_eight_times(desk: &Desk) -> Reply {
     eighth
 }
 
-#[test]
-fn the_eighth_lapse_suspends_the_question() {
+/// A desk where the eighth lapse has just suspended question 1.
+pub(crate) fn worn_out() -> (Desk, Reply) {
     let desk = Desk::with(&[typed(1)]);
     let eighth = forget_eight_times(&desk);
     assert_eq!(desk.state(1), QuestionState::Suspended);
+    (desk, eighth)
+}
+
+#[test]
+fn the_eighth_lapse_suspends_the_question() {
+    let (desk, eighth) = worn_out();
     assert_eq!(desk.asked(30 * DAY), []);
     let refused = desk.answer(30 * DAY, &reply(99, 1, RIGHT));
     assert_eq!(refused, Err(StudyError::Refused(Refusal::NotActive)));
