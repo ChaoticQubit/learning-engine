@@ -1,4 +1,4 @@
-use gateway_pdf::Picture;
+use contract::Picture;
 
 use crate::EngineError;
 

@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use contract::{
-    AddedBook, BookCard, BookId, BookView, CharRange, Code, PageIndex, PageView, Quote, Scope,
+    AddedBook, BookCard, BookId, BookView, CharRange, Code, LongestSide, PageIndex, PageView,
+    Quote, Scope,
 };
 use feature_library::{Library, LibraryError, OpenBook, quote};
-use gateway_pdf::{LongestSide, PdfError, PdfReader};
+use gateway_pdf::{PdfError, PdfReader};
 use gateway_store::Store;
 use tokio::runtime::Handle;
 

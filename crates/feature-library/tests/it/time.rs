@@ -3,9 +3,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use contract::PageIndex;
+use contract::{LongestSide, PageIndex, Picture};
 use feature_library::{Library, LibraryError};
-use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, PdfReader, Picture};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader};
 use gateway_store::LibraryStore;
 use testkit::samples::scope;
 use testkit::{MemoryStore, run};

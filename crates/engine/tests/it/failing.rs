@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use contract::{Code, PageIndex};
+use contract::{Code, LongestSide, PageIndex, Picture};
 use engine::{Books, Engine};
-use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, PdfReader, Picture};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader};
 use pdf_local::LocalPdf;
 use tempfile::TempDir;
 use testkit::samples::scope;
