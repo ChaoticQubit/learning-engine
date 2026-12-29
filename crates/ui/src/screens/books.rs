@@ -1,10 +1,10 @@
 use contract::BookCard;
 use dioxus::prelude::*;
 
-use crate::add_book::AddBook;
-use crate::book_row::BookRow;
-use crate::heading::Heading;
-use crate::load::use_load;
+use crate::screens::add_book::AddBook;
+use crate::screens::book_row::BookRow;
+use crate::screens::heading::Heading;
+use crate::screens::load::use_load;
 
 /// The books of the learner, and the way to add one.
 #[component]

@@ -3,7 +3,7 @@ use dioxus::html::{FileData, HasFileData};
 use dioxus::prelude::*;
 
 use crate::adding::title_from_file;
-use crate::title_form::TitleForm;
+use crate::screens::title_form::TitleForm;
 
 /// Choose or drop a PDF, check its title, send it. The input is new for each
 /// round, so that the same file can be chosen again. No other file is taken

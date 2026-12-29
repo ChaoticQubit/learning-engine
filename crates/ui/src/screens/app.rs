@@ -2,13 +2,13 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use crate::address::use_place;
 use crate::backend::Backend;
-use crate::books::Books;
 use crate::http::HttpBackend;
 use crate::place::Place;
-use crate::shell::Shell;
-use crate::today::Today;
+use crate::screens::address::use_place;
+use crate::screens::books::Books;
+use crate::screens::shell::Shell;
+use crate::screens::today::Today;
 
 /// Puts the screens into the page, speaking to the program that served them.
 pub fn start() {
