@@ -49,7 +49,9 @@ impl Drafts {
             if missing == 0 {
                 break;
             }
-            let prompt = prompt(&passage.text, wanted.kinds(), missing, &given).quickly();
+            let prompt = prompt(&passage.text, wanted.kinds(), missing, &given)
+                .quickly()
+                .closely();
             let reply = match self.reply(&prompt).await {
                 Ok(reply) => reply,
                 Err(why) if made.is_empty() => return Err(why),

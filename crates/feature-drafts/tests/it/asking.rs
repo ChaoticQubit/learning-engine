@@ -47,7 +47,7 @@ async fn good_drafts_of_every_kind_come_back_as_contents() {
     ];
     assert_eq!(made.map(contents), Ok(expected.to_vec()));
     assert_eq!(model.calls(), 1);
-    assert!(model.asked()[0].is_quick());
+    assert!(model.asked()[0].is_quick() && model.asked()[0].is_close());
 }
 
 #[tokio::test]

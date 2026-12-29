@@ -191,6 +191,7 @@ fn a_prompt_asks_for_thought_unless_it_is_made_quick() {
     }]);
     let shape = Shape::Object(fields.expect("a good shape"));
     let prompt = Prompt::new("r".into(), "i".into(), shape, 1).expect("a good prompt");
-    assert!(!prompt.is_quick());
-    assert!(prompt.quickly().is_quick());
+    assert!(!prompt.is_quick() && !prompt.is_close());
+    let asked = prompt.quickly().closely();
+    assert!(asked.is_quick() && asked.is_close());
 }
