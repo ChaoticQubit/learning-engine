@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use contract::{AddedBook, BookCard, BookId, Scope, Timestamp};
+use contract::{AddedBook, BookCard, BookId, Scope, Section, Timestamp};
 use gateway_pdf::PdfReader;
-use gateway_store::{Book, ContentHash, FileStore, LibraryStore, StoreError};
+use gateway_store::{Book, ContentHash, FileStore, LibraryStore, PlacedQuestion, StoreError};
 use sha2::{Digest, Sha256};
 
 use crate::read_book::{MOST_TEXT, READING_TIME, read_book};
-use crate::{LibraryError, OpenBook, ReadBook};
+use crate::{LibraryError, OpenBook, ReadBook, section_list};
 
 const LONGEST_TITLE: usize = 300;
 
@@ -102,6 +102,18 @@ impl Library {
         book: BookId,
     ) -> Result<Vec<Option<String>>, LibraryError> {
         Ok(self.books.labels(scope, book).await?)
+    }
+
+    /// The sections of the book with the counts that `questions` give them.
+    pub async fn sections(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        questions: &[PlacedQuestion],
+        now: Timestamp,
+    ) -> Result<Vec<Section>, LibraryError> {
+        let kept = self.books.sections(scope, book).await?;
+        Ok(section_list(kept, questions, now))
     }
 
     /// Opens the file on the thread that polls this, and blocks it meanwhile.

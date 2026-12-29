@@ -2,11 +2,11 @@ use std::sync::Arc;
 
 use contract::{
     AddedBook, BookCard, BookId, BookView, CharRange, Code, LongestSide, PageIndex, PageView,
-    Quote, Scope,
+    Quote, Scope, Section,
 };
 use feature_library::{Library, LibraryError, OpenBook, quote};
 use gateway_pdf::{PdfError, PdfReader};
-use gateway_store::Store;
+use gateway_store::{Store, StudyStore};
 use tokio::runtime::Handle;
 
 use crate::png::png;
@@ -18,6 +18,7 @@ use crate::{Clock, EngineError};
 pub struct Books {
     library: Arc<Library>,
     shelf: Arc<Shelf>,
+    study: Arc<dyn StudyStore>,
     clock: Arc<dyn Clock>,
 }
 
@@ -28,7 +29,8 @@ impl Books {
         clock: Arc<dyn Clock>,
     ) -> Self {
         Self {
-            library: Arc::new(Library::new(store.clone(), store, pdf)),
+            library: Arc::new(Library::new(store.clone(), store.clone(), pdf)),
+            study: store,
             shelf: Arc::default(),
             clock,
         }
@@ -73,6 +75,14 @@ impl Books {
         book: BookId,
     ) -> Result<Vec<Option<String>>, EngineError> {
         Ok(self.library.labels(scope, book).await?)
+    }
+
+    /// The sections of the book in reading order, each with the number of its
+    /// questions and of those that are due.
+    pub async fn sections(&self, scope: &Scope, book: BookId) -> Result<Vec<Section>, EngineError> {
+        let questions = self.study.question_places(scope, book).await?;
+        let now = self.clock.now();
+        Ok(self.library.sections(scope, book, &questions, now).await?)
     }
 
     /// Looks for the labels and sections of the books that were added before

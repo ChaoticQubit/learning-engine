@@ -10,7 +10,30 @@ pub fn numbered(lines: &[&str], nums: &str) -> Vec<u8> {
     with_catalog(lines, &format!("/PageLabels << /Nums [{nums}] >>"))
 }
 
+/// [`of_pages`] with a table of contents of one level: each title and the
+/// page it starts on, counted from 0.
+pub fn outlined(lines: &[&str], titles: &[(&str, usize)]) -> Vec<u8> {
+    let root = 4 + lines.len() * 2;
+    let entry = |at: usize| format!("{} 0 R", root + 1 + at);
+    let last = titles.len().saturating_sub(1);
+    let ends = format!("/First {} /Last {}", entry(0), entry(last));
+    let mut table = vec![format!("<< /Type /Outlines {ends} >>")];
+    for (at, (title, page)) in titles.iter().enumerate() {
+        let next = (at < last).then(|| format!("/Next {}", entry(at + 1)));
+        table.push(format!(
+            "<< /Title ({title}) /Parent {root} 0 R /Dest [{} 0 R /Fit] {} >>",
+            4 + page * 2,
+            next.unwrap_or_default()
+        ));
+    }
+    with_objects(lines, &format!("/Outlines {root} 0 R"), table)
+}
+
 fn with_catalog(lines: &[&str], catalog: &str) -> Vec<u8> {
+    with_objects(lines, catalog, Vec::new())
+}
+
+fn with_objects(lines: &[&str], catalog: &str, after: Vec<String>) -> Vec<u8> {
     let kids: Vec<String> = (0..lines.len())
         .map(|at| format!("{} 0 R", 4 + at * 2))
         .collect();
@@ -35,6 +58,7 @@ fn with_catalog(lines: &[&str], catalog: &str) -> Vec<u8> {
             content.len()
         ));
     }
+    objects.extend(after);
     file(&objects, "")
 }
 

@@ -1,6 +1,6 @@
 use axum::Json;
 use axum::extract::{Extension, State};
-use contract::{AddedBook, BookCard, BookId, BookView, Scope};
+use contract::{AddedBook, BookCard, BookId, BookView, Scope, Section};
 use engine::Engine;
 use serde::Deserialize;
 
@@ -45,4 +45,12 @@ pub(crate) async fn labels(
     Ids(book): Ids<BookId>,
 ) -> Result<Json<Vec<Option<String>>>, ApiError> {
     Ok(Json(engine.books().labels(&scope, book).await?))
+}
+
+pub(crate) async fn sections(
+    State(engine): State<Engine>,
+    Extension(scope): Extension<Scope>,
+    Ids(book): Ids<BookId>,
+) -> Result<Json<Vec<Section>>, ApiError> {
+    Ok(Json(engine.books().sections(&scope, book).await?))
 }
