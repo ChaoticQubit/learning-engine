@@ -60,5 +60,6 @@ fn start(book: BookId, quote: Quote) -> Writing {
         start: Draft::new(&quote.text),
         quotes: vec![quote],
         replaces: None,
+        proposal: None,
     }
 }

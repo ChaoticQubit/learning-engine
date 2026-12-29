@@ -1,0 +1,88 @@
+use contract::{BookId, NewQuestion};
+use dioxus::prelude::*;
+
+use crate::place::Place;
+use crate::questions::draft::Draft;
+use crate::questions::proposal::{Proposal, Shown, shown};
+use crate::screens::questions::drafts::asking::Asking;
+use crate::screens::questions::form::{QuestionForm, Writing};
+use crate::screens::questions::item::Action;
+
+/// One proposal: to be kept, changed or removed.
+#[component]
+pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element {
+    let mut changing = use_signal(|| false);
+    let mut focus = asking.focus;
+    let mut proposing = asking.proposing;
+    let id = proposal.question.id;
+    if changing() {
+        return rsx! {
+            li { class: "question",
+                QuestionForm {
+                    writing: writing(proposal.question),
+                    done: move |card: contract::QuestionCard| {
+                        focus.set(Some((id, "Kept")));
+                        proposing.write().kept(id, card.content);
+                        changing.set(false);
+                    },
+                    cancel: move |()| {
+                        focus.set(Some((id, "Change")));
+                        changing.set(false);
+                    },
+                }
+            }
+        };
+    }
+    let text = shown(&proposal.question.content);
+    let name = text.question.clone();
+    let busy = proposal.keeping;
+    rsx! {
+        li { class: "question",
+            Proposed { text }
+            if proposal.kept {
+                p {
+                    tabindex: "-1",
+                    onmounted: move |mounted| async move {
+                        if *focus.peek() == Some((id, "Kept")) {
+                            focus.set(None);
+                            drop(mounted.set_focus(true).await);
+                        }
+                    },
+                    "Kept. "
+                    a { href: Place::Questions { book }.address(), "See the questions of this book" }
+                }
+            } else {
+                if let Some(why) = proposal.failed {
+                    p { class: "failed", role: "alert", {why} }
+                }
+                div { class: "actions",
+                    Action { id, name: "Keep", text: name.clone(), busy, focus, press: move |()| asking.keep.call(id) }
+                    Action { id, name: "Change", text: name.clone(), busy, focus, press: move |()| changing.set(!busy) }
+                    Action { id, name: "Remove", text: name, busy, focus, press: move |()| asking.remove(id) }
+                }
+            }
+        }
+    }
+}
+
+/// The question and answer of a proposal. Looks only.
+#[component]
+fn Proposed(text: Shown) -> Element {
+    rsx! {
+        p { class: "question-text", "{text.question}" }
+        p { "Answer: {text.answer}" }
+        if !text.wrong.is_empty() {
+            p { class: "details", "Wrong options: {text.wrong.join(\" · \")}" }
+        }
+    }
+}
+
+fn writing(question: NewQuestion) -> Writing {
+    Writing {
+        book: question.book,
+        start: Draft::from_content(&question.content),
+        quotes: question.quotes.clone(),
+        replaces: None,
+        proposal: Some(question),
+    }
+}
