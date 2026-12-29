@@ -1,15 +1,27 @@
 use axum::Json;
 use axum::extract::{Extension, State};
-use contract::{Judgement, Reply, Scope, StudyCards, Verdict};
+use axum::routing::{MethodRouter, get};
+use contract::{BookId, Judgement, Reply, Scope, StudyCards, Verdict};
 use engine::Engine;
 use serde::Deserialize;
 
 use crate::error::ApiError;
-use crate::input::{JsonBody, Params};
+use crate::input::{Ids, JsonBody, Params};
 
 #[derive(Deserialize)]
 pub(crate) struct Limit {
     limit: u32,
+}
+
+pub(crate) fn scores() -> MethodRouter<Engine> {
+    get(
+        |State(engine): State<Engine>,
+         Extension(scope): Extension<Scope>,
+         Ids(book): Ids<BookId>| async move {
+            let score = engine.study().score(&scope, book).await;
+            score.map(Json).map_err(ApiError::from)
+        },
+    )
 }
 
 pub(crate) async fn answer(
