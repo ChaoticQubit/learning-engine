@@ -1,17 +1,15 @@
-use std::rc::Rc;
-
 use contract::BookCard;
 use dioxus::prelude::*;
 
-use crate::backend::Backend;
 use crate::place::Place;
-use crate::score_shown::score_shown;
+use crate::scenery::cover::Cover;
 use crate::screens::add_book::AddBook;
 use crate::screens::book_row::BookRow;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 use crate::screens::scenery::land::Land;
 use crate::screens::scenery::walker::Walker;
+use crate::screens::score_of::use_score;
 
 /// The books of the learner, and the way to add one.
 #[component]
@@ -62,18 +60,15 @@ fn BookList(cards: Vec<BookCard>) -> Element {
 #[component]
 fn ScoredBook(card: BookCard) -> Element {
     let id = card.id;
-    let backend = use_context::<Rc<dyn Backend>>();
-    let mut answer = use_resource(move || {
-        let backend = Rc::clone(&backend);
-        async move { backend.score(id).await }
-    });
+    let (score, retry) = use_score(id);
     rsx! {
         BookRow {
             title: card.title,
+            cover: Cover::of(id.uuid()),
             href: Place::Page { book: id, page: 0 }.address(),
             questions: Place::Questions { book: id }.address(),
-            score: score_shown(answer.read().as_ref()),
-            retry: move |()| answer.restart(),
+            score,
+            retry,
         }
     }
 }
