@@ -1,3 +1,4 @@
+mod adding;
 mod backend;
 mod error;
 mod event;
@@ -7,11 +8,14 @@ mod keys;
 mod nearest;
 mod new_id;
 mod outgoing;
+mod place;
+mod refusal;
 mod response;
 mod routes;
 mod selection;
 mod session;
 
+pub use adding::{added_note, title_from_file};
 pub use backend::Backend;
 pub use error::BackendError;
 pub use event::{Event, Given};
@@ -20,6 +24,8 @@ pub use http::HttpBackend;
 pub use keys::{Action, Focus, Press, action};
 pub use new_id::new_id;
 pub use outgoing::{Outgoing, send};
+pub use place::Place;
+pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
     accept, answers, book, books, judgements, new_question, page, picture, questions, quote,

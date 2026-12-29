@@ -1,5 +1,8 @@
+mod adding;
 mod fake;
 mod keys;
+mod place;
+mod refusal;
 mod response;
 mod routes;
 mod selection;
