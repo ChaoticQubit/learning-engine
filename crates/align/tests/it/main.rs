@@ -2,6 +2,7 @@ mod books;
 mod pages;
 mod ranges;
 mod spread;
+mod words;
 
 use align::{Found, PageMatch};
 
