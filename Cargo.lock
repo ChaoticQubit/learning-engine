@@ -1179,19 +1179,25 @@ dependencies = [
 name = "engine"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "contract",
+ "feature-drafts",
  "feature-library",
  "feature-questions",
  "feature-study",
+ "gateway-model",
  "gateway-pdf",
  "gateway-store",
+ "model-http",
  "pdf-local",
  "pdf-process",
  "png",
+ "serde_json",
  "store-sqlite",
  "tempfile",
  "testkit",
  "tokio",
+ "uuid",
 ]
 
 [[package]]

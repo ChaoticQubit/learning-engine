@@ -1,13 +1,15 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use gateway_model::Model;
 use gateway_pdf::PdfReader;
 use gateway_store::Store;
 use pdf_local::LocalPdf;
 use store_sqlite::SqliteStore;
 
 use crate::clock::SystemClock;
-use crate::{Books, Clock, EngineError, Questions, Study};
+use crate::ollama::ollama;
+use crate::{Books, Clock, Drafts, EngineError, Questions, Study};
 
 /// What the engine works with.
 pub struct Parts {
@@ -22,13 +24,16 @@ pub struct Engine {
     books: Books,
     questions: Questions,
     study: Study,
+    drafts: Drafts,
 }
 
 impl Engine {
     pub fn new(parts: Parts) -> Self {
         let Parts { store, pdf, clock } = parts;
+        let books = Books::new(store.clone(), pdf, clock.clone());
         Self {
-            books: Books::new(store.clone(), pdf, clock.clone()),
+            drafts: Drafts::new(books.clone()),
+            books,
             questions: Questions::new(store.clone()),
             study: Study::new(store, clock),
         }
@@ -47,6 +52,24 @@ impl Engine {
             pdf,
             clock: Arc::new(SystemClock),
         }))
+    }
+
+    /// The engine with a model to propose questions. Without one it does
+    /// everything else.
+    pub fn with_model(self, model: Arc<dyn Model>) -> Self {
+        Self {
+            drafts: self.drafts.clone().asking(model),
+            ..self
+        }
+    }
+
+    /// [`Self::with_model`] with the model of that name in Ollama on this machine.
+    pub fn with_ollama(self, model: String) -> Result<Self, EngineError> {
+        Ok(self.with_model(ollama(model)?))
+    }
+
+    pub fn drafts(&self) -> Drafts {
+        self.drafts.clone()
     }
 
     pub fn books(&self) -> Books {
