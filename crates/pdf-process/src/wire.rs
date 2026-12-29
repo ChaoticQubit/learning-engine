@@ -1,12 +1,13 @@
 //! What the two sides say to each other, besides the file and the pixels.
 
 use contract::{CharRange, PageIndex, Rect};
-use gateway_pdf::{PageWords, PdfError, ValueError, Word};
+use gateway_pdf::{Outline, OutlineEntry, PageWords, PdfError, Spot, ValueError, Word};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
 pub(crate) enum Question {
     Label(PageIndex),
+    Outline,
     Words(PageIndex),
     Picture(PageIndex, u32),
 }
@@ -74,6 +75,43 @@ impl TryFrom<Text> for PageWords {
         let words = sent.words.into_iter();
         let words = words.map(|(range, place)| Word { range, place });
         Self::new(sent.text, words.collect())
+    }
+}
+
+/// [`Outline`] as it is sent.
+#[derive(Serialize, Deserialize)]
+pub(crate) struct Contents(Vec<Line>);
+
+#[derive(Serialize, Deserialize)]
+struct Line {
+    title: String,
+    level: u8,
+    page: PageIndex,
+    spot: Option<(Option<f64>, Option<f64>)>,
+}
+
+impl From<&Outline> for Contents {
+    fn from(outline: &Outline) -> Self {
+        let line = |entry: &OutlineEntry| Line {
+            title: entry.title().to_owned(),
+            level: entry.level(),
+            page: entry.page(),
+            spot: entry.spot().map(|spot| (spot.across(), spot.down())),
+        };
+        Self(outline.entries().iter().map(line).collect())
+    }
+}
+
+impl TryFrom<Contents> for Outline {
+    type Error = ValueError;
+
+    fn try_from(sent: Contents) -> Result<Self, ValueError> {
+        let entry = |line: Line| {
+            let spot = line.spot.map(|(across, down)| Spot::new(across, down));
+            OutlineEntry::new(line.title, line.level, line.page, spot.transpose()?)
+        };
+        let entries = sent.0.into_iter().map(entry);
+        Self::new(entries.collect::<Result<_, _>>()?)
     }
 }
 
