@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
-use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError};
+use gateway_store::{Book, ContentHash, FileStore, LibraryStore, NewJob, PageText, StoreError};
 
 use super::MemoryStore;
 use super::jobs::add_jobs;
@@ -55,6 +56,28 @@ impl LibraryStore for MemoryStore {
                 page,
                 text: text.clone(),
             })
+        })
+    }
+}
+
+#[async_trait]
+impl FileStore for MemoryStore {
+    async fn put_file(
+        &self,
+        scope: &Scope,
+        hash: &ContentHash,
+        bytes: Arc<[u8]>,
+    ) -> Result<(), StoreError> {
+        self.step(|state| {
+            state.files.entry((*scope, *hash)).or_insert(bytes);
+            Ok(())
+        })
+    }
+
+    async fn file(&self, scope: &Scope, hash: &ContentHash) -> Result<Arc<[u8]>, StoreError> {
+        self.step(|state| {
+            let kept = state.files.get(&(*scope, *hash));
+            kept.cloned().ok_or(StoreError::NotFound)
         })
     }
 }
