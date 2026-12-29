@@ -158,6 +158,14 @@
   display: none;
 }
 
+.quoted {
+  max-height: 8rem;
+  margin: var(--gap-small) 0 0;
+  padding-left: var(--gap);
+  overflow-y: auto;
+  border-left: 3px solid var(--accent);
+}
+
 .proposals li * {
   scroll-margin-top: calc(30vh + var(--gap));
 }

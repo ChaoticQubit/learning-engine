@@ -31,10 +31,12 @@ pub struct Shown {
     pub answer: String,
     /// The other options of a choice.
     pub wrong: Vec<String>,
+    /// The words of the book this one question comes from.
+    pub quoted: Vec<String>,
 }
 
-pub fn shown(content: &Content) -> Shown {
-    let (question, answer, wrong) = match content {
+pub fn shown(proposed: &NewQuestion) -> Shown {
+    let (question, answer, wrong) = match &proposed.content {
         Content::Typed(typed) => (
             typed.prompt.clone(),
             typed.accepted.first().cloned(),
@@ -59,5 +61,10 @@ pub fn shown(content: &Content) -> Shown {
         question,
         answer: answer.unwrap_or_default(),
         wrong,
+        quoted: proposed
+            .quotes
+            .iter()
+            .map(|quote| quote.text.clone())
+            .collect(),
     }
 }
