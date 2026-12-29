@@ -50,6 +50,14 @@ fn a_very_long_video_keeps_three_moments_apart() {
 }
 
 #[test]
+fn a_picture_that_gets_sharper_still_leaves_three_moments() {
+    let found = given(20, |step| 40 + u8::try_from(step).expect("a small step"));
+
+    let times: Vec<_> = found[0].moments.iter().map(|best| best.at).collect();
+    assert_eq!(times, [STEP * 19, STEP * 16, STEP * 13]);
+}
+
+#[test]
 fn an_empty_video_has_no_stretch() {
     assert_eq!(given(0, |_| 0), []);
 }
