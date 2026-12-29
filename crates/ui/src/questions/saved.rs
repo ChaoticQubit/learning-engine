@@ -1,7 +1,7 @@
 use contract::{ChoiceContent, ClozeContent, Content, TypedContent};
 
 use crate::questions::draft::{Draft, Kind};
-use crate::questions::gap::word_at;
+use crate::questions::gap::{Phrase, word_at};
 
 impl Draft {
     /// What an edit of a saved question starts from.
@@ -27,9 +27,13 @@ fn from_typed(typed: &TypedContent) -> Draft {
 fn from_cloze(cloze: &ClozeContent) -> Draft {
     let word = cloze.accepted.first().map_or("", String::as_str);
     let text = format!("{}{word}{}", cloze.before, cloze.after);
+    let start = cloze.before.len();
+    let blank = word_at(&text, start);
+    let end = start + word.len();
     Draft {
         kind: Kind::Cloze,
-        blank: word_at(&text, cloze.before.len()),
+        blank,
+        phrase: blank.map(|word| Phrase { word, start, end }),
         others: rest(&cloze.accepted),
         wrong: cloze.wrong.clone(),
         text,

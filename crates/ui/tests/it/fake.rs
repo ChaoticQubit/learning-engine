@@ -7,8 +7,8 @@ use std::task::{Context, Poll, Waker};
 use async_trait::async_trait;
 use contract::{
     AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
-    ErrorBody, Grade, Judgement, NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote,
-    Reply, StudyCards, Verdict,
+    DraftQuestions, DraftsRequest, ErrorBody, Grade, Judgement, ModelState, NewQuestion, PageIndex,
+    PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
 };
 use ui::{Backend, BackendError};
 
@@ -142,4 +142,6 @@ fake_backend! {
     fn reject(QuestionId) -> ();
     fn restore(QuestionId) -> ();
     fn cards(u32) -> StudyCards;
+    fn model() -> ModelState;
+    fn drafts(BookId, &DraftsRequest) -> DraftQuestions;
 }

@@ -14,7 +14,7 @@ pub(crate) fn GapField(draft: Signal<Draft>) -> Element {
                 button {
                     key: "{index}",
                     r#type: "button",
-                    aria_pressed: draft().blank == Some(index),
+                    aria_pressed: draft().blanks(index),
                     onclick: move |_| draft.write().blank = Some(index),
                     "{word}"
                 }

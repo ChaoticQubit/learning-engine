@@ -67,6 +67,14 @@ pub fn judgements() -> String {
     "/v1/study/judgements".to_owned()
 }
 
+pub fn model() -> String {
+    "/v1/model".to_owned()
+}
+
+pub fn drafts(of: BookId) -> String {
+    format!("{}/drafts", book(of))
+}
+
 fn on_question(question: QuestionId, action: &str) -> String {
     format!("{}/{}/{action}", new_question(), question.uuid())
 }

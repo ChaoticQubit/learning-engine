@@ -1,3 +1,5 @@
+#[cfg(target_arch = "wasm32")]
+mod abort;
 mod adding;
 mod backend;
 mod error;
@@ -47,8 +49,8 @@ pub use questions::listing::{Row, rows};
 pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
-    accept, answers, book, books, judgements, new_question, page, picture, questions, quote,
-    reject, replace, restore, score, study_cards,
+    accept, answers, book, books, drafts, judgements, model, new_question, page, picture,
+    questions, quote, reject, replace, restore, score, study_cards,
 };
 pub use score_shown::{ScoreShown, ScoreWords, score_shown};
 #[cfg(target_arch = "wasm32")]

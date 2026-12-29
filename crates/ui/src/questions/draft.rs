@@ -1,6 +1,6 @@
 use contract::{ChoiceContent, ClozeContent, Content, TypedContent};
 
-use crate::questions::gap::cut;
+use crate::questions::gap::{Phrase, cut};
 
 /// The most wrong answers a choice may have.
 const MOST_WRONG: usize = 7;
@@ -26,6 +26,8 @@ pub struct Draft {
     /// The text a word is blanked in, and which word.
     pub text: String,
     pub blank: Option<usize>,
+    /// The gap of a saved question, which may be longer than one word.
+    pub(crate) phrase: Option<Phrase>,
     /// Known wrong answers of a saved question, which no field shows.
     pub(crate) wrong: Vec<String>,
     /// Where the right option of a saved choice stands.
@@ -64,7 +66,7 @@ impl Draft {
     }
 
     fn cloze(&self) -> Result<Content, &'static str> {
-        let chosen = self.blank.and_then(|index| cut(&self.text, index));
+        let chosen = self.blank.and_then(|index| self.gap(index));
         let (before, word, after) = chosen.ok_or("Pick the word to blank.")?;
         if before.trim().is_empty() && after.trim().is_empty() {
             return Err("Keep some words around the gap.");
@@ -77,6 +79,21 @@ impl Draft {
             accepted,
             wrong: self.wrong.clone(),
         }))
+    }
+
+    /// Whether the word at `index` stands in the gap.
+    pub fn blanks(&self, index: usize) -> bool {
+        match self.phrase.filter(|phrase| Some(phrase.word) == self.blank) {
+            Some(phrase) => phrase.holds(&self.text, index),
+            None => self.blank == Some(index),
+        }
+    }
+
+    fn gap(&self, index: usize) -> Option<(&str, &str, &str)> {
+        match self.phrase.filter(|phrase| phrase.word == index) {
+            Some(phrase) => phrase.cut(&self.text),
+            None => cut(&self.text, index),
+        }
     }
 
     fn choice(&self, seed: usize) -> Result<Content, &'static str> {

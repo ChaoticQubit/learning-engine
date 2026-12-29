@@ -1,14 +1,15 @@
 use async_trait::async_trait;
 use contract::{
-    AddedBook, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code, ErrorBody,
-    Judgement, NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply,
-    StudyCards, Verdict,
+    AddedBook, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
+    DraftQuestions, DraftsRequest, ErrorBody, Judgement, ModelState, NewQuestion, PageIndex,
+    PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
 };
 use gloo_net::Error;
 use gloo_net::http::Request;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::abort::Abort;
 use crate::backend::Backend;
 use crate::error::BackendError;
 use crate::response::{check, parse};
@@ -102,6 +103,18 @@ impl Backend for HttpBackend {
 
     async fn judge(&self, said: &Judgement) -> Result<Verdict, BackendError> {
         post(&routes::judgements(), said).await
+    }
+    async fn model(&self) -> Result<ModelState, BackendError> {
+        get(&routes::model()).await
+    }
+    async fn drafts(
+        &self,
+        book: BookId,
+        asked: &DraftsRequest,
+    ) -> Result<DraftQuestions, BackendError> {
+        let abort = Abort::new();
+        let request = Request::post(&routes::drafts(book)).abort_signal(abort.signal().as_ref());
+        read(request.json(asked)).await
     }
 }
 

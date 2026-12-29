@@ -50,6 +50,12 @@ fn the_route_of_the_score_of_a_book() {
 }
 
 #[test]
+fn the_routes_of_proposals() {
+    assert_eq!(ui::model(), "/v1/model");
+    assert_eq!(ui::drafts(book()), format!("/v1/books/{ID}/drafts"));
+}
+
+#[test]
 fn a_title_cannot_change_the_address() {
     let title = "A&B=C? #1 +50% / \u{e9}.pdf~_-";
     assert_eq!(

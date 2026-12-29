@@ -23,3 +23,26 @@ pub(crate) fn word_at(text: &str, at: usize) -> Option<usize> {
         start + word.len() > at
     })
 }
+
+/// A gap kept as it was saved: the word it starts in and its bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Phrase {
+    pub(crate) word: usize,
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+}
+
+impl Phrase {
+    pub(crate) fn cut(self, text: &str) -> Option<(&str, &str, &str)> {
+        let word = text.get(self.start..self.end)?;
+        Some((&text[..self.start], word, &text[self.end..]))
+    }
+
+    pub(crate) fn holds(self, text: &str, index: usize) -> bool {
+        let word = words_of(text).get(index).copied();
+        word.is_some_and(|word| {
+            let start = word.as_ptr() as usize - text.as_ptr() as usize;
+            start < self.end && start + word.len() > self.start
+        })
+    }
+}
