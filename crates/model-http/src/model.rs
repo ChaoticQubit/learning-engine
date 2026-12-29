@@ -9,7 +9,8 @@ use genai::{Client, Headers, ModelIden, ServiceTarget};
 use reqwest::Url;
 use reqwest::redirect::Policy;
 
-use crate::reply::{completion, failure};
+use crate::failure::failure;
+use crate::reply::completion;
 use crate::schema::schema;
 use crate::settings::{Provider, Settings, SettingsError, checked_endpoint};
 
@@ -55,7 +56,7 @@ impl Model for HttpModel {
         let options = self.options(prompt);
         let target = self.target.clone();
         let sent = self.client.exec_chat(target, request, Some(&options));
-        completion(sent.await.map_err(failure)?)
+        completion(sent.await.map_err(failure)?, prompt.shape())
     }
 }
 

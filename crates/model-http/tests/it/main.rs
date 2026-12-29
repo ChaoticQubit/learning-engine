@@ -1,3 +1,4 @@
+mod failures;
 mod server;
 mod wire;
 
@@ -159,21 +160,6 @@ fn a_model_name_that_would_be_changed_is_refused() {
 }
 
 #[tokio::test]
-async fn a_reply_the_model_did_not_finish_or_that_is_no_json_is_refused() {
-    let unfinished = json!({
-        "model": "answering-model",
-        "message": {"role": "assistant", "content": good_json()},
-        "done": true, "done_reason": "length",
-    });
-    let cut_off = Answer::json(200, &unfinished);
-    for answer in [cut_off, reply(Provider::Ollama, "not json")] {
-        let server = Server::start(answer);
-        let failed = ask(settings(Provider::Ollama, &server.url)).await;
-        assert_eq!(failed.unwrap_err(), ModelError::Rejected { status: None });
-    }
-}
-
-#[tokio::test]
 async fn a_redirect_takes_nothing_to_another_server() {
     for wire in PROVIDERS {
         let other = Server::start(reply(wire.provider, &good_json()));
@@ -225,22 +211,6 @@ async fn a_port_nobody_listens_on_is_unreachable() {
     drop(gone);
     let failed = ask(settings(Provider::Ollama, &url)).await.unwrap_err();
     assert_eq!(failed, ModelError::Unreachable);
-}
-
-#[tokio::test]
-async fn a_failed_request_is_sent_once() {
-    for status in [400, 429, 500, 503] {
-        let answer = Answer::Reply {
-            status,
-            headers: vec![("retry-after", "0".to_string())],
-            body: "{}".to_string(),
-        };
-        let server = Server::start(answer);
-        ask(settings(Provider::Anthropic, &server.url))
-            .await
-            .unwrap_err();
-        assert_eq!(server.requests().len(), 1, "{status}");
-    }
 }
 
 const CHILD: &str = "MODEL_HTTP_CHILD";
