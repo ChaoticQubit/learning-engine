@@ -134,6 +134,8 @@ pub(crate) mod word {
     pub(crate) const CLOSEST_NEXT_LINE: f32 = 1.5;
     pub(crate) const NO_NEXT_LINE: f32 = 9.0;
     pub(crate) const MIDDLE_OF_LETTERS: f32 = 0.5;
+    /// The share of a line's columns that a printed rule shows in.
+    pub(crate) const UNBROKEN: f32 = 0.9;
     pub(crate) const FEWEST_SAMPLES: usize = 4;
     pub(crate) const MOST_SAMPLES: [usize; 2] = [200, 80];
     pub(crate) const PAPER_SAMPLES: [usize; 2] = [24, 10];
