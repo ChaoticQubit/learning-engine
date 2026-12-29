@@ -71,6 +71,25 @@ fn a_book_is_added_with_the_sections_of_its_file() {
 }
 
 #[test]
+fn entries_that_go_back_and_forth_between_pages_keep_their_own_starts() {
+    let shelf = shelf();
+    *shelf.stage.outline.lock().expect("the outline") = vec![
+        entry("six", 0, 1, Some(0.09)),
+        entry("three", 0, 0, Some(0.09)),
+        entry("no height", 0, 1, None),
+        entry("six again", 0, 1, Some(0.09)),
+    ];
+
+    let book = shelf.added(FILE);
+
+    let starts: Vec<(u32, u32)> = sections(&shelf, book)
+        .iter()
+        .map(|section| (section.start.page.get(), section.start.character))
+        .collect();
+    assert_eq!(starts, [(1, 10), (0, 8), (1, 0), (1, 10)]);
+}
+
+#[test]
 fn a_book_from_before_gets_its_sections_and_is_not_read_again() {
     let shelf = outlined();
     let book = labelled_before(&shelf);

@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use contract::{PageIndex, Place};
 use gateway_pdf::{OutlineEntry, PageWords, PdfError};
 use gateway_store::StoredSection;
@@ -8,10 +6,6 @@ use crate::LibraryError;
 use crate::read_book::Reading;
 use crate::roles::{Heading, roles};
 use crate::start::character_at;
-
-/// The words of the pages that were asked for, `None` for one that cannot be
-/// read.
-type Pages = BTreeMap<PageIndex, Option<PageWords>>;
 
 impl Reading<'_> {
     /// The sections of the table of contents of the file, or `None` when a
@@ -42,26 +36,30 @@ impl Reading<'_> {
     }
 
     /// Where each entry starts. The words of a page are asked for only when an
-    /// entry names a height on it.
+    /// entry names a height on it, and those of one page are held at a time.
     fn starts(&mut self, entries: &[&OutlineEntry]) -> Result<Option<Vec<Place>>, LibraryError> {
-        let mut pages = Pages::new();
-        let mut starts = Vec::new();
-        for entry in entries {
-            let page = entry.page();
-            let high = entry.spot().and_then(|spot| spot.down()).is_some();
-            if high && !pages.contains_key(&page) {
-                self.in_time()?;
-                match self.asked(|document| document.words(page))? {
-                    Err(PdfError::Lost) => return Ok(None),
-                    words => pages.insert(page, words.ok()),
-                };
+        let mut starts: Vec<Place> = entries.iter().map(|entry| top(entry.page())).collect();
+        let mut by_page: Vec<_> = entries.iter().zip(&mut starts).collect();
+        by_page.retain(|(entry, _)| entry.spot().and_then(|spot| spot.down()).is_some());
+        by_page.sort_by_key(|(entry, _)| entry.page());
+        for on_page in by_page.chunk_by_mut(|(one, _), (next, _)| one.page() == next.page()) {
+            self.in_time()?;
+            let page = on_page[0].0.page();
+            let words: PageWords = match self.asked(|document| document.words(page))? {
+                Err(PdfError::Lost) => return Ok(None),
+                Err(_) => continue,
+                Ok(words) => words,
+            };
+            for (entry, start) in on_page {
+                start.character = character_at(words.words(), entry.spot());
             }
-            let words = pages.get(&page).and_then(Option::as_ref);
-            let character = words.map_or(0, |words| character_at(words.words(), entry.spot()));
-            starts.push(Place { page, character });
         }
         Ok(Some(starts))
     }
+}
+
+fn top(page: PageIndex) -> Place {
+    Place { page, character: 0 }
 }
 
 fn heading(entry: &OutlineEntry) -> Heading<'_> {
