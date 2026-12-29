@@ -48,6 +48,7 @@ async (kit) => {
   await see('was added');
   await step();
   await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
+  await app.getByRole('link', { name: 'Read', exact: true }).press('Enter');
   await step();
   await open();
   await step();

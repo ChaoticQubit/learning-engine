@@ -14,7 +14,8 @@ async (kit) => {
     await app.locator('.book strong').waitFor();
     const books = await texts('.book');
     await stage(`books-${round}`);
-    await link('Questions of The SI').click();
+    await link('Open The SI').click();
+    await link('Questions').click();
     const questions = await texts('.question');
     await stage(`questions-${round}`);
     await link('Today').click();

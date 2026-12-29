@@ -100,6 +100,7 @@ async (page, given) => {
   };
   const openBook = async (title) => {
     await link(`Open ${title}`).press('Enter');
+    await link('Read').press('Enter');
     await picture();
   };
   // A file with page numbers calls its pages by them, another by its sheets.
