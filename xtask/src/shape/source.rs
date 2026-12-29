@@ -1,4 +1,4 @@
-use super::problem::Problem;
+use crate::problem::Problem;
 
 /// A Rust file that was read and parsed, with its path from the workspace root.
 pub struct SourceFile {

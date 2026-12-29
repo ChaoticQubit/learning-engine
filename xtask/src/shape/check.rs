@@ -4,10 +4,10 @@ use std::path::Path;
 use crate::workspace::{Unable, Workspace};
 
 use super::names::{refused_crate_name, refused_names};
-use super::problem::{Problem, Severity};
 use super::size::{crate_length, file_length, test_length};
 use super::source::SourceFile;
 use super::syntax::{allow_attribute, facade, inline_tests, own_wildcard};
+use crate::problem::{Problem, Severity};
 
 type FileRule = fn(&SourceFile) -> Vec<Problem>;
 
