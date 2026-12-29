@@ -2,6 +2,7 @@ mod adding;
 mod draft;
 mod fake;
 mod intent;
+mod key;
 mod keys;
 mod listing;
 mod overrule;

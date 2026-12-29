@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
+use crate::kept_key;
 use crate::place::Place;
 
 /// The place the address names, followed as the address changes.
@@ -24,12 +25,21 @@ fn current() -> Place {
     hash.map_or_else(Place::default, |hash| Place::parse(&hash))
 }
 
+/// A new key in the address starts the screens again with it.
+fn follow(changed: Callback<()>) {
+    if !kept_key::take() {
+        changed.call(());
+    } else if let Some(window) = web_sys::window() {
+        drop(window.location().reload());
+    }
+}
+
 /// Listens for as long as the page lives, so the closure is never given back.
 fn listen(changed: Callback<()>) {
     let Some(window) = web_sys::window() else {
         return;
     };
-    let closure = Closure::<dyn FnMut()>::new(move || changed.call(()));
+    let closure = Closure::<dyn FnMut()>::new(move || follow(changed));
     window.set_onhashchange(Some(closure.as_ref().unchecked_ref()));
     closure.forget();
 }

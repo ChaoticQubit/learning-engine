@@ -4,6 +4,7 @@ use dioxus::prelude::*;
 
 use crate::backend::Backend;
 use crate::http::HttpBackend;
+use crate::kept_key;
 use crate::place::Place;
 use crate::screens::address::use_place;
 use crate::screens::books::Books;
@@ -15,6 +16,7 @@ use crate::screens::study::today::Today;
 
 /// Puts the screens into the page, speaking to the program that served them.
 pub fn start() {
+    kept_key::take();
     dioxus::launch(App);
 }
 
