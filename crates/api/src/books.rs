@@ -1,0 +1,39 @@
+use axum::Json;
+use axum::extract::{Extension, State};
+use contract::{AddedBook, BookCard, BookId, BookView, Scope};
+use engine::Engine;
+use serde::Deserialize;
+
+use crate::error::ApiError;
+use crate::input::{Ids, Params, PdfBody};
+
+#[derive(Deserialize)]
+pub(crate) struct Title {
+    /// A missing title is a blank one, which the library refuses.
+    #[serde(default)]
+    title: String,
+}
+
+pub(crate) async fn add(
+    State(engine): State<Engine>,
+    Extension(scope): Extension<Scope>,
+    Params(Title { title }): Params<Title>,
+    PdfBody(pdf): PdfBody,
+) -> Result<Json<AddedBook>, ApiError> {
+    Ok(Json(engine.books().add(&scope, title, pdf).await?))
+}
+
+pub(crate) async fn list(
+    State(engine): State<Engine>,
+    Extension(scope): Extension<Scope>,
+) -> Result<Json<Vec<BookCard>>, ApiError> {
+    Ok(Json(engine.books().list(&scope).await?))
+}
+
+pub(crate) async fn view(
+    State(engine): State<Engine>,
+    Extension(scope): Extension<Scope>,
+    Ids(book): Ids<BookId>,
+) -> Result<Json<BookView>, ApiError> {
+    Ok(Json(engine.books().view(&scope, book).await?))
+}
