@@ -204,3 +204,11 @@ fn a_local_ollama_can_be_named() {
     let (_dir, engine, _clock) = engine();
     assert!(engine.with_ollama("some-model:1b".into()).is_ok());
 }
+
+#[tokio::test]
+async fn a_model_of_ollama_named_for_the_check_writes_no_questions() {
+    let (_dir, engine, _clock) = engine();
+    let engine = engine.with_ollama_judge("some-model:1b".into());
+    let engine = engine.expect("a model on this machine");
+    assert!(!engine.drafts().model_is_there().await);
+}
