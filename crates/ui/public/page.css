@@ -114,13 +114,36 @@
   }
 }
 
-.drafting {
+.drafting,
+.ask {
   display: grid;
   gap: var(--gap-small);
 }
 
-.drafting p {
+.drafting p,
+.drafting h2,
+.proposals h3 {
   margin: 0;
+}
+
+.drafting h2 {
+  font-size: var(--size);
+}
+
+.drafting p:empty {
+  display: none;
+}
+
+.drafting summary {
+  min-height: var(--target);
+  padding: var(--gap-small) 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ask > button {
+  justify-self: start;
 }
 
 .how-many {
@@ -139,26 +162,8 @@
   gap: var(--gap-small);
 }
 
-.proposals h2 {
-  margin: 0;
-}
-
-.asked {
-  position: sticky;
-  top: 0;
-  max-height: 30vh;
-  margin: 0;
-  padding: var(--gap-small) var(--gap);
-  overflow-y: auto;
-  border-left: 3px solid var(--accent);
-  background: var(--paper);
-}
-
+.quoted,
 .proposals .question-form blockquote {
-  display: none;
-}
-
-.quoted {
   max-height: 8rem;
   margin: var(--gap-small) 0 0;
   padding-left: var(--gap);
@@ -166,11 +171,7 @@
   border-left: 3px solid var(--accent);
 }
 
-.proposals li * {
-  scroll-margin-top: calc(30vh + var(--gap));
-}
-
-.choice:has(.proposals.here) > .passage {
+.choice:has(> .question-form) > .drafting:not(:has(.proposals)) {
   display: none;
 }
 
@@ -182,14 +183,5 @@
 @media (max-width: 50rem) {
   .choice:has(.proposals) {
     max-height: 65vh;
-  }
-
-  .asked {
-    top: calc(-1 * var(--gap-small));
-    max-height: 20vh;
-  }
-
-  .proposals li * {
-    scroll-margin-top: calc(20vh + var(--gap));
   }
 }

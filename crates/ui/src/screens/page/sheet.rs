@@ -24,12 +24,6 @@ pub(crate) fn Sheet(
     let chosen = Rc::clone(&loaded);
     let range = use_memo(move || picking().settled()?.range(&chosen.view));
     let quote = use_quote(book, page, range);
-    if loaded.view.words.is_empty() {
-        return rsx! {
-            Words { loaded, book, page, count, label, picking, boxes: Vec::new() }
-            p { class: "empty", "This page has no text, so there are no words to pick." }
-        };
-    }
     let found = quote.read().clone().flatten();
     let found = found.filter(|found| match found {
         Ok(found) => Some(found.range) == range(),
@@ -39,14 +33,17 @@ pub(crate) fn Sheet(
         Some(Ok(quote)) => quote.boxes.clone(),
         _ => Vec::new(),
     };
+    let has_words = !loaded.view.words.is_empty();
     rsx! {
         div { class: "reading",
             Words { loaded: Rc::clone(&loaded), book, page, count, label, picking, boxes }
             aside { class: "choice",
-                WordButtons { loaded, picking }
-                Passage { found: found.clone(), picked: range().is_some(), retry: move |()| quote.clone().restart() }
-                MakeQuestion { book, quote: found.clone().and_then(Result::ok) }
-                ProposeQuestions { book, quote: found.and_then(Result::ok) }
+                ProposeQuestions { book, page, loaded: Rc::clone(&loaded), picked: range() }
+                if has_words {
+                    WordButtons { loaded, picking }
+                    Passage { found: found.clone(), picked: range().is_some(), retry: move |()| quote.clone().restart() }
+                    MakeQuestion { book, quote: found.and_then(Result::ok) }
+                }
             }
         }
     }
