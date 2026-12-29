@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 
 use crate::event::{Event, Given};
 use crate::new_id::new_id;
+use crate::screens::more::More;
 use crate::screens::study::attempt::Attempt;
 use crate::screens::study::choices::Choices;
 use crate::screens::study::focus::take_focus;
-use crate::screens::study::more::More;
 use crate::session::Session;
 
 /// One question, waiting for the reply.

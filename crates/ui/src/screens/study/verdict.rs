@@ -3,11 +3,11 @@ use dioxus::prelude::*;
 
 use crate::event::Event;
 use crate::screens::icon::{Icon, Picture};
+use crate::screens::more::More;
 use crate::screens::questions::rewrite::Rewrite;
 use crate::screens::study::answered::Answered;
 use crate::screens::study::focus::take_focus;
 use crate::screens::study::last_word::LastWord;
-use crate::screens::study::more::More;
 use crate::screens::study::passage::Passage;
 use crate::session::Session;
 use crate::study::result::{Tone, back};

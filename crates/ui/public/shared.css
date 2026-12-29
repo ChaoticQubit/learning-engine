@@ -266,3 +266,19 @@ input[type="file"]::file-selector-button {
 .source a {
   margin-top: var(--gap-small);
 }
+
+.more summary {
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more[open] {
+  flex-basis: 100%;
+}
+
+.more > .actions {
+  margin-top: var(--space-3);
+}
