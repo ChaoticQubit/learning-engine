@@ -13,7 +13,7 @@ use std::net::Ipv4Addr;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use engine::Engine;
+use engine::{Books, Engine};
 use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
 
@@ -61,6 +61,7 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
             .map_err(|why| format!("cannot use the model: {why}"))?,
         None => engine,
     };
+    label_old_books(engine.books());
     let port = options.port;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await;
     let listener = listener.map_err(|why| format!("cannot listen on port {port}: {why}"))?;
@@ -76,4 +77,17 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     println!("ready on http://{address}");
     let served = api::serve(listener, engine, Learner(key), options.screens, stop).await;
     served.map_err(|why| format!("stopped serving: {why}"))
+}
+
+/// Books added before page numbers were kept get them while the app is in use.
+/// What cannot be done now is tried again at the next start.
+fn label_old_books(books: Books) {
+    tokio::spawn(async move {
+        match books.label_old_books().await {
+            Ok(failed) => failed.iter().for_each(|(book, why)| {
+                eprintln!("no page numbers yet for book {}: {why}", book.uuid());
+            }),
+            Err(why) => eprintln!("cannot look for page numbers: {why}"),
+        }
+    });
 }

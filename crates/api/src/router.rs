@@ -47,6 +47,7 @@ fn book_routes() -> Router<Engine> {
     Router::new()
         .route("/v1/books", get(books::list).post(add))
         .route("/v1/books/{id}", get(books::view))
+        .route("/v1/books/{id}/labels", get(books::labels))
         .route("/v1/books/{id}/pages/{page}", get(pages::view))
         .route("/v1/books/{id}/pages/{page}/picture", get(pages::picture))
         .route("/v1/books/{id}/pages/{page}/quote", post(pages::quote))

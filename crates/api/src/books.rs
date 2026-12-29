@@ -37,3 +37,12 @@ pub(crate) async fn view(
 ) -> Result<Json<BookView>, ApiError> {
     Ok(Json(engine.books().view(&scope, book).await?))
 }
+
+/// The number printed on each page, in page order.
+pub(crate) async fn labels(
+    State(engine): State<Engine>,
+    Extension(scope): Extension<Scope>,
+    Ids(book): Ids<BookId>,
+) -> Result<Json<Vec<Option<String>>>, ApiError> {
+    Ok(Json(engine.books().labels(&scope, book).await?))
+}
