@@ -1,4 +1,5 @@
 mod grading;
+mod limits;
 
 use std::fmt::Write;
 
@@ -183,8 +184,14 @@ fn an_invalid_choice_is_refused() {
         (choice("p", &["a", "b"], 2), QuizError::RightOutOfRange),
         (choice(" \n", &["a", "b"], 0), QuizError::Blank("prompt")),
         (choice("p", &["a", " "], 0), QuizError::Blank("options")),
-        (choice(&long, &["a", "b"], 0), QuizError::TooLong("prompt")),
-        (choice("p", &["a", &long], 0), QuizError::TooLong("options")),
+        (
+            choice(&long, &["a", "b"], 0),
+            QuizError::TooLong("prompt", 2000),
+        ),
+        (
+            choice("p", &["a", &long], 0),
+            QuizError::TooLong("options", 2000),
+        ),
     ];
     for (made, error) in cases {
         assert_eq!(made, Err(error));
@@ -231,8 +238,8 @@ fn invalid_answers_are_refused() {
             &["ice  cream."],
             QuizError::WrongIsAccepted,
         ),
-        (&[&long], &[], QuizError::TooLong("accepted")),
-        (&["a"], &[&long], QuizError::TooLong("wrong")),
+        (&[&long], &[], QuizError::TooLong("accepted", 200)),
+        (&["a"], &[&long], QuizError::TooLong("wrong", 200)),
     ];
     for (right, known, error) in cases {
         for made in ANSWERED {
@@ -251,11 +258,11 @@ fn a_cloze_needs_text_beside_its_gap_and_a_typed_one_a_prompt() {
     assert_eq!(made(" ", ""), Some(QuizError::NoContext));
     assert_eq!(made("x", ""), None);
     assert_eq!(made("", "x"), None);
-    assert_eq!(made(&long, ""), Some(QuizError::TooLong("before")));
-    assert_eq!(made("", &long), Some(QuizError::TooLong("after")));
+    assert_eq!(made(&long, ""), Some(QuizError::TooLong("before", 2000)));
+    assert_eq!(made("", &long), Some(QuizError::TooLong("after", 2000)));
     let asked = |prompt: &str| Typed::new(prompt.into(), owned(&["a"]), vec![]).err();
     assert_eq!(asked(" "), Some(QuizError::Blank("prompt")));
-    assert_eq!(asked(&long), Some(QuizError::TooLong("prompt")));
+    assert_eq!(asked(&long), Some(QuizError::TooLong("prompt", 2000)));
 }
 
 #[test]
@@ -291,7 +298,10 @@ fn every_error_names_its_field() {
         (QuizError::UnknownFormat, "format "),
         (QuizError::Malformed { line: 1, column: 2 }, "content "),
         (QuizError::Blank("prompt"), "prompt "),
-        (QuizError::TooLong("reply"), "reply is longer than 2000 "),
+        (
+            QuizError::TooLong("reply", 2000),
+            "reply is longer than 2000 ",
+        ),
         (QuizError::NoWords("wrong"), "wrong "),
         (QuizError::NoContext, "before and after "),
         (
@@ -321,7 +331,7 @@ fn a_reply_that_is_too_long_is_an_error_and_a_blank_one_is_wrong() {
     for quiz in samples() {
         for help in [Help::None, Help::Used] {
             let refused = quiz.grade(&long, help);
-            assert_eq!(refused, Err(QuizError::TooLong("reply")));
+            assert_eq!(refused, Err(QuizError::TooLong("reply", 2000)));
             assert_eq!(grade(&quiz, "", help), Grade::Again);
             assert_eq!(grade(&quiz, " \n\t", help), Grade::Again);
         }

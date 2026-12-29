@@ -2,7 +2,9 @@ use contract::{Ask, Grade, Help};
 
 use crate::error::QuizError;
 
-pub(crate) const LONGEST_TEXT: usize = 2000;
+const LONGEST_TEXT: usize = 2000;
+/// An answer is compared word by word with every reply, so it is kept short.
+const LONGEST_ANSWER: usize = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Match {
@@ -40,8 +42,16 @@ pub(crate) trait Format {
 }
 
 pub(crate) fn within_limit(field: &'static str, text: &str) -> Result<(), QuizError> {
-    if text.chars().nth(LONGEST_TEXT).is_some() {
-        return Err(QuizError::TooLong(field));
+    no_longer_than(LONGEST_TEXT, field, text)
+}
+
+pub(crate) fn within_answer_limit(field: &'static str, text: &str) -> Result<(), QuizError> {
+    no_longer_than(LONGEST_ANSWER, field, text)
+}
+
+fn no_longer_than(max: usize, field: &'static str, text: &str) -> Result<(), QuizError> {
+    if text.chars().nth(max).is_some() {
+        return Err(QuizError::TooLong(field, max));
     }
     Ok(())
 }

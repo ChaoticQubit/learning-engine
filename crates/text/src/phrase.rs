@@ -1,32 +1,42 @@
+use std::sync::OnceLock;
+
 use crate::clean::{normalize, words};
 use crate::closeness::Closeness;
 use crate::skeleton::skeleton;
 use crate::word::Word;
 use crate::written::{has_a_long_word, written};
 
+/// Looking for one phrase inside another costs words times words.
+const MOST_WORDS_SEARCHED: usize = 100;
+
 /// A text as it is written, and cleaned into words.
 #[derive(Clone, Debug)]
 pub struct Phrase {
     written: String,
     words: Vec<Word>,
+    bones: OnceLock<String>,
 }
 
 impl Phrase {
     pub fn new(text: &str) -> Self {
         let written = written(text);
         let words = words(&normalize(&written)).map(Word::new).collect();
-        Self { written, words }
+        let bones = OnceLock::new();
+        Self {
+            written,
+            words,
+            bones,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
         self.words.is_empty()
     }
 
-    /// How close `typed` is to `self`, the expected answer. The work can grow with
-    /// the words of one text times those of the other, so limit the length of at
-    /// least one of them first.
+    /// How close `typed` is to `self`, the expected answer. A part of the other
+    /// text is looked for only when neither has more than 100 words.
     pub fn compare(&self, typed: &Phrase) -> Closeness {
-        if self.is_written_as(typed) {
+        if self.is_same(typed) {
             return Closeness::Same;
         }
         match self.compare_words(typed) {
@@ -35,7 +45,9 @@ impl Phrase {
         }
     }
 
-    fn is_written_as(&self, typed: &Phrase) -> bool {
+    /// Whether the two say the same: what `compare` calls `Same`, found without
+    /// comparing word by word.
+    pub fn is_same(&self, typed: &Phrase) -> bool {
         let (expected, typed) = (self.written.as_str(), typed.written.as_str());
         let in_any_case = || expected.to_lowercase() == typed.to_lowercase();
         expected == typed || (has_a_long_word(expected) && in_any_case())
@@ -61,9 +73,13 @@ impl Phrase {
     }
 
     fn shares_the_skeleton(&self, typed: &Phrase) -> bool {
-        let bones = |phrase: &Phrase| skeleton(phrase.words.iter().map(Word::text));
-        let expected = bones(self);
-        !expected.is_empty() && expected == bones(typed)
+        let expected = self.bones();
+        !expected.is_empty() && expected == typed.bones()
+    }
+
+    fn bones(&self) -> &str {
+        let words = self.words.iter().map(Word::text);
+        self.bones.get_or_init(|| skeleton(words))
     }
 }
 
@@ -87,6 +103,9 @@ fn joined(expected: &[Word]) -> Closeness {
 
 /// Whether the shorter phrase stands unbroken in the longer one, typos allowed.
 fn holds_the_other(expected: &[Word], typed: &[Word]) -> bool {
+    if expected.len().max(typed.len()) > MOST_WORDS_SEARCHED {
+        return false;
+    }
     let length = expected.len().min(typed.len());
     expected.windows(length).any(|expected| {
         let mut runs = typed.windows(length);

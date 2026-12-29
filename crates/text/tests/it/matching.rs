@@ -1,4 +1,4 @@
-use text::Closeness;
+use text::{Closeness, Phrase};
 
 use crate::check;
 
@@ -82,5 +82,30 @@ fn phrases_compare_word_by_word_and_as_a_run() {
         ("plant wall", "the plnt wall", Closeness::Unclear),
         ("cell wall", "nucleus of cells", Closeness::Different),
         ("the plant cell wall", "the wall", Closeness::Different),
+    ]);
+}
+
+#[test]
+fn whether_two_texts_are_the_same_is_asked_without_their_words() {
+    for (expected, typed, same) in [
+        ("The Cell", "the  cell.", true),
+        ("Aa", "aa", false),
+        ("cell wall", "cellwall", false),
+        ("mitochondria", "mitocondria", false),
+    ] {
+        let found = Phrase::new(expected).is_same(&Phrase::new(typed));
+        assert_eq!(found, same, "{expected} {typed}");
+    }
+}
+
+#[test]
+fn a_part_is_looked_for_in_up_to_a_hundred_words() {
+    let answer = "cell wall";
+    let around = |words: usize| format!("{answer}{}", " and".repeat(words - 2));
+    check(&[
+        (answer, &around(100), Closeness::Unclear),
+        (&around(100), answer, Closeness::Unclear),
+        (answer, &around(101), Closeness::Different),
+        (&around(101), answer, Closeness::Different),
     ]);
 }
