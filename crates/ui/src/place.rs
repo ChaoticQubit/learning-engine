@@ -8,6 +8,8 @@ pub enum Place {
     #[default]
     Today,
     Books,
+    /// Studying what is due.
+    Study,
     /// A page of a book, counted from 0; the address counts from 1.
     Page {
         book: BookId,
@@ -24,6 +26,7 @@ impl Place {
         let parts: Vec<&str> = path.split('/').collect();
         match parts.as_slice() {
             ["books"] => Self::Books,
+            ["study"] => Self::Study,
             ["book", book, "page", page] => page_of(book, page).unwrap_or_default(),
             ["book", book, "questions"] => {
                 book_of(book).map_or_else(Self::default, |book| Self::Questions { book })
@@ -36,6 +39,7 @@ impl Place {
         match self {
             Self::Today => "#/".to_owned(),
             Self::Books => "#/books".to_owned(),
+            Self::Study => "#/study".to_owned(),
             Self::Questions { book } => format!("#/book/{}/questions", book.uuid()),
             Self::Page { book, page } => {
                 format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))
