@@ -2,6 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use crate::error::ErrorBody;
 use crate::question::NewQuestion;
 use crate::quote::{CharRange, PageIndex};
 
@@ -96,6 +97,16 @@ pub struct DraftsRequest {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DraftQuestions {
     pub questions: Vec<NewQuestion>,
+}
+
+/// One line of the answer to a wish whose questions are read as they come.
+/// The last line is `End`, or `Error` when the writing stopped early.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DraftLine {
+    Question(NewQuestion),
+    End { made: u8 },
+    Error(ErrorBody),
 }
 
 /// Whether a model is there to propose questions now.
