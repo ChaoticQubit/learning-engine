@@ -15,14 +15,14 @@
 .question-form blockquote {
   margin: 0;
   padding-left: var(--gap);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--glow);
 }
 
 fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: var(--gap-small);
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
 }
 
@@ -48,12 +48,15 @@ fieldset {
 }
 
 .gap-words button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: var(--act-edge);
+  background: var(--lit);
+  box-shadow: 0 0 0 var(--act-edge);
+  color: var(--lit-ink);
+  transform: translateY(var(--lip));
 }
 
 .questions {
+  max-width: 53.75rem;
   display: grid;
   gap: var(--gap-small);
   padding: 0;
@@ -62,9 +65,8 @@ fieldset {
 
 .question {
   padding: var(--gap);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
+  border-radius: var(--radius-large);
+  background: var(--panel);
 }
 
 .question p {

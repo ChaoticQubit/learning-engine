@@ -6,7 +6,9 @@
 }
 
 .turner [aria-disabled="true"] {
+  box-shadow: none;
   opacity: 0.6;
+  transform: none;
   cursor: default;
 }
 
@@ -36,7 +38,7 @@
 
 .sheet-scroll {
   overflow-x: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
 }
 
 .sheet {
@@ -74,7 +76,7 @@
 .passage blockquote {
   margin: var(--gap-small) 0;
   padding-left: var(--gap);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--glow);
 }
 
 .sheet {
@@ -85,7 +87,7 @@
 .sheet img {
   display: block;
   width: 100%;
-  background: #ffffff;
+  background: var(--page-white);
 }
 
 @media (max-width: 50rem) {
@@ -99,8 +101,8 @@
     max-height: 45vh;
     overflow-y: auto;
     padding: var(--gap-small) 0;
-    border-top: 1px solid var(--line);
-    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    background: var(--ground);
   }
 
   .choice:has(form) {
@@ -135,11 +137,7 @@
 }
 
 .drafting summary {
-  min-height: var(--target);
-  padding: var(--gap-small) 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
+  justify-self: start;
 }
 
 .ask > button {
@@ -168,7 +166,7 @@
   margin: var(--gap-small) 0 0;
   padding-left: var(--gap);
   overflow-y: auto;
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--glow);
 }
 
 .choice:has(> .question-form) > .drafting:not(:has(.proposals)) {
