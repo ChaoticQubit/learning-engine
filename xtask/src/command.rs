@@ -3,9 +3,7 @@ use std::fmt;
 use std::path::Path;
 use std::process::ExitCode;
 
-use crate::layers::check as check_layers;
-use crate::problem::Problem;
-use crate::shape::check as check_shape;
+use crate::check::{check, layers, shape};
 use crate::workspace::Unable;
 
 /// A task that `cargo xtask` can run.
@@ -14,6 +12,7 @@ pub enum Command {
     Help,
     Shape,
     Layers,
+    Check,
 }
 
 /// Why the arguments did not select a task.
@@ -31,13 +30,14 @@ pub enum RunError {
 }
 
 impl Command {
-    const ALL: [Self; 3] = [Self::Help, Self::Shape, Self::Layers];
+    const ALL: [Self; 4] = [Self::Help, Self::Shape, Self::Layers, Self::Check];
 
     const fn name(self) -> &'static str {
         match self {
             Self::Help => "help",
             Self::Shape => "shape",
             Self::Layers => "layers",
+            Self::Check => "check",
         }
     }
 
@@ -78,40 +78,25 @@ fn known() -> String {
 pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<ExitCode, RunError> {
     let first = args.next().map(|arg| arg.to_string_lossy().into_owned());
     let command = Command::parse(first.as_deref()).map_err(RunError::Command)?;
+    let here = Path::new(".");
     let done = match command {
         Command::Help => help(),
-        Command::Shape => shape(),
-        Command::Layers => layers(),
+        Command::Shape => shape(here),
+        Command::Layers => layers(here),
+        Command::Check => check(here),
     };
-    done.map_err(|error| RunError::Unable(command, error))
+    done.map(exit_code)
+        .map_err(|error| RunError::Unable(command, error))
 }
 
-fn help() -> Result<ExitCode, Unable> {
+fn exit_code(passed: bool) -> ExitCode {
+    if passed {
+        return ExitCode::SUCCESS;
+    }
+    ExitCode::from(1)
+}
+
+fn help() -> Result<bool, Unable> {
     println!("known commands: {}", known());
-    Ok(ExitCode::SUCCESS)
-}
-
-fn shape() -> Result<ExitCode, Unable> {
-    let report = check_shape(Path::new("."))?;
-    let (problems, refused) = (report.problems(), report.refused());
-    Ok(print(problems, refused, &report.summary()))
-}
-
-fn layers() -> Result<ExitCode, Unable> {
-    let layers = check_layers(Path::new("."))?;
-    let summary = format!("layers: ok, crates: {}", layers.crates);
-    let refused = !layers.problems.is_empty();
-    Ok(print(&layers.problems, refused, &summary))
-}
-
-/// Prints what a check found, and the summary only when the check passes.
-fn print(problems: &[Problem], refused: bool, summary: &str) -> ExitCode {
-    for problem in problems {
-        println!("{problem}");
-    }
-    if refused {
-        return ExitCode::from(1);
-    }
-    println!("{summary}");
-    ExitCode::SUCCESS
+    Ok(true)
 }

@@ -1,10 +1,11 @@
-use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Command as Process;
-use std::{env, fmt, fs, io};
+use std::{fmt, fs, io};
 
 use serde_json::Value;
 
+use crate::program::{cargo, git, output};
+
+const UPSTREAM: &str = "origin/develop";
 const LIBRARY_KINDS: [&str; 6] = ["lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro"];
 
 /// What stopped the workspace from being read.
@@ -32,6 +33,11 @@ pub(crate) struct Dependency {
 }
 
 impl Dependency {
+    /// Whether this entry is the workspace crate `member`.
+    pub(crate) fn names(&self, member: &Member) -> bool {
+        self.dir.as_deref() == Some(member.dir())
+    }
+
     fn read(dependency: &Value, root: &Path) -> Option<Self> {
         let path = dependency["path"].as_str();
         Some(Self {
@@ -125,11 +131,8 @@ pub struct Workspace {
 impl Workspace {
     /// Reads the workspace that holds `dir`.
     pub fn of(dir: &Path) -> Result<Self, Unable> {
-        let cargo = env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo"));
-        let mut metadata = Process::new(cargo);
-        metadata
-            .args(["metadata", "--no-deps", "--format-version", "1"])
-            .current_dir(dir);
+        let mut metadata = cargo(dir);
+        metadata.args(["metadata", "--no-deps", "--format-version", "1"]);
         let json = output(&mut metadata, "cargo metadata")?;
         let value: Value = serde_json::from_slice(&json)
             .map_err(|error| Unable(format!("cargo metadata: {error}")))?;
@@ -145,6 +148,10 @@ impl Workspace {
             .map(|package| Member::read(package, &root))
             .collect::<Option<_>>()?;
         Some(Self { root, members })
+    }
+
+    pub(crate) fn root(&self) -> &Path {
+        &self.root
     }
 
     pub fn members(&self) -> &[Member] {
@@ -166,26 +173,58 @@ impl Workspace {
         holders.max_by_key(|member| member.dir.len())
     }
 
-    /// Lists the Rust files that Git tracks or would add.
-    pub fn rust_files(&self) -> Result<Vec<String>, Unable> {
-        let mut git = Process::new("git");
-        git.args([
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-        ])
-        .current_dir(&self.root);
-        let listed = output(&mut git, "git ls-files")?;
-        let mut paths: Vec<_> = String::from_utf8_lossy(&listed)
-            .split('\0')
-            .filter(|path| path.ends_with(".rs"))
-            .map(str::to_owned)
-            .collect();
+    /// Lists what differs from the merge base with `origin/develop`, committed
+    /// or not, and the files that Git would add. A rename lists both paths.
+    pub fn changed_files(&self) -> Result<Vec<String>, Unable> {
+        let base = self.merge_base()?;
+        let difference = ["diff", "--name-only", "-z", "--no-renames", "--relative"];
+        let compared: [&[&str]; 3] = [&[&base, "HEAD"], &["--cached"], &[]];
+        let mut paths = self.untracked_and(&[])?;
+        for ends in compared {
+            paths.extend(self.listed(&[&difference[..], ends].concat())?);
+        }
         paths.sort();
         paths.dedup();
         Ok(paths)
+    }
+
+    /// Lists the Rust files that Git tracks or would add.
+    pub fn rust_files(&self) -> Result<Vec<String>, Unable> {
+        let mut paths = self.untracked_and(&["--cached"])?;
+        paths.retain(|path| path.ends_with(".rs"));
+        paths.sort();
+        paths.dedup();
+        Ok(paths)
+    }
+
+    fn merge_base(&self) -> Result<String, Unable> {
+        let reference = format!("refs/remotes/{UPSTREAM}");
+        let mut verify = git(&self.root);
+        verify.args(["rev-parse", "--verify", "--quiet", &reference]);
+        let found = verify.output();
+        if found.is_ok_and(|found| found.status.code() == Some(1)) {
+            let missing = format!("{UPSTREAM} does not exist, run `git fetch origin`");
+            return Err(Unable(missing));
+        }
+        let mut merge_base = git(&self.root);
+        merge_base.args(["merge-base", "HEAD", &reference]);
+        let base = output(&mut merge_base, "git merge-base with origin/develop")?;
+        Ok(String::from_utf8_lossy(&base).trim().to_owned())
+    }
+
+    fn untracked_and(&self, more: &[&str]) -> Result<Vec<String>, Unable> {
+        let others = ["ls-files", "-z", "--others", "--exclude-standard"];
+        self.listed(&[&others[..], more].concat())
+    }
+
+    /// The paths that a Git command prints, each ended by a zero byte.
+    fn listed(&self, args: &[&str]) -> Result<Vec<String>, Unable> {
+        let mut command = git(&self.root);
+        command.args(args);
+        let listed = output(&mut command, &format!("git {}", args[0]))?;
+        let paths = String::from_utf8_lossy(&listed);
+        let paths = paths.split('\0').filter(|path| !path.is_empty());
+        Ok(paths.map(str::to_owned).collect())
     }
 
     /// Reads a listed file, or nothing when it was deleted and Git still lists it.
@@ -196,15 +235,4 @@ impl Workspace {
             Err(error) => Err(Unable(format!("{path}: {error}"))),
         }
     }
-}
-
-fn output(command: &mut Process, what: &str) -> Result<Vec<u8>, Unable> {
-    let output = command
-        .output()
-        .map_err(|error| Unable(format!("{what}: {error}")))?;
-    if output.status.success() {
-        return Ok(output.stdout);
-    }
-    let error = String::from_utf8_lossy(&output.stderr);
-    Err(Unable(format!("{what}: {}", error.trim())))
 }
