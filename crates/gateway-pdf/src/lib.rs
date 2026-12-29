@@ -5,5 +5,5 @@ mod value_error;
 
 pub use error::PdfError;
 pub use page_words::{PageWords, Word};
-pub use reader::{PdfDocument, PdfReader};
+pub use reader::{LONGEST_LABEL, PdfDocument, PdfReader};
 pub use value_error::ValueError;
