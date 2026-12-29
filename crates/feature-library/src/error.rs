@@ -12,6 +12,8 @@ pub enum LibraryError {
     TitleTooLong,
     NoPages,
     TooManyPages,
+    NoWords,
+    PassageTooLong,
     Pdf(PdfError),
     Store(StoreError),
 }
@@ -24,6 +26,8 @@ impl fmt::Display for LibraryError {
             Self::TitleTooLong => f.write_str("the title is over 300 characters"),
             Self::NoPages => f.write_str("the PDF has no pages"),
             Self::TooManyPages => f.write_str("the PDF has over 5000 pages"),
+            Self::NoWords => f.write_str("the range has no word"),
+            Self::PassageTooLong => f.write_str("the passage is over 2000 characters"),
             Self::Pdf(why) => why.fmt(f),
             Self::Store(why) => why.fmt(f),
         }
