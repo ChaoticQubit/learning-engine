@@ -1,8 +1,10 @@
 mod data;
 mod learner;
 mod options;
+mod pdf_process;
 mod stop;
 
+use std::ffi::OsString;
 use std::net::Ipv4Addr;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -16,7 +18,13 @@ use crate::learner::Learner;
 use crate::options::Options;
 
 fn main() -> ExitCode {
-    match start() {
+    let mut words = std::env::args_os().skip(1).peekable();
+    let done = if words.next_if(|word| word == pdf_process::WORD).is_some() {
+        pdf_process::serve()
+    } else {
+        start(words)
+    };
+    match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
             eprintln!("{why}");
@@ -26,8 +34,8 @@ fn main() -> ExitCode {
 }
 
 /// Work on a file may still run at the end, and stopping does not wait for it.
-fn start() -> Result<(), String> {
-    let options = Options::read(std::env::args_os().skip(1))?;
+fn start(words: impl Iterator<Item = OsString>) -> Result<(), String> {
+    let options = Options::read(words)?;
     let folder = DataFolder::claim(&options.data)?;
     let runtime = Runtime::new().map_err(|why| format!("cannot start: {why}"))?;
     let done = runtime.block_on(run(&folder, options));
@@ -37,7 +45,8 @@ fn start() -> Result<(), String> {
 
 async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     let database = folder.database();
-    let engine = Engine::open(&database).map_err(|why| format!("cannot open the data: {why}"))?;
+    let engine = Engine::open_with(&database, pdf_process::reader()?);
+    let engine = engine.map_err(|why| format!("cannot open the data: {why}"))?;
     let port = options.port;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await;
     let listener = listener.map_err(|why| format!("cannot listen on port {port}: {why}"))?;

@@ -17,6 +17,7 @@ feature-study = { path = "../feature-study" }
 gateway-pdf = { path = "../gateway-pdf" }
 gateway-store = { path = "../gateway-store" }
 pdf-local = { path = "../pdf-local" }
+pdf-process = { path = "../pdf-process" }
 png = "0.18"
 store-sqlite = { path = "../store-sqlite" }
 tokio = { version = "1", features = ["rt", "sync"] }

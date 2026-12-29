@@ -12,6 +12,7 @@ test = false
 
 [dependencies]
 api = { path = "../api" }
+cap = "0.1.2"
 contract = { path = "../contract" }
 engine = { path = "../engine" }
 tokio = { version = "1", features = ["net", "rt-multi-thread", "signal"] }

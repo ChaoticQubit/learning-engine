@@ -136,3 +136,14 @@ async fn a_page_that_is_not_there_keeps_the_book_open() {
     assert_eq!(page_code(&books, book, FIRST).await, None);
     assert_eq!(opened(&reader), before);
 }
+
+#[tokio::test]
+async fn a_program_chooses_the_reader_of_a_database_it_opens() {
+    let dir = TempDir::new().expect("a folder");
+    let reader = Arc::new(Mortal::default());
+    let engine = Engine::open_with(&dir.path().join("db"), reader.clone()).expect("opened");
+
+    add_book(&engine, &scope(1), "France").await;
+
+    assert_eq!(opened(&reader), 1);
+}
