@@ -8,11 +8,10 @@ use crate::reply::{Proposed, Reply};
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
-const POINTING: [&str; 6] = [
-    "according to",
+const POINTING: [&str; 5] = [
     "the passage",
     "this passage",
-    "in the text",
+    "the text",
     "this text",
     "the author",
 ];

@@ -46,11 +46,24 @@ fn a_question_that_points_at_the_text_is_dropped() {
         "What does the passage call the fly-wheel?",
         "What does the author call the fly-wheel?",
         "What, in the text, is the fly-wheel?",
+        "According to the text, what is the fly-wheel?",
+        "What does the text call the fly-wheel?",
         "What is the fly-wheel in this passage?",
         "In the author's view, what is the fly-wheel?",
     ] {
         let dropped = why(&[with("question", json!(question))]);
         assert_eq!(dropped, [Some(Dropped::PointsAtText)], "{question}");
+    }
+}
+
+#[test]
+fn a_question_that_names_whom_or_what_it_goes_by_stays() {
+    for question in [
+        "According to Newton's first law, what keeps a body moving?",
+        "What is the fly-wheel of society according to William James?",
+    ] {
+        let kept = why(&[with("question", json!(question))]);
+        assert_eq!(kept, [None], "{question}");
     }
 }
 
