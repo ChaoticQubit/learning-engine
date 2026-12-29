@@ -55,6 +55,25 @@ impl Outline {
         self.children.get(at).map_or(&[], Vec::as_slice)
     }
 
+    /// The sections with questions to stand on a trail: those at the top, or
+    /// those inside a single one that wraps the book.
+    pub fn stops(&self) -> Vec<usize> {
+        let mut stops = self.practised(None);
+        while let &[only] = stops.as_slice() {
+            let below = self.practised(Some(only));
+            if below.is_empty() {
+                break;
+            }
+            stops = below;
+        }
+        stops
+    }
+
+    fn practised(&self, at: Option<usize>) -> Vec<usize> {
+        let held = |at: &usize| self.sections[*at].questions > 0;
+        self.children(at).iter().copied().filter(held).collect()
+    }
+
     /// What the section is called to the learner.
     pub fn kind(&self, at: usize) -> &'static str {
         match self.section(at).map(|section| section.role) {

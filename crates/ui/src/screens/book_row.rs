@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use crate::scenery::cover::Cover;
 use crate::score_shown::{ScoreShown, ScoreWords};
 use crate::screens::cover_art::CoverArt;
+use crate::screens::icon::{Icon, Picture};
 
 /// One book in the list. It only shows, so that a look can replace it.
 #[component]
@@ -12,20 +13,15 @@ pub(crate) fn BookRow(
     title: String,
     cover: Cover,
     href: String,
-    questions: String,
     score: ScoreShown,
     retry: EventHandler<()>,
 ) -> Element {
     rsx! {
         li { class: "book",
             CoverArt { cover }
-            span { class: "book-title", {title.clone()} }
-            div { class: "book-links",
-                a { class: "button", href: href.clone(), aria_label: "Open {title}", "Open" }
-                a { class: "button", href, aria_label: "Make questions with AI from {title}", "Make questions with AI" }
-                a { class: "button", href: questions, aria_label: "Questions of {title}", "Questions" }
-            }
+            a { class: "book-title", href, aria_label: "Open {title}", {title.clone()} }
             Score { title: title.clone(), shown: score, retry, brief: false }
+            Icon { picture: Picture::On }
         }
     }
 }
