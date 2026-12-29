@@ -1,6 +1,10 @@
 mod doubled;
 mod empty_pages;
 mod labels;
+mod outline;
+mod outline_file;
+mod outline_limits;
+mod outline_titles;
 mod pdf_file;
 mod words;
 
