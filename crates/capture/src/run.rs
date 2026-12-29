@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use crate::likeness::{Shift, likeness};
 use crate::print::Print;
-use crate::{Moment, Stretch, Thresholds, moments};
+use crate::{Moment, Stretch, Thresholds};
 
 /// One frame as it is remembered.
 pub(crate) struct Seen {
@@ -11,26 +11,27 @@ pub(crate) struct Seen {
     pub(crate) print: Print,
 }
 
+impl Seen {
+    pub(crate) fn moment(&self) -> Moment {
+        Moment {
+            at: self.at,
+            sharpness: self.sharpness,
+        }
+    }
+}
+
 /// Frames of one page that are still being given.
 pub(crate) struct Run {
     pub(crate) stretch: Stretch,
-    first: Print,
+    pub(crate) first: Print,
     /// Where the last frame lay, seen from the first.
     shift: Shift,
 }
 
 impl Run {
     pub(crate) fn start(first: Seen) -> Self {
-        let moment = Moment {
-            at: first.at,
-            sharpness: first.sharpness,
-        };
         Self {
-            stretch: Stretch {
-                from: first.at,
-                to: first.at,
-                moments: vec![moment],
-            },
+            stretch: Stretch::start(first.moment()),
             first: first.print,
             shift: (0, 0),
         }
@@ -45,12 +46,7 @@ impl Run {
             return false;
         }
         self.shift = same.shift;
-        self.stretch.to = next.at;
-        let moment = Moment {
-            at: next.at,
-            sharpness: next.sharpness,
-        };
-        moments::keep(&mut self.stretch.moments, moment, limits.moments_apart);
+        self.stretch.take(next.moment(), limits.moments_apart);
         true
     }
 }

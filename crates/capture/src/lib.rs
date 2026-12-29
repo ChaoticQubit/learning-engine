@@ -1,5 +1,6 @@
 mod capture_error;
 mod finder;
+mod found;
 mod likeness;
 mod moments;
 mod print;
@@ -10,5 +11,5 @@ mod thresholds;
 
 pub use capture_error::CaptureError;
 pub use finder::Finder;
-pub use stretch::{Moment, Stretch};
+pub use stretch::{Moment, Stretch, Weakness};
 pub use thresholds::Thresholds;
