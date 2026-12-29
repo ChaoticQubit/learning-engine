@@ -3,7 +3,7 @@ use feature_drafts::{Dropped, sift};
 use quiz::QuizError;
 use serde_json::{Value, json};
 
-use crate::scripted::{PASSAGE, Scripted, drafts, good, quote, reply, typed, wish};
+use crate::scripted::{PASSAGE, contents, drafted, good, quote, reply, scripted, typed, wish};
 
 fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
     let json = reply(questions).expect("a reply");
@@ -188,10 +188,11 @@ fn a_kind_nobody_wanted_is_dropped_and_another_shape_is_no_reply() {
 }
 
 #[tokio::test]
-async fn an_invented_quote_never_comes_back_and_is_tried_once_more() {
+async fn an_invented_quote_never_comes_back_however_often_it_is_said() {
     let invented = with("proof", json!("habit is the engine of all science"));
-    let model = Scripted::saying([reply(std::slice::from_ref(&invented)), reply(&[invented])]);
-    let made = drafts(&model).propose(&quote(PASSAGE), wish(1)).await;
-    assert_eq!(made, Ok(Vec::new()));
-    assert_eq!(model.calls(), 2);
+    let again = || reply(std::slice::from_ref(&invented));
+    let model = scripted([again(), again(), again()]);
+    let made = drafted(&model, &quote(PASSAGE), wish(1)).await;
+    assert_eq!(made.map(contents), Ok(Vec::new()));
+    assert_eq!(model.calls(), 3);
 }

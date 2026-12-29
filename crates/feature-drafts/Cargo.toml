@@ -18,7 +18,7 @@ serde_json = "1"
 text = { path = "../text" }
 
 [dev-dependencies]
-async-trait = "0.1"
+testkit = { path = "../testkit" }
 tokio = { version = "1", features = ["macros", "rt", "test-util", "time"] }
 
 [lints]

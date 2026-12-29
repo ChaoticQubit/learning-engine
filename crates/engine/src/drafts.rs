@@ -1,10 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use contract::{BookId, Code, DraftsRequest, NewQuestion, QuestionId, Scope};
-use feature_drafts::DraftsError;
+use contract::{
+    BookId, Code, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId, Quote, Scope,
+};
+use feature_drafts::{Draft, DraftsError};
+use feature_library::{passage, quote};
 use gateway_model::{Model, ModelError};
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
 use crate::turns::Turns;
@@ -45,8 +48,9 @@ impl Drafts {
         matches!(ready, Ok(Ok(())))
     }
 
-    /// New questions about the passage, each with it as its quote. Empty when
-    /// the model gave no good one. One request at a time for each learner.
+    /// New questions about the passage, each with the sentences of its proof
+    /// as its quote. Empty when the model gave no good one. One request at a
+    /// time for each learner.
     pub async fn propose(
         &self,
         scope: &Scope,
@@ -56,34 +60,47 @@ impl Drafts {
         let model = self.model.clone().ok_or_else(no_model)?;
         let busy = || EngineError::new(Code::Refused, "questions are already being written");
         let _turn = self.turns.take(*scope).ok_or_else(busy)?;
-        let made = timeout(LONGEST_REQUEST, self.made(model, scope, book, request)).await;
-        let slow = |_| EngineError::new(Code::Unavailable, "the model took too long");
-        made.map_err(slow)?
-    }
-
-    async fn made(
-        &self,
-        model: Arc<dyn Model>,
-        scope: &Scope,
-        book: BookId,
-        request: DraftsRequest,
-    ) -> Result<Vec<NewQuestion>, EngineError> {
+        let until = Instant::now() + LONGEST_REQUEST;
         let DraftsRequest {
             page,
             range,
             wanted,
         } = request;
-        let quote = self.books.quote(scope, book, page, range).await?;
+        let opened = timeout_at(until, self.books.page(scope, book, page));
+        let view = opened.await.map_err(|_| slow())??;
+        let asked = passage(page, &view, range)?;
         let drafts = feature_drafts::Drafts::new(model);
-        let contents = drafts.propose(&quote, wanted).await?;
-        let new = |content| NewQuestion {
+        let mut made = Vec::new();
+        match timeout_at(until, drafts.propose(&asked, wanted, &mut made)).await {
+            Ok(done) => done?,
+            Err(_) if made.is_empty() => return Err(slow()),
+            Err(_) => {}
+        }
+        Ok(questions(book, page, &view, made))
+    }
+}
+
+/// Each draft as a question to save. One whose proof cannot be quoted is left.
+fn questions(book: BookId, page: PageIndex, view: &PageView, made: Vec<Draft>) -> Vec<NewQuestion> {
+    let question = |draft: Draft| {
+        Some(NewQuestion {
             id: QuestionId::from_uuid(Uuid::new_v4()),
             book,
-            content,
-            quotes: vec![quote.clone()],
-        };
-        Ok(contents.into_iter().map(new).collect())
-    }
+            quotes: vec![quoted(page, view, &draft)?],
+            content: draft.content,
+        })
+    };
+    made.into_iter().filter_map(question).collect()
+}
+
+/// The sentences of the proof, or its own words when they are too long to save.
+fn quoted(page: PageIndex, view: &PageView, draft: &Draft) -> Option<Quote> {
+    let sentences = quote(page, view, draft.sentences);
+    sentences.or_else(|_| quote(page, view, draft.words)).ok()
+}
+
+fn slow() -> EngineError {
+    EngineError::new(Code::Unavailable, "the model took too long")
 }
 
 fn no_model() -> EngineError {
