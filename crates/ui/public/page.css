@@ -1,0 +1,22 @@
+.sheet-scroll {
+  max-width: 44rem;
+  margin: var(--gap) auto;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.sheet {
+  position: relative;
+}
+
+.sheet img {
+  display: block;
+  width: 100%;
+  background: #ffffff;
+}
+
+@media (max-width: 40rem) {
+  .sheet {
+    width: 200%;
+  }
+}

@@ -1,8 +1,12 @@
+use contract::BookId;
 use ui::Place;
 
 #[test]
 fn a_place_survives_its_address() {
-    for place in [Place::Today, Place::Books] {
+    let book = BookId::from_bytes([7; 16]);
+    let page = Place::Page { book, page: 41 };
+    assert!(page.address().ends_with("/page/42"), "{}", page.address());
+    for place in [Place::Today, Place::Books, page] {
         assert_eq!(Place::parse(&place.address()), place);
     }
 }
@@ -13,4 +17,20 @@ fn an_address_that_names_no_place_is_today() {
         assert_eq!(Place::parse(address), Place::Today, "{address}");
     }
     assert_eq!(Place::parse("#/books"), Place::Books);
+}
+
+#[test]
+fn an_address_with_a_broken_book_or_page_is_today() {
+    let book = BookId::from_bytes([7; 16]).uuid();
+    for rest in ["x/page/1", "page/1"] {
+        assert_eq!(
+            Place::parse(&format!("#/book/{rest}")),
+            Place::Today,
+            "{rest}"
+        );
+    }
+    for page in ["0", "-1", "x", "1/2"] {
+        let address = format!("#/book/{book}/page/{page}");
+        assert_eq!(Place::parse(&address), Place::Today, "{page}");
+    }
 }
