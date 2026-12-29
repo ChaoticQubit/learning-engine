@@ -108,3 +108,12 @@ fn a_right_option_that_is_clearly_the_longest_is_dropped() {
     let near = choice("The force of habit", &["The rule of law", "War"]);
     assert_eq!(why(&[near]), [None]);
 }
+
+#[test]
+fn a_question_answered_by_yes_or_no_is_dropped() {
+    for answer in ["Yes", "no."] {
+        let mut asked = good();
+        asked["answer"] = json!(answer);
+        assert_eq!(why(&[asked]), [Some(Dropped::YesOrNo)], "{answer}");
+    }
+}

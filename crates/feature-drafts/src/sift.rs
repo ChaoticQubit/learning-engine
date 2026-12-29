@@ -8,6 +8,7 @@ use crate::abbreviation::{is_abbreviation, short_form, spells_out};
 use crate::form::{Form, SHORT_WORDS};
 use crate::reply::{Proposed, Reply};
 use crate::rules::{options, pointing, statements, wording};
+use crate::words::plain;
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
@@ -35,6 +36,8 @@ pub enum Dropped {
     /// An answer that is an abbreviation the question does not spell out.
     Abbreviation,
     SameStatements,
+    /// A question to be answered yes or no: that is what true or false is for.
+    YesOrNo,
 }
 
 /// A kept question with what the model showed for it.
@@ -111,6 +114,9 @@ fn worded(proposed: &Proposed) -> Result<(), Dropped> {
         }
         Form::Gap => pointing(question)?,
         Form::Choice | Form::Short | Form::Words => wording(question)?,
+    }
+    if matches!(plain(answer).as_str(), "yes" | "no") {
+        return Err(Dropped::YesOrNo);
     }
     if stands_in(question, answer) {
         return Err(Dropped::AnswerInQuestion);
