@@ -3,6 +3,7 @@ mod cards;
 mod overrule;
 mod reading;
 mod refusals;
+mod rounds;
 mod score;
 
 use std::sync::Arc;

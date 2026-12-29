@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
-use contract::{BookId, BookScore, Code, Judgement, Reply, Scope, StudyCards, Verdict};
+use contract::{
+    BookId, BookScore, Code, Judgement, Reply, Round, RoundRequest, Scope, StudyCards, Verdict,
+};
 use feature_judge::Judge;
+use feature_library::Library;
 use feature_study::StudyError;
 use gateway_model::Model;
 use gateway_store::Store;
@@ -9,12 +12,15 @@ use gateway_store::Store;
 use crate::lines::Lines;
 use crate::{Clock, EngineError};
 
+const CARDS_OF_A_ROUND: u32 = 20;
+
 /// What is due and how the answers went.
 #[derive(Clone)]
 pub struct Study {
     pub(crate) inner: Arc<feature_study::Study>,
     pub(crate) clock: Arc<dyn Clock>,
     store: Arc<dyn Store>,
+    library: Arc<Library>,
     pub(crate) judge: Option<Judge>,
     /// Who is having an answer ruled on.
     pub(crate) rulings: Lines,
@@ -23,11 +29,12 @@ pub struct Study {
 }
 
 impl Study {
-    pub(crate) fn new(store: Arc<dyn Store>, clock: Arc<dyn Clock>) -> Self {
+    pub(crate) fn new(store: Arc<dyn Store>, clock: Arc<dyn Clock>, library: Arc<Library>) -> Self {
         Self {
             inner: Arc::new(feature_study::Study::new(store.clone())),
             clock,
             store,
+            library,
             judge: None,
             rulings: Lines::default(),
             saving: Lines::default(),
@@ -48,6 +55,14 @@ impl Study {
 
     pub async fn cards(&self, scope: &Scope, limit: u32) -> Result<StudyCards, EngineError> {
         Ok(self.inner.cards(scope, self.clock.now(), limit).await?)
+    }
+
+    /// The cards of what the learner chose to practise now.
+    pub async fn round(&self, scope: &Scope, asked: &RoundRequest) -> Result<Round, EngineError> {
+        let chosen = self.library.parts(scope, &asked.scope).await?;
+        let limit = asked.limit.unwrap_or(CARDS_OF_A_ROUND);
+        let now = self.clock.now();
+        Ok(self.inner.round(scope, now, &chosen, limit).await?)
     }
 
     pub async fn score(&self, scope: &Scope, book: BookId) -> Result<BookScore, EngineError> {

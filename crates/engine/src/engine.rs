@@ -32,10 +32,10 @@ impl Engine {
         let Parts { store, pdf, clock } = parts;
         let books = Books::new(store.clone(), pdf, clock.clone());
         Self {
+            study: Study::new(store.clone(), clock, books.library()),
             drafts: Drafts::new(books.clone()),
             books,
-            questions: Questions::new(store.clone()),
-            study: Study::new(store, clock),
+            questions: Questions::new(store),
         }
     }
 

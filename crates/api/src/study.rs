@@ -1,7 +1,9 @@
 use axum::Json;
 use axum::extract::{Extension, State};
-use axum::routing::{MethodRouter, get};
-use contract::{AnswerId, BookId, JudgeRequest, Judgement, Reply, Scope, StudyCards, Verdict};
+use axum::routing::{MethodRouter, get, post};
+use contract::{
+    AnswerId, BookId, JudgeRequest, Judgement, Reply, RoundRequest, Scope, StudyCards, Verdict,
+};
 use engine::Engine;
 use serde::Deserialize;
 
@@ -20,6 +22,17 @@ pub(crate) fn scores() -> MethodRouter<Engine> {
          Ids(book): Ids<BookId>| async move {
             let score = engine.study().score(&scope, book).await;
             score.map(Json).map_err(ApiError::from)
+        },
+    )
+}
+
+pub(crate) fn rounds() -> MethodRouter<Engine> {
+    post(
+        |State(engine): State<Engine>,
+         Extension(scope): Extension<Scope>,
+         JsonBody(asked): JsonBody<RoundRequest>| async move {
+            let round = engine.study().round(&scope, &asked).await;
+            round.map(Json).map_err(ApiError::from)
         },
     )
 }

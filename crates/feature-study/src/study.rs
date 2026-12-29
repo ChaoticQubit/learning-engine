@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use contract::{Grade, Judgement, QuestionId, Reply, Scope, StudyCards, Timestamp, Verdict};
-use gateway_store::{Answer, Grader, QuestionState, StudyStore};
+use contract::{Grade, Judgement, QuestionId, Reply, Round, Scope, StudyCards, Timestamp, Verdict};
+use gateway_store::{Answer, Grader, Part, QuestionState, StudyStore};
 use schedule::Schedule;
 
 use crate::asked::Asked;
@@ -32,17 +32,38 @@ impl Study {
         now: Timestamp,
         limit: u32,
     ) -> Result<StudyCards, StudyError> {
+        let round = self.round(scope, now, &[], limit).await?;
+        Ok(StudyCards {
+            cards: round.cards,
+            left_out: round.left_out,
+        })
+    }
+
+    /// At most `limit` questions of `chosen`, those that are due first and
+    /// then the weakest. With nothing chosen only what is due comes.
+    pub async fn round(
+        &self,
+        scope: &Scope,
+        now: Timestamp,
+        chosen: &[Part],
+        limit: u32,
+    ) -> Result<Round, StudyError> {
         if !(1..=MOST_CARDS).contains(&limit) {
             return Err(Refusal::Limit.into());
         }
         let mut wanted = limit;
         loop {
-            let due = self.store.due(scope, now, wanted).await?;
-            let is_all = due.len() < wanted as usize;
-            let mut found = cards_of(due);
+            let drawn = self.store.round(scope, chosen, now, wanted).await?;
+            let is_all = drawn.questions.len() < wanted as usize;
+            let mut found = cards_of(drawn.questions);
             if is_all || found.cards.len() >= limit as usize {
                 found.cards.truncate(limit as usize);
-                return Ok(found);
+                return Ok(Round {
+                    cards: found.cards,
+                    left_out: found.left_out,
+                    total: drawn.total,
+                    due: drawn.due,
+                });
             }
             wanted = limit.saturating_add(found.left_out);
         }

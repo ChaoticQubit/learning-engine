@@ -74,6 +74,7 @@ fn study_routes() -> Router<Engine> {
     Router::new()
         .route("/v1/books/{id}/score", study::scores())
         .route("/v1/study/cards", get(study::cards))
+        .route("/v1/study/rounds", study::rounds())
         .route("/v1/study/answers", post(study::answer))
         .route("/v1/study/answers/{id}/judge", post(study::ask_judge))
         .route("/v1/study/judgements", post(study::judge))
