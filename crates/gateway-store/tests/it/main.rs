@@ -10,8 +10,8 @@ use contract::{
 };
 use gateway_store::{
     Answer, Book, Claim, ContentHash, FileStore, Grader, InvalidContentHash, Job, JobState,
-    JobStore, LibraryStore, NewJob, OUT_OF_TIME, PageText, Question, QuestionState, Store,
-    StoreError, StudyStore, Taken, TaskKind, Wanted, Work,
+    JobStore, LibraryStore, NewJob, OUT_OF_TIME, PageText, PlacedQuestion, Question, QuestionState,
+    Store, StoreError, StudyStore, Taken, TaskKind, Wanted, Work,
 };
 use pinned::{A, B, C, pinned, refusal, uuid};
 use registry::{InvalidName, OptionId, Registry};
@@ -75,6 +75,14 @@ impl StudyStore for Fake {
 
     async fn question(&self, _: &Scope, _: QuestionId) -> Result<Option<Question>, StoreError> {
         Ok(None)
+    }
+
+    async fn question_places(
+        &self,
+        _: &Scope,
+        _: BookId,
+    ) -> Result<Vec<PlacedQuestion>, StoreError> {
+        Ok(Vec::new())
     }
 
     async fn questions(&self, _: &Scope, _: BookId) -> Result<Vec<Question>, StoreError> {

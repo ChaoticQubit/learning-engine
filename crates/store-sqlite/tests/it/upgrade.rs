@@ -70,7 +70,7 @@ fn a_database_of_version_1_opens_and_keeps_its_questions() {
     let store = open(&file.path);
 
     assert_eq!(run(store.questions(&scope, book)).unwrap(), [question]);
-    assert_eq!(version_of(&file.path), 5);
+    assert_eq!(version_of(&file.path), 6);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn a_database_of_version_2_keeps_its_data_and_takes_a_file() {
     assert_eq!(run(store.file(&scope, &hash)).unwrap(), bytes);
     let kept = run(store.question(&scope, question.id)).unwrap();
     assert_eq!(kept, Some(question));
-    assert_eq!(version_of(&file.path), 5);
+    assert_eq!(version_of(&file.path), 6);
 }
 
 const VERSION_3: &str = "CREATE TABLE files (
@@ -150,5 +150,49 @@ fn an_answer_of_version_3_is_read_as_one_no_model_wrote() {
     let store = open(&file.path);
 
     assert_eq!(run(store.answers(&scope, question.id)).unwrap(), [answer]);
-    assert_eq!(version_of(&file.path), 5);
+    assert_eq!(version_of(&file.path), 6);
+}
+
+const VERSION_4: &str = "ALTER TABLE pages ADD COLUMN label TEXT;
+    ALTER TABLE books ADD COLUMN labels_read INTEGER NOT NULL DEFAULT 0;
+    PRAGMA user_version = 4;";
+const VERSION_5: &str = "ALTER TABLE answers ADD COLUMN ruling TEXT;
+    ALTER TABLE answers ADD COLUMN reason TEXT;
+    PRAGMA user_version = 5;";
+
+#[test]
+fn a_question_of_version_5_gets_the_place_of_its_first_quote() {
+    let (file, scope, _) = version_2_file();
+    let old = raw(&file.path);
+    for step in [VERSION_3, VERSION_4, VERSION_5] {
+        old.execute_batch(step).unwrap();
+    }
+    let book = samples::id(7);
+    let quote = |page, start| {
+        format!(r#"{{"text":"w","page":{page},"range":{{"start":{start},"end":99}},"boxes":[]}}"#)
+    };
+    let owner = (
+        scope.tenant.uuid().into_bytes(),
+        scope.learner.uuid().into_bytes(),
+    );
+    let both = format!("[{},{}]", quote(4, 9), quote(1, 0));
+    for (number, quotes) in [(2_u8, both.as_str()), (3, "[]"), (4, "damaged")] {
+        let sql = "INSERT INTO questions
+            (id, tenant, learner, book, format, content, origin, quotes, state)
+            VALUES (?1, ?2, ?3, ?4, 'sample', '{}', 'book', ?5, 'active')";
+        let book = book.uuid().into_bytes();
+        let values = params![[number; 16], owner.0, owner.1, book, quotes];
+        old.execute(sql, values).unwrap();
+    }
+    drop(old);
+
+    let store = open(&file.path);
+
+    let places = run(store.question_places(&scope, book)).unwrap();
+    let found: Vec<Option<(u32, u32)>> = places
+        .iter()
+        .map(|placed| placed.place.map(|at| (at.page.get(), at.character)))
+        .collect();
+    assert_eq!(found, [None, None, Some((4, 9))]);
+    assert_eq!(version_of(&file.path), 6);
 }

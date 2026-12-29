@@ -4,6 +4,7 @@ mod jobs;
 mod labels;
 mod library;
 mod open;
+mod places;
 mod record;
 mod study;
 mod upgrade;

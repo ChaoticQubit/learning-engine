@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use contract::{BookId, JobId, Memory, PageIndex, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, Claim, ContentHash, FileStore, Job, JobState, JobStore, LibraryStore, NewJob, Question,
-    QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
+    Answer, Claim, ContentHash, FileStore, Job, JobState, JobStore, LibraryStore, NewJob,
+    PlacedQuestion, Question, QuestionState, Store, StoreError, StudyStore, Taken, Wanted,
 };
 use testkit::{FailedCases, MemoryStore, check_store, run, samples};
 
@@ -209,6 +209,14 @@ impl StudyStore for Faulty {
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
         let questions = self.real.questions(&self.scope(scope), book).await?;
         Ok(self.listed(questions))
+    }
+
+    async fn question_places(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<PlacedQuestion>, StoreError> {
+        self.real.question_places(&self.scope(scope), book).await
     }
 
     async fn set_state(
