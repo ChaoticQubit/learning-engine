@@ -34,6 +34,10 @@ impl Shelf {
         found
     }
 
+    pub(crate) fn forget(&self, key: Key) {
+        self.lock().retain(|(other, _)| *other != key);
+    }
+
     fn slot(&self, key: Key) -> Slot {
         let mut slots = self.lock();
         let kept = slots.iter().position(|(other, _)| *other == key);
