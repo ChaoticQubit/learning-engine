@@ -1,9 +1,13 @@
+mod changed;
+mod check;
 mod command;
 mod layers;
 mod problem;
+mod program;
 mod shape;
 mod workspace;
 
+pub use changed::affected;
 pub use command::{Command, CommandError, RunError, run};
 pub use problem::{Problem, Severity};
 pub use shape::{

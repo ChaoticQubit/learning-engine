@@ -44,14 +44,13 @@ fn member_problems(rules: &Rules, members: &[Member], member: &Member) -> Vec<Pr
     };
     let mut problems: Vec<_> = unknown.into_iter().collect();
     for dependency in member.dependencies() {
-        let dir = dependency.dir.as_deref();
-        match members.iter().find(|target| dir == Some(target.dir())) {
+        match members.iter().find(|target| dependency.names(target)) {
             Some(target) => {
                 let found =
                     group.and_then(|from| use_problem(rules, member, from, target, dependency.dev));
                 problems.extend(found);
             }
-            None if dir.is_some() => problems.push(path_problem(member, dependency)),
+            None if dependency.dir.is_some() => problems.push(path_problem(member, dependency)),
             None => problems.extend(outside_problems(rules, member, group, dependency)),
         }
     }

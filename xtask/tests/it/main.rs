@@ -1,3 +1,4 @@
+mod changed;
 mod layers;
 mod shape;
 mod workspace;
@@ -9,8 +10,13 @@ use std::process::{Command as Process, Output};
 use xtask::{Command, CommandError};
 
 fn xtask(args: &[&str]) -> Output {
+    xtask_in(Path::new("."), args)
+}
+
+fn xtask_in(dir: &Path, args: &[&str]) -> Output {
     Process::new(env!("CARGO_BIN_EXE_xtask"))
         .args(args)
+        .current_dir(dir)
         .output()
         .expect("the xtask binary starts")
 }
