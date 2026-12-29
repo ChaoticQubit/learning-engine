@@ -4,10 +4,10 @@ mod replace;
 use std::sync::Arc;
 
 use contract::{
-    BookId, CharRange, Content, NewQuestion, Origin, PageIndex, QuestionCard, QuestionId,
-    QuestionState, Quote, Scope, Timestamp, TypedContent,
+    BookId, BookQuestions, CharRange, Content, NewQuestion, Origin, PageIndex, QuestionCard,
+    QuestionId, QuestionState, Quote, Scope, Timestamp, TypedContent,
 };
-use feature_questions::{Listed, Questions, QuestionsError, Refusal};
+use feature_questions::{Questions, QuestionsError, Refusal};
 use gateway_store::{Question, StudyStore};
 use quiz::{Quiz, QuizError};
 use testkit::samples::{id, question, scope};
@@ -83,7 +83,7 @@ fn add(questions: &Questions, new: NewQuestion) -> Result<QuestionCard, Question
     run(questions.add(&me(), new))
 }
 
-fn listed(questions: &Questions) -> Listed {
+fn listed(questions: &Questions) -> BookQuestions {
     run(questions.of_book(&me(), book())).expect("listed")
 }
 

@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use contract::{BookId, NewQuestion, Origin, QuestionCard, QuestionId, Scope};
+use contract::{BookId, BookQuestions, NewQuestion, Origin, QuestionCard, QuestionId, Scope};
 use gateway_store::{Question, QuestionState, StudyStore};
 use quiz::Quiz;
 
-use crate::card::{Listed, card};
+use crate::card::card;
 use crate::error::{QuestionsError, Refusal};
 
 const MOST_QUOTES: usize = 5;
@@ -29,12 +29,16 @@ impl Questions {
         self.save(scope, checked(new)?).await
     }
 
-    pub async fn of_book(&self, scope: &Scope, book: BookId) -> Result<Listed, QuestionsError> {
+    pub async fn of_book(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<BookQuestions, QuestionsError> {
         let stored = self.store.questions(scope, book).await?;
         let total = stored.len();
         let cards: Vec<QuestionCard> = stored.into_iter().filter_map(|q| card(q).ok()).collect();
         let unreadable = u32::try_from(total - cards.len()).unwrap_or(u32::MAX);
-        Ok(Listed { cards, unreadable })
+        Ok(BookQuestions { cards, unreadable })
     }
 
     pub async fn accept(&self, scope: &Scope, id: QuestionId) -> Result<(), QuestionsError> {

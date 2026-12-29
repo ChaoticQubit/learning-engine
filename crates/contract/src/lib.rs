@@ -20,9 +20,9 @@ pub use id::{
     AnswerId, BookId, CaptureId, ConceptId, HighlightId, Id, JobId, LearnerId, NoteId, QuestionId,
     TenantId, kind,
 };
-pub use question::{NewQuestion, QuestionCard, QuestionState};
+pub use question::{BookQuestions, NewQuestion, QuestionCard, QuestionState};
 pub use quote::{CharRange, PageIndex, Quote, QuoteError, Rect};
 pub use scope::Scope;
-pub use session::{Judgement, Reply, StudyCard, Verdict};
+pub use session::{Judgement, Reply, StudyCard, StudyCards, Verdict};
 pub use study::{Grade, Memory, MemoryError, Origin, PageState, QualityIssue};
 pub use time::Timestamp;

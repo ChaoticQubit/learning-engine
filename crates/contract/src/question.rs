@@ -36,3 +36,10 @@ pub struct QuestionCard {
     pub origin: Origin,
     pub state: QuestionState,
 }
+
+/// The questions of a book, and how many more could not be read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BookQuestions {
+    pub cards: Vec<QuestionCard>,
+    pub unreadable: u32,
+}

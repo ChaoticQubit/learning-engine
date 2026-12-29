@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use contract::{Grade, Judgement, QuestionId, Reply, Scope, Timestamp, Verdict};
+use contract::{Grade, Judgement, QuestionId, Reply, Scope, StudyCards, Timestamp, Verdict};
 use gateway_store::{Answer, Grader, QuestionState, StudyStore};
 use schedule::Schedule;
 
 use crate::asked::Asked;
-use crate::cards::Cards;
+use crate::cards::cards_of;
 use crate::error::{Refusal, StudyError};
 
 const MOST_CARDS: u32 = 200;
@@ -31,7 +31,7 @@ impl Study {
         scope: &Scope,
         now: Timestamp,
         limit: u32,
-    ) -> Result<Cards, StudyError> {
+    ) -> Result<StudyCards, StudyError> {
         if !(1..=MOST_CARDS).contains(&limit) {
             return Err(Refusal::Limit.into());
         }
@@ -39,7 +39,7 @@ impl Study {
         loop {
             let due = self.store.due(scope, now, wanted).await?;
             let is_all = due.len() < wanted as usize;
-            let mut found = Cards::of(due);
+            let mut found = cards_of(due);
             if is_all || found.cards.len() >= limit as usize {
                 found.cards.truncate(limit as usize);
                 return Ok(found);
