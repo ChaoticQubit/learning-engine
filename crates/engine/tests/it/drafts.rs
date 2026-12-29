@@ -68,7 +68,7 @@ async fn app(model: &Arc<Gated>) -> (TempDir, Engine, BookId) {
     (dir, engine, book)
 }
 
-fn request() -> DraftsRequest {
+pub(crate) fn request() -> DraftsRequest {
     let kinds = vec![QuestionKind::Typed];
     DraftsRequest {
         page: PageIndex::new(0),

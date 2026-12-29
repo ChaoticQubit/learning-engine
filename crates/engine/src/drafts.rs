@@ -6,7 +6,7 @@ use contract::{
 };
 use feature_drafts::{Draft, DraftsError};
 use feature_library::{passage, quote};
-use gateway_model::{Model, ModelError};
+use gateway_model::Model;
 use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
@@ -103,22 +103,13 @@ fn slow() -> EngineError {
     EngineError::new(Code::Unavailable, "the model took too long")
 }
 
-fn no_model() -> EngineError {
+pub(crate) fn no_model() -> EngineError {
     EngineError::new(Code::NoModel, "no model is set up")
 }
 
 impl From<DraftsError> for EngineError {
     fn from(why: DraftsError) -> Self {
         let DraftsError::Model(why) = why;
-        let (code, message) = match why {
-            ModelError::Unreachable => {
-                (Code::NoModel, "the model is not running or did not answer")
-            }
-            ModelError::Rejected { status: Some(404) } => {
-                (Code::NoModel, "the model is not installed")
-            }
-            _ => (Code::Unavailable, "the model could not answer"),
-        };
-        Self::new(code, message)
+        why.into()
     }
 }

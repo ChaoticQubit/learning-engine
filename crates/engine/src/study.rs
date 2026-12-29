@@ -1,17 +1,25 @@
 use std::sync::Arc;
 
 use contract::{BookId, BookScore, Code, Judgement, Reply, Scope, StudyCards, Verdict};
+use feature_judge::Judge;
 use feature_study::StudyError;
+use gateway_model::Model;
 use gateway_store::Store;
 
+use crate::lines::Lines;
 use crate::{Clock, EngineError};
 
 /// What is due and how the answers went.
 #[derive(Clone)]
 pub struct Study {
-    inner: Arc<feature_study::Study>,
-    clock: Arc<dyn Clock>,
+    pub(crate) inner: Arc<feature_study::Study>,
+    pub(crate) clock: Arc<dyn Clock>,
     store: Arc<dyn Store>,
+    pub(crate) judge: Option<Judge>,
+    /// Who is having an answer ruled on.
+    pub(crate) rulings: Lines,
+    /// Who is saving an answer: what is read of the log stays true until saved.
+    pub(crate) saving: Lines,
 }
 
 impl Study {
@@ -20,10 +28,21 @@ impl Study {
             inner: Arc::new(feature_study::Study::new(store.clone())),
             clock,
             store,
+            judge: None,
+            rulings: Lines::default(),
+            saving: Lines::default(),
+        }
+    }
+
+    pub(crate) fn judging(self, model: Arc<dyn Model>) -> Self {
+        Self {
+            judge: Some(Judge::new(model)),
+            ..self
         }
     }
 
     pub async fn answer(&self, scope: &Scope, reply: &Reply) -> Result<Verdict, EngineError> {
+        let _saving = self.saving.wait(*scope).await;
         Ok(self.inner.answer(scope, self.clock.now(), reply).await?)
     }
 
@@ -39,6 +58,7 @@ impl Study {
     }
 
     pub async fn judge(&self, scope: &Scope, said: &Judgement) -> Result<Verdict, EngineError> {
+        let _saving = self.saving.wait(*scope).await;
         Ok(self.inner.judge(scope, self.clock.now(), said).await?)
     }
 }

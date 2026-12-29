@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 contract = { path = "../contract" }
 feature-drafts = { path = "../feature-drafts" }
+feature-judge = { path = "../feature-judge" }
 feature-library = { path = "../feature-library" }
 feature-questions = { path = "../feature-questions" }
 feature-study = { path = "../feature-study" }

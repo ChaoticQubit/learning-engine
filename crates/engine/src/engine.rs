@@ -63,9 +63,20 @@ impl Engine {
         }
     }
 
-    /// [`Self::with_model`] with the model of that name in Ollama on this machine.
+    /// [`Self::with_model`] and [`Self::with_judge`] with the model of that name
+    /// in Ollama on this machine.
     pub fn with_ollama(self, model: String) -> Result<Self, EngineError> {
-        Ok(self.with_model(ollama(model)?))
+        let model = ollama(model)?;
+        Ok(self.with_model(model.clone()).with_judge(model))
+    }
+
+    /// The engine with a model that judges answers in own words. It is sent the
+    /// learner's words: give only one the learner agreed to send them to.
+    pub fn with_judge(self, model: Arc<dyn Model>) -> Self {
+        Self {
+            study: self.study.clone().judging(model),
+            ..self
+        }
     }
 
     pub fn drafts(&self) -> Drafts {

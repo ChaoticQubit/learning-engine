@@ -1,6 +1,7 @@
 use std::fmt;
 
 use contract::Code;
+use gateway_model::ModelError;
 use gateway_pdf::PdfError;
 use gateway_store::StoreError;
 
@@ -64,5 +65,20 @@ impl From<&PdfError> for EngineError {
             _ => return Self::internal(),
         };
         Self::new(code, why.to_string())
+    }
+}
+
+impl From<ModelError> for EngineError {
+    fn from(why: ModelError) -> Self {
+        let (code, message) = match why {
+            ModelError::Unreachable => {
+                (Code::NoModel, "the model is not running or did not answer")
+            }
+            ModelError::Rejected { status: Some(404) } => {
+                (Code::NoModel, "the model is not installed")
+            }
+            _ => (Code::Unavailable, "the model could not answer"),
+        };
+        Self::new(code, message)
     }
 }
