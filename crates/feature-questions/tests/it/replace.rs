@@ -84,7 +84,10 @@ fn a_refused_replace_saves_nothing_and_rejects_nothing() {
     };
     let bad = replace(me(), 1, blank).expect_err("blank prompt");
     assert!(matches!(bad, QuestionsError::BadContent(_)), "{bad:?}");
-    let active = QuestionState::Active;
-    assert_eq!(states(&questions), [(id(1), active), (id(3), active)]);
+    run(questions.reject(&me(), id(3))).expect("rejected");
+    assert_eq!(replace(me(), 3, edited(2)), refused(Refusal::Rejected));
+    let kept = [(1, QuestionState::Active), (3, QuestionState::Rejected)];
+    let kept = kept.map(|(number, state)| (id(number), state));
+    assert_eq!(states(&questions), kept);
     assert_eq!(listed(&questions).unreadable, 0);
 }

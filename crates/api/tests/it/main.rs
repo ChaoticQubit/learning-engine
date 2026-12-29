@@ -1,5 +1,6 @@
 mod books;
 mod refusals;
+mod study;
 
 use api::{Access, Refused, RequestParts, Router, router};
 use axum::body::{Body, to_bytes};
