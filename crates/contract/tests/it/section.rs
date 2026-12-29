@@ -4,6 +4,7 @@ use pinned::pinned;
 #[test]
 fn a_section_names_its_role_places_and_counts() {
     let section = Section {
+        number: 4,
         title: "t".into(),
         level: 1,
         role: SectionRole::FrontMatter,
@@ -16,7 +17,7 @@ fn a_section_names_its_role_places_and_counts() {
         due: 1,
     };
     let json = concat!(
-        r#"{"title":"t","level":1,"role":"front-matter","start":{"page":2,"character":7},"#,
+        r#"{"number":4,"title":"t","level":1,"role":"front-matter","start":{"page":2,"character":7},"#,
         r#""end":null,"questions":3,"due":1}"#
     );
     pinned(section, json);

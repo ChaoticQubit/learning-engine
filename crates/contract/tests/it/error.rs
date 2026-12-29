@@ -18,6 +18,7 @@ fn every_code_is_written_in_kebab_case() {
         (Code::WrongContentType, r#""wrong-content-type""#),
         (Code::NotAllowed, r#""not-allowed""#),
         (Code::NoModel, r#""no-model""#),
+        (Code::OutOfDate, r#""out-of-date""#),
         (Code::Unknown, r#""unknown""#),
     ];
     for (code, word) in codes {

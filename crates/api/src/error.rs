@@ -60,6 +60,7 @@ fn status(code: Code) -> StatusCode {
     match code {
         Code::NotFound => StatusCode::NOT_FOUND,
         Code::Refused | Code::Locked | Code::NotReadable => StatusCode::UNPROCESSABLE_ENTITY,
+        Code::OutOfDate => StatusCode::CONFLICT,
         Code::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
         Code::BadFile | Code::BadRequest => StatusCode::BAD_REQUEST,
         Code::WrongContentType => StatusCode::UNSUPPORTED_MEDIA_TYPE,

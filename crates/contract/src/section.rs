@@ -25,6 +25,9 @@ pub struct Place {
 /// the book. Both counts take in the sections below.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Section {
+    /// Its place in the list of the book, from 0. A choice to practise names
+    /// it by this.
+    pub number: u32,
     pub title: String,
     /// 0 is the top.
     pub level: u8,
