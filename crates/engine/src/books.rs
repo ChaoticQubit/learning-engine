@@ -146,7 +146,7 @@ impl From<LibraryError> for EngineError {
             | LibraryError::TooMuchText
             | LibraryError::TooSlow
             | LibraryError::NoWords
-            | LibraryError::PassageTooLong => Code::Refused,
+            | LibraryError::PassageTooLong(_) => Code::Refused,
             _ => return Self::internal(),
         };
         Self::new(code, why.to_string())
