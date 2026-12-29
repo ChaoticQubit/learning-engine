@@ -165,6 +165,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gateway-pdf"
+version = "0.0.0"
+dependencies = [
+ "contract",
+]
+
+[[package]]
 name = "gateway-store"
 version = "0.0.0"
 dependencies = [
