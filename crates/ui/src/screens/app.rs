@@ -9,7 +9,9 @@ use crate::place::Place;
 use crate::screens::address::use_place;
 use crate::screens::book::book_screen::BookScreen;
 use crate::screens::books::Books;
+use crate::screens::chosen::ChosenStudy;
 use crate::screens::page::page_screen::PageScreen;
+use crate::screens::practice::use_practice_provider;
 use crate::screens::questions::list::QuestionList;
 use crate::screens::shell::Shell;
 use crate::screens::study::studying::Study;
@@ -24,6 +26,7 @@ pub fn start() {
 #[component]
 fn App() -> Element {
     use_context_provider(|| Rc::new(HttpBackend) as Rc<dyn Backend>);
+    use_practice_provider();
     let place = use_place();
     rsx! {
         Shell { place: place(),
@@ -36,7 +39,8 @@ fn App() -> Element {
                         BookScreen { key: "{book.uuid()}", book }
                     }
                 },
-                Place::Pick | Place::Chosen => rsx! {},
+                Place::Pick => rsx! {},
+                Place::Chosen => rsx! { ChosenStudy {} },
                 Place::Questions { book } => rsx! {
                     for book in [book] {
                         QuestionList { key: "{book.uuid()}", book }

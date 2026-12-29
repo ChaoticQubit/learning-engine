@@ -13,6 +13,7 @@ pub(crate) mod heading;
 pub(crate) mod icon;
 pub(crate) mod load;
 pub(crate) mod page;
+pub(crate) mod practice;
 pub(crate) mod questions;
 pub(crate) mod rows;
 pub(crate) mod scenery;
