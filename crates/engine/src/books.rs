@@ -4,7 +4,7 @@ use contract::{
     AddedBook, BookCard, BookId, BookView, CharRange, Code, PageIndex, PageView, Quote, Scope,
 };
 use feature_library::{Library, LibraryError, OpenBook, quote};
-use gateway_pdf::{LongestSide, PdfReader};
+use gateway_pdf::{LongestSide, PdfError, PdfReader};
 use gateway_store::Store;
 use tokio::runtime::Handle;
 
@@ -71,8 +71,7 @@ impl Books {
         book: BookId,
         page: PageIndex,
     ) -> Result<PageView, EngineError> {
-        let open = self.open(scope, book).await?;
-        blocking(move || Ok(open.page(page)?)).await
+        self.on_open(scope, book, move |open| open.page(page)).await
     }
 
     /// The page as a PNG whose longest side has `side` pixels.
@@ -85,8 +84,9 @@ impl Books {
     ) -> Result<Vec<u8>, EngineError> {
         let side = LongestSide::new(side)
             .map_err(|why| EngineError::new(Code::Refused, why.to_string()))?;
-        let open = self.open(scope, book).await?;
-        blocking(move || png(&open.picture(page, side)?)).await
+        let drawn = self.on_open(scope, book, move |open| open.picture(page, side));
+        let picture = drawn.await?;
+        blocking(move || png(&picture)).await
     }
 
     pub async fn quote(
@@ -98,6 +98,22 @@ impl Books {
     ) -> Result<Quote, EngineError> {
         let view = self.page(scope, book, page).await?;
         Ok(quote(page, &view, range)?)
+    }
+
+    /// Runs `job` on the open book. A book whose document failed may give
+    /// nothing more, so it is forgotten and the next request opens it again.
+    async fn on_open<T: Send + 'static>(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        job: impl FnOnce(&OpenBook) -> Result<T, LibraryError> + Send + 'static,
+    ) -> Result<T, EngineError> {
+        let open = self.open(scope, book).await?;
+        let done = blocking(move || Ok(job(&open))).await?;
+        if matches!(done, Err(LibraryError::Pdf(PdfError::Failed))) {
+            self.shelf.forget((*scope, book));
+        }
+        Ok(done?)
     }
 
     async fn open(&self, scope: &Scope, book: BookId) -> Result<OpenBook, EngineError> {

@@ -36,10 +36,15 @@ impl Engine {
 
     /// The engine on the database file at `path`, which is made when needed.
     pub fn open(path: &Path) -> Result<Self, EngineError> {
+        Self::open_with(path, Arc::new(LocalPdf))
+    }
+
+    /// Like [`Engine::open`], with the PDF reader the program chooses.
+    pub fn open_with(path: &Path, pdf: Arc<dyn PdfReader>) -> Result<Self, EngineError> {
         let store = SqliteStore::open(path)?;
         Ok(Self::new(Parts {
             store: Arc::new(store),
-            pdf: Arc::new(LocalPdf),
+            pdf,
             clock: Arc::new(SystemClock),
         }))
     }
