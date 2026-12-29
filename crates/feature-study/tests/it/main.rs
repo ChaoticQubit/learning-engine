@@ -2,6 +2,7 @@ mod answers;
 mod cards;
 mod overrule;
 mod refusals;
+mod score;
 
 use std::sync::Arc;
 

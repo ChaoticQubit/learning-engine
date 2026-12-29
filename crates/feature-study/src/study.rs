@@ -12,8 +12,8 @@ const MOST_CARDS: u32 = 200;
 
 /// Asks what is due and grades the answers. It reads no clock.
 pub struct Study {
-    store: Arc<dyn StudyStore>,
-    schedule: Schedule,
+    pub(crate) store: Arc<dyn StudyStore>,
+    pub(crate) schedule: Schedule,
 }
 
 impl Study {

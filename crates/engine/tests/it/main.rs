@@ -1,5 +1,6 @@
 mod books;
 mod failing;
+mod score;
 
 use std::path::Path;
 use std::sync::Arc;
