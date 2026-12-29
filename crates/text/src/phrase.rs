@@ -23,12 +23,15 @@ impl Phrase {
     /// least one of them first.
     pub fn compare(&self, typed: &Phrase) -> Closeness {
         let (expected, typed) = (self.words.as_slice(), typed.words.as_slice());
-        if expected.len() == typed.len() {
-            worst(expected, typed)
+        let by_word = (expected.len() == typed.len()).then(|| worst(expected, typed));
+        if by_word == Some(Closeness::Same) {
+            Closeness::Same
         } else if expected.is_empty() || typed.is_empty() {
             Closeness::Different
         } else if letters(expected).eq(letters(typed)) {
             joined(expected)
+        } else if let Some(closeness) = by_word {
+            closeness
         } else if holds_the_other(expected, typed) {
             Closeness::Unclear
         } else {

@@ -10,18 +10,17 @@ pub(crate) fn normalize(text: &str) -> String {
     compose(&lowered).chars().map(straighten).collect()
 }
 
-/// Keeps a raised number or a fraction apart from the digit before it, which
-/// NFKC would join: 10 to the power of 5 becomes "10^5", not "105". After
-/// anything but a digit the sign is dropped, so "x^2" is "x2".
-fn part_numbers(text: impl Iterator<Item = char>) -> String {
+/// Keeps a raised number or a fraction apart from what stands before it, which
+/// NFKC would join: 10 to the power of 5 becomes "10^5", not "105". Only a raised
+/// number right after a letter needs no sign, so "x^2" is "x2".
+fn part_numbers(mut text: impl Iterator<Item = char> + Clone) -> String {
     let mut parted = String::new();
     let mut before = ' ';
-    for letter in text {
-        let after_digit = before.is_numeric() && !is_raised(before);
+    while let Some(letter) = text.next() {
         match letter {
-            '^' if !after_digit => {}
-            _ if after_digit && is_raised(letter) => parted.extend(['^', letter]),
-            _ if after_digit && is_fraction(letter) => parted.extend([' ', letter]),
+            '^' if before.is_alphabetic() && starts_a_number(text.clone()) => {}
+            _ if needs_a_sign(before, letter) => parted.extend(['^', letter]),
+            _ if before.is_numeric() && is_fraction(letter) => parted.extend([' ', letter]),
             _ => parted.push(letter),
         }
         before = letter;
@@ -29,10 +28,26 @@ fn part_numbers(text: impl Iterator<Item = char>) -> String {
     parted
 }
 
+fn starts_a_number(mut text: impl Iterator<Item = char>) -> bool {
+    let first = text.next();
+    let is_sign = first.is_some_and(|letter| letter == '+' || letter == '-' || is_dash(letter));
+    let digit = if is_sign { text.next() } else { first };
+    digit.is_some_and(char::is_numeric)
+}
+
+/// Whether a raised letter or digit has to be told apart from what it raises.
+fn needs_a_sign(before: char, letter: char) -> bool {
+    let is_letter = matches!(letter, '\u{2071}' | '\u{207f}');
+    is_raised(letter)
+        && !is_raised(before)
+        && !before.is_whitespace()
+        && (is_letter || !before.is_alphabetic())
+}
+
 fn is_raised(letter: char) -> bool {
     matches!(
         letter,
-        '\u{b2}' | '\u{b3}' | '\u{b9}' | '\u{2070}'..='\u{207e}'
+        '\u{b2}' | '\u{b3}' | '\u{b9}' | '\u{2070}'..='\u{207f}'
     )
 }
 

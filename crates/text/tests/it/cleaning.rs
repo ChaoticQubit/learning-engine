@@ -31,6 +31,9 @@ fn symbols_that_carry_meaning_stay() {
         ("5", "-5", Closeness::Different),
         ("C++", "C", Closeness::Different),
         ("10%", "10", Closeness::Different),
+        ("a^b", "ab", Closeness::Different),
+        ("^", "", Closeness::Different),
+        ("-.x", "-0.x", Closeness::Different),
     ]);
 }
 
@@ -44,6 +47,10 @@ fn a_raised_number_is_not_part_of_the_number_before_it() {
         ("x\u{b2}", "x^2", Closeness::Same),
         ("Ca\u{b2}\u{207a}", "Ca2+", Closeness::Same),
         ("H\u{2082}O", "h2o", Closeness::Same),
+        ("\u{b2}\u{b3}\u{2075}U", "235U", Closeness::Same),
+        ("(a+b)\u{b2}", "(a+b)^2", Closeness::Same),
+        ("2\u{207f}", "2^n", Closeness::Same),
+        ("x\u{207f}", "x^n", Closeness::Same),
     ]);
 }
 

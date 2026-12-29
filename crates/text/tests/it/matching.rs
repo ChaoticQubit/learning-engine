@@ -74,6 +74,8 @@ fn phrases_compare_word_by_word_and_as_a_run() {
         ),
         ("cell wall", "cell ball", Closeness::Different),
         ("black bird", "blackbird", Closeness::Same),
+        ("ice cream", "icec ream", Closeness::Same),
+        ("1 23", "12 3", Closeness::Unclear),
         ("5kg", "5 kg", Closeness::Unclear),
         ("mitosis", "not mitosis", Closeness::Unclear),
         ("the cell wall", "cell wall", Closeness::Unclear),

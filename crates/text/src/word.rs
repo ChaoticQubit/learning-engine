@@ -63,10 +63,12 @@ impl Word {
     }
 }
 
-/// Writes ".5" as "0.5", also after a sign.
+/// Writes ".5" as "0.5", also after a sign, and leaves ".x" alone.
 fn with_leading_zero(text: &str) -> String {
     let (sign, number) = text.split_at(usize::from(text.starts_with(['-', '+'])));
-    let zero = if number.starts_with('.') { "0" } else { "" };
+    let decimals = number.strip_prefix('.');
+    let is_decimal = decimals.is_some_and(|rest| rest.starts_with(char::is_numeric));
+    let zero = if is_decimal { "0" } else { "" };
     format!("{sign}{zero}{number}")
 }
 
