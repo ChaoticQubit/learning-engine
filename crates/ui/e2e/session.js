@@ -1,0 +1,204 @@
+// What every script shares: one browser context of its own, the watch on what
+// goes wrong, and the steps a learner takes. compose.sh puts it before a script.
+async (page, settings) => {
+  const { base, videos, shots, control, phone = false, touch = false } = settings;
+  const size = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  const record = videos && !phone && { recordVideo: { dir: videos, size } };
+  const context = await page.context().browser().newContext({ viewport: size, hasTouch: phone || touch, ...record });
+  const began = Date.now();
+  const app = await context.newPage();
+  const problems = [];
+  const expected = [];
+  const waits = [];
+  const note = (kind, url, what) => problems.push(`${kind} ${url.replace(base, '')} ${what}`);
+  app.on('console', (m) => m.type() === 'error' && note('console', m.location().url, m.text()));
+  app.on('pageerror', (e) => note('thrown', '', e.message));
+  app.on('requestfailed', (r) => note('failed', r.url(), r.failure().errorText));
+  app.on('response', (r) => r.status() >= 400 && note('status', r.url(), r.status()));
+
+  const ensure = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const see = (text) => app.getByText(text).first().waitFor({ timeout: 90000 });
+  const button = (name) => app.getByRole('button', { name, exact: true });
+  const link = (name) => app.getByRole('link', { name, exact: true });
+  const field = (name) => app.getByLabel(name, { exact: true });
+  const heading = (name) => app.getByRole('heading', { name, exact: true }).waitFor();
+  const book = (title) => app.locator('.book', { hasText: title });
+  const pause = () => app.waitForTimeout(1200);
+  // A label over its field leaves room for the ring of the focus, and a label
+  // beside it stays on one line.
+  const crowded = () =>
+    app.evaluate(() =>
+      [...document.querySelectorAll('label')].flatMap((label) => {
+        const words = [...label.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+        const field = label.control;
+        if (!words || !field || ['radio', 'checkbox', 'file'].includes(field.type)) return [];
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const text = range.getBoundingClientRect();
+        const box = field.getBoundingClientRect();
+        const above = box.top >= text.top + text.height / 2;
+        const ok = above ? box.top - text.bottom >= 5 : range.getClientRects().length === 1;
+        return ok ? [] : [words.textContent];
+      }),
+    );
+  // Buttons stand apart, so that a finger meant for one does not press another.
+  const touching = () =>
+    app.evaluate(() => {
+      const all = [...document.querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0);
+      const boxes = all.map((button) => [button.textContent, button.getBoundingClientRect()]);
+      return boxes.flatMap(([name, a], at) =>
+        boxes.slice(at + 1).flatMap(([other, b]) => {
+          const across = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+          const down = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+          return across < 4 && down < 4 ? [`${name} and ${other}`] : [];
+        }),
+      );
+    });
+  let stages = 0;
+  const stage = async (name) => {
+    await pause();
+    const [wide, width] = await app.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ensure(wide <= width, `${name}: the screen is ${wide} wide in ${width}`);
+    stages += 1;
+    if (shots) await app.screenshot({ path: `${shots}-${size.width}-${stages}-${name}.png` });
+    const close = await crowded();
+    ensure(close.length === 0, `${name}: crowded labels: ${close}`);
+    const met = await touching();
+    ensure(met.length === 0, `${name}: buttons touch: ${met}`);
+  };
+  const picture = () => app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+  const addBook = async (file, title) => {
+    await app.locator('input[type=file]').setInputFiles(file);
+    await field('Title').fill(title);
+    await button('Add book').click();
+    await book(title).waitFor({ timeout: 90000 });
+  };
+  const openBook = async (title) => {
+    await link(`Open ${title}`).press('Enter');
+    await picture();
+  };
+  const toPage = async (number) => {
+    await field('Go to page').fill(String(number));
+    await field('Go to page').press('Enter');
+    await see(`Page ${number} of`);
+    await picture();
+  };
+  const choose = async (from, words) => {
+    await app.locator('#sheet').focus();
+    await app.keyboard.press('Escape');
+    for (let i = 0; i < from; i++) await app.keyboard.press('ArrowRight');
+    for (let i = 1; i < words; i++) await app.keyboard.press('Shift+ArrowRight');
+    await button('Make a question').waitFor();
+  };
+  // Words `from` to `from + count - 1` of the shown page, dragged over with the
+  // mouse, or with a finger on a phone.
+  const sweep = async (number, from, count) => {
+    const view = await app.evaluate(async (number) => {
+      const book = location.hash.split('/')[2];
+      return (await fetch(`/v1/books/${book}/pages/${number - 1}`)).json();
+    }, number);
+    await app.locator('#sheet').evaluate((sheet) => sheet.scrollIntoView());
+    const sheet = await app.locator('#sheet').boundingBox();
+    const [first, last] = [from - 1, from + count - 2].map((at) => {
+      const { place } = view.words[at];
+      return {
+        x: sheet.x + ((place.left + place.right) / 2) * sheet.width,
+        y: sheet.y + ((place.top + place.bottom) / 2) * sheet.height,
+      };
+    });
+    await (phone ? finger(first, last) : drag(first, last));
+    await button('Make a question').waitFor();
+  };
+  const drag = async (first, last) => {
+    await app.mouse.move(first.x, first.y);
+    await app.mouse.down();
+    await app.mouse.move(last.x, last.y, { steps: 20 });
+    await app.mouse.up();
+  };
+  const finger = async (first, last) => {
+    const cdp = await context.newCDPSession(app);
+    const touch = (type, point) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
+    await touch('touchStart', first);
+    await touch('touchEnd');
+    await touch('touchStart', first);
+    for (let i = 1; i <= 10; i++) {
+      const x = first.x + ((last.x - first.x) * i) / 10;
+      await touch('touchMove', { x, y: first.y + ((last.y - first.y) * i) / 10 });
+    }
+    await touch('touchEnd');
+  };
+  // Questions made through the program itself, each on a passage of its own.
+  // One with `about` is made on the passage that begins with those words.
+  const seed = (title, number, contents) =>
+    app.evaluate(async ({ title, number, contents }) => {
+      const ask = async (path, body) => {
+        const headers = { 'content-type': 'application/json' };
+        const sent = body && { method: 'POST', headers, body: JSON.stringify(body) };
+        const reply = await fetch(path, sent || {});
+        if (!reply.ok) throw new Error(`${path}: ${reply.status} ${await reply.text()}`);
+        return reply.json();
+      };
+      const { id } = (await ask('/v1/books')).find((card) => card.title === title);
+      const read = `/v1/books/${id}/pages/${number - 1}`;
+      const { text, words } = await ask(read);
+      for (const [at, { about, ...content }] of contents.entries()) {
+        const named = words.findIndex((word) => text.slice(word.range.start).startsWith(about));
+        if (about && named < 0) throw new Error(`the page has no words: ${about}`);
+        const first = about ? named : at * 12;
+        const passage = words.slice(first, first + 12);
+        const range = { start: passage[0].range.start, end: passage.at(-1).range.end };
+        const quotes = [await ask(`${read}/quote`, range)];
+        await ask('/v1/questions', { id: crypto.randomUUID(), book: id, content, quotes });
+      }
+    }, { title, number, contents });
+  const answers = async () => {
+    try {
+      await context.request.get(`${base}/v1/books`, { timeout: 1000 });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // program.sh stops or starts the program when the file of that name appears.
+  const program = async (wanted) => {
+    await app.screenshot({ path: `${control}/${wanted}.png` });
+    for (let i = 0; i < 100 && (await answers()) !== (wanted === 'start'); i++) {
+      await app.waitForTimeout(100);
+    }
+    ensure((await answers()) === (wanted === 'start'), `the program did not ${wanted}`);
+  };
+  const waiting = async (wait) => {
+    const start = (Date.now() - began) / 1000;
+    await wait();
+    waits.push([start, (Date.now() - began) / 1000]);
+  };
+  const expect = (pattern) => expected.push(pattern);
+  const judge = () => {
+    const unexpected = problems.filter((p) => !expected.some((e) => e.test(p)));
+    ensure(unexpected.length === 0, unexpected.join('\n'));
+    const absent = expected.filter((e) => !problems.some((p) => e.test(p)));
+    ensure(absent.length === 0, `expected, and did not happen: ${absent.join(' ')}`);
+  };
+  const kit = {
+    settings, context, app, ensure, see, button, link, field, heading, book, pause, stage,
+    picture, addBook, openBook, toPage, choose, sweep, seed, program, waiting, expect,
+  };
+  kit.run = async (script) => {
+    let result;
+    try {
+      result = await script(kit);
+      judge();
+    } catch (error) {
+      const shown = await app.locator('body').innerText().catch(() => '');
+      if (shots) await app.screenshot({ path: `${shots}-failed.png` }).catch(() => {});
+      throw new Error(`${error.message}\nSeen: ${problems.join('; ')}\nShown: ${shown}`);
+    } finally {
+      await context.close();
+    }
+    return { ...result, waits, video: record ? await app.video().path() : null };
+  };
+  return kit;
+}
