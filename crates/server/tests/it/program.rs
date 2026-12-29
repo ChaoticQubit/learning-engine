@@ -58,7 +58,7 @@ fn a_model_is_used_only_when_one_is_named() {
     let mut command = program();
     command.arg("--data").arg(data.path());
     command.args(["--ollama", "no-such-model:0b"]);
-    let named = Server::of(command);
+    let named = Server::of(command, data.path());
     let answer = named.post(drafts, "application/json", body);
     assert_eq!(answer.status, 404);
     named.stop();
@@ -70,7 +70,6 @@ mod unix {
     use std::io::Write;
     use std::net::TcpStream;
     use std::os::unix::fs::PermissionsExt;
-    use std::process::Command;
     use std::thread::sleep;
     use std::time::{Duration, Instant};
 
@@ -83,22 +82,16 @@ mod unix {
         let home = TempDir::new().expect("a folder");
         let mut command = program();
         command.env("HOME", home.path()).env_remove("XDG_DATA_HOME");
-        Server::of(command).stop();
         let below = if cfg!(target_os = "macos") {
             "Library/Application Support/learning-engine"
         } else {
             ".local/share/learning-engine"
         };
         let folder = home.path().join(below);
+        Server::of(command, &folder).stop();
         let rights = folder.metadata().expect("the folder").permissions();
         assert_eq!(rights.mode() & 0o777, 0o700);
         assert!(folder.join("learning.db").is_file());
-    }
-
-    fn interrupt(server: &Server) {
-        let id = server.child.id().to_string();
-        let sent = Command::new("kill").args(["-INT", &id]).status();
-        assert!(sent.expect("kill runs").success());
     }
 
     /// Sends the head of a request and holds its body back.
@@ -106,8 +99,10 @@ mod unix {
         let mut stream = server.connect();
         let head = format!(
             "POST /v1/questions HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\
-             content-type: application/json\r\ncontent-length: 2\r\n\r\n",
-            server.host()
+             content-type: application/json\r\nauthorization: {}\r\n\
+             content-length: 2\r\n\r\n",
+            server.host(),
+            server.bearer()
         );
         stream.write_all(head.as_bytes()).expect("sent");
         sleep(Duration::from_millis(500));
@@ -119,7 +114,7 @@ mod unix {
         let data = TempDir::new().expect("a folder");
         let mut server = Server::start(data.path());
         let mut running = half_sent(&server);
-        interrupt(&server);
+        server.interrupt();
         sleep(Duration::from_millis(500));
         running.write_all(b"{}").expect("sent");
         assert_eq!(answer(running).status, 400);
@@ -132,7 +127,7 @@ mod unix {
         let mut server = Server::start(data.path());
         let _running = half_sent(&server);
         let told = Instant::now();
-        interrupt(&server);
+        server.interrupt();
         assert!(server.ended().success());
         let waited = told.elapsed();
         assert!((9..20).contains(&waited.as_secs()), "{waited:?}");

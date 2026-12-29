@@ -58,7 +58,12 @@ fn another_website_cannot_reach_the_program() {
     let host = server.host();
     let local = format!("localhost:{}", server.port);
     let own = format!("http://{local}");
-    let headers = [("host", local.as_str()), ("origin", own.as_str())];
+    let key = server.bearer();
+    let headers = [
+        ("host", local.as_str()),
+        ("origin", own.as_str()),
+        ("authorization", &key),
+    ];
     assert_eq!(server.send("GET /v1/books", &headers, b"").status, 200);
     let refused = [
         ("host", "evil.example"),
@@ -95,6 +100,6 @@ fn the_screens_of_a_folder_are_served() {
     let mut command = program();
     command.arg("--data").arg(data.path());
     command.arg("--screens").arg(screens.path());
-    let server = Server::of(command);
+    let server = Server::of(command, data.path());
     assert_eq!(server.get("/").body, b"<p>home</p>");
 }

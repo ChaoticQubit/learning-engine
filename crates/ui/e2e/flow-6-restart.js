@@ -44,7 +44,11 @@ async (kit) => {
   await see('The program is not running.');
   await stage('stopped');
   await kit.program('start');
+  kit.expect(/(status|console) \/v1\/.*401/);
   await button('Try again').click();
+  await see('This window cannot use the app.');
+  await stage('earlier-key');
+  await kit.enter();
   await see('2 of 3 questions answered');
   await app.reload();
   const after = await all('after');

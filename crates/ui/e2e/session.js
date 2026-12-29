@@ -1,11 +1,23 @@
 // What every script shares: one browser context of its own, the watch on what
 // goes wrong, and the steps a learner takes. compose.sh puts it before a script.
+// Every script also takes `entry`: the page open.html in the data folder of the
+// program, or a list of them, one for each program the script speaks to.
 async (page, given) => {
   const settings = { ...given, base: given.base.replace(/\/$/, '') };
   const { base, videos, shots, control, phone = false, touch = false } = settings;
   const size = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
   const record = videos && !phone && { recordVideo: { dir: videos, size } };
   const context = await page.context().browser().newContext({ viewport: size, hasTouch: phone || touch, ...record });
+  // A script's own calls, made by path, carry the key of the tab. The screens
+  // make theirs from a Request, which is left alone, so they have to do it.
+  await context.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    window.fetch = (what, init = {}) => {
+      if (typeof what !== 'string' || !what.startsWith('/v1/')) return real(what, init);
+      const authorization = `Bearer ${sessionStorage.getItem('key')}`;
+      return real(what, { ...init, headers: { ...init.headers, authorization } });
+    };
+  });
   const began = Date.now();
   const app = await context.newPage();
   const problems = [];
@@ -171,6 +183,16 @@ async (page, given) => {
     }
     ensure((await answers()) === (wanted === 'start'), `the program did not ${wanted}`);
   };
+  // Opens the page the program wrote, as `--open` does, and comes back to the
+  // screen that was shown.
+  const enter = async () => {
+    const shown = app.url().split('#')[1];
+    for (const file of [].concat(settings.entry)) {
+      await app.goto(encodeURI(`file://${file}`));
+      await app.waitForFunction(() => sessionStorage.getItem('key') && !location.hash.includes('key='));
+    }
+    if (shown) await app.goto(`${base}/#${shown}`);
+  };
   const waiting = async (wait) => {
     const start = (Date.now() - began) / 1000;
     await wait();
@@ -185,11 +207,12 @@ async (page, given) => {
   };
   const kit = {
     settings, context, app, ensure, see, button, link, field, heading, book, pause, stage,
-    picture, addBook, openBook, toPage, choose, sweep, seed, program, waiting, expect,
+    picture, addBook, openBook, toPage, choose, sweep, seed, program, waiting, expect, enter,
   };
   kit.run = async (script) => {
     let result;
     try {
+      await enter();
       result = await script(kit);
       judge();
     } catch (error) {

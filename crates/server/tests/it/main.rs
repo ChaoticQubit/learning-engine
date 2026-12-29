@@ -1,4 +1,5 @@
 mod app;
+mod caller;
 mod limits;
 mod program;
 
@@ -15,6 +16,7 @@ const PATIENCE: Duration = Duration::from_secs(150);
 struct Server {
     child: Child,
     port: u16,
+    key: String,
 }
 
 struct Answer {
@@ -43,11 +45,12 @@ impl Server {
     fn start(data: &Path) -> Self {
         let mut command = program();
         command.arg("--data").arg(data);
-        Self::of(command)
+        Self::of(command, data)
     }
 
     /// Runs `command` on a free port and waits for the line that says where.
-    fn of(mut command: Command) -> Self {
+    /// The key is read where the program leaves it, in its `data` folder.
+    fn of(mut command: Command, data: &Path) -> Self {
         command.args(["--port", "0"]).stdout(Stdio::piped());
         let mut child = command.spawn().expect("the program starts");
         let out = child.stdout.take().expect("a pipe");
@@ -55,9 +58,18 @@ impl Server {
         BufReader::new(out).read_line(&mut line).expect("a line");
         let port = line.trim().strip_prefix("ready on http://127.0.0.1:");
         let port = port.and_then(|port| port.parse().ok());
-        let mut server = Self { child, port: 0 };
+        let mut server = Self {
+            child,
+            port: 0,
+            key: String::new(),
+        };
         server.port = port.unwrap_or_else(|| panic!("no address in {line:?}"));
+        server.key = key_in(data);
         server
+    }
+
+    fn bearer(&self) -> String {
+        format!("Bearer {}", self.key)
     }
 
     fn host(&self) -> String {
@@ -84,14 +96,27 @@ impl Server {
     }
 
     fn get(&self, path: &str) -> Answer {
-        let host = self.host();
-        self.send(&format!("GET {path}"), &[("host", &host)], b"")
+        let (host, key) = (self.host(), self.bearer());
+        let headers = [("host", host.as_str()), ("authorization", &key)];
+        self.send(&format!("GET {path}"), &headers, b"")
     }
 
     fn post(&self, path: &str, kind: &str, body: &[u8]) -> Answer {
-        let host = self.host();
-        let headers = [("host", host.as_str()), ("content-type", kind)];
+        let (host, key) = (self.host(), self.bearer());
+        let headers = [
+            ("host", host.as_str()),
+            ("content-type", kind),
+            ("authorization", &key),
+        ];
         self.send(&format!("POST {path}"), &headers, body)
+    }
+
+    /// Tells the program to stop, as Ctrl+C does.
+    #[cfg(unix)]
+    fn interrupt(&self) {
+        let id = self.child.id().to_string();
+        let sent = Command::new("kill").args(["-INT", &id]).status();
+        assert!(sent.expect("kill runs").success());
     }
 
     fn ended(&mut self) -> ExitStatus {
@@ -116,6 +141,16 @@ impl Drop for Server {
         _ = self.child.kill();
         _ = self.child.wait();
     }
+}
+
+/// The key in the page that leads the learner to the program.
+fn key_in(data: &Path) -> String {
+    let page = std::fs::read_to_string(data.join("open.html")).expect("the page");
+    let after = page.split_once("#key=").expect("a key").1;
+    after
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect()
 }
 
 fn answer(mut stream: TcpStream) -> Answer {
