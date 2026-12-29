@@ -71,6 +71,7 @@ crates = ["xtask"]
 
 [only]
 genai = "model-http"
+reqwest = "model-http"
 rusqlite = "store-sqlite"
 sqlite-vec = "store-sqlite"
 oar-ocr = "ocr-local"
