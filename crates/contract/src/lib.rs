@@ -7,6 +7,9 @@ mod error;
 mod event;
 mod feature;
 mod id;
+mod longest_side;
+mod picture;
+mod picture_error;
 mod question;
 mod quote;
 mod scope;
@@ -27,6 +30,9 @@ pub use id::{
     AnswerId, BookId, CaptureId, ConceptId, HighlightId, Id, JobId, LearnerId, NoteId, QuestionId,
     TenantId, kind,
 };
+pub use longest_side::LongestSide;
+pub use picture::{Colour, Grey, Picture, PixelKind};
+pub use picture_error::PictureError;
 pub use question::{BookQuestions, NewQuestion, QuestionCard, QuestionState};
 pub use quote::{CharRange, PageIndex, Quote, QuoteError, Rect};
 pub use scope::Scope;

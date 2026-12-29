@@ -50,13 +50,9 @@ fn errors_say_what_was_wrong() {
         page: PageIndex::new(7),
         count: 5,
     };
-    let pixels = Picture::new(2, 3, vec![0; 5]).expect_err("too few bytes");
-    let side = LongestSide::new(8_001).expect_err("too long");
     let cases = [
         (count.to_string(), vec!["index 7", "5 pages"]),
         (PdfError::Locked.to_string(), vec!["password"]),
-        (pixels.to_string(), vec!["5 bytes", "2 x 3"]),
-        (side.to_string(), vec!["8001", "1 to 8000"]),
     ];
 
     for (text, parts) in cases {
@@ -113,61 +109,12 @@ fn words_made_wrong_are_refused() {
 }
 
 #[test]
-fn a_picture_keeps_its_size_and_pixels() {
-    let pixels: Vec<u8> = (0..24).collect();
-    let picture = Picture::new(3, 2, pixels.clone()).expect("a picture");
-
-    assert_eq!((picture.width(), picture.height()), (3, 2));
-    assert_eq!(picture.pixels(), pixels);
-}
-
-#[test]
-fn a_picture_with_a_wrong_size_is_refused() {
-    let count = |width, height, bytes| ValueError::PixelCount {
-        width,
-        height,
-        bytes,
-    };
-    let cases = [
-        (0, 1, 0, ValueError::NoSide),
-        (1, 0, 0, ValueError::NoSide),
-        (3, 2, 23, count(3, 2, 23)),
-        (3, 2, 25, count(3, 2, 25)),
-        (1 << 30, 1, 0, count(1 << 30, 1, 0)),
-        (1 << 16, 1 << 16, 0, count(1 << 16, 1 << 16, 0)),
-        (u32::MAX, u32::MAX, 4, count(u32::MAX, u32::MAX, 4)),
-    ];
-    for (width, height, bytes, refused) in cases {
-        let made = Picture::new(width, height, vec![0; bytes]);
-
-        assert_eq!(made, Err(refused), "{width} x {height}, {bytes} bytes");
-    }
-}
-
-#[test]
-fn the_longest_side_is_1_to_8000() {
-    for side in [1, 8_000] {
-        assert_eq!(LongestSide::new(side).map(LongestSide::get), Ok(side));
-    }
-    for side in [0, 8_001, u32::MAX] {
-        let refused = Err(ValueError::LongestSide { side });
-
-        assert_eq!(LongestSide::new(side), refused);
-    }
-}
-
-#[test]
 fn debug_prints_counts_and_no_content() {
     let words = page("zyzzyva é", &[(0, 7)]).expect("valid words");
-    let picture = Picture::new(2, 1, vec![171; 8]).expect("a picture");
 
     assert_eq!(
         format!("{words:?}"),
         "PageWords { characters: 9, words: 1 }"
-    );
-    assert_eq!(
-        format!("{picture:?}"),
-        "Picture { width: 2, height: 1, bytes: 8 }"
     );
 }
 

@@ -1,4 +1,4 @@
-use crate::ValueError;
+use crate::PictureError;
 
 pub(crate) const MAX_LONGEST_SIDE: u32 = 8_000;
 
@@ -9,9 +9,9 @@ pub(crate) const MAX_LONGEST_SIDE: u32 = 8_000;
 pub struct LongestSide(u32);
 
 impl LongestSide {
-    pub fn new(side: u32) -> Result<Self, ValueError> {
+    pub fn new(side: u32) -> Result<Self, PictureError> {
         if !(1..=MAX_LONGEST_SIDE).contains(&side) {
-            return Err(ValueError::LongestSide { side });
+            return Err(PictureError::LongestSide { side });
         }
         Ok(Self(side))
     }
