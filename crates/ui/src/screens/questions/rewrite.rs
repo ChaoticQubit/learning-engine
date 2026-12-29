@@ -6,11 +6,12 @@ use crate::screens::load::use_load;
 use crate::screens::questions::form::{QuestionForm, Writing};
 use crate::screens::study::focus::take_focus;
 
-/// Offers to write anew a question that keeps being forgotten.
+/// Offers to write anew a question that keeps being forgotten. `saved` turns
+/// true when a new one has taken its place.
 #[component]
-pub(crate) fn Rewrite(book: BookId, question: QuestionId) -> Element {
+pub(crate) fn Rewrite(book: BookId, question: QuestionId, saved: Signal<bool>) -> Element {
     let mut open = use_signal(|| false);
-    let mut saved = use_signal(|| false);
+    let mut saved = saved;
     rsx! {
         p { "This question keeps slipping, so it is set aside. Writing it in another way may help." }
         if open() {

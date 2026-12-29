@@ -10,6 +10,7 @@ async (kit) => {
   const contents = [
     typed('Which unit measures a plane angle?', 'radian'),
     { ...typed('How many derived units have special names?', '22'), wrong: ['29'] },
+    { ...typed('How many base units are there?', '7'), wrong: ['8'] },
     { format: 'choice', prompt: 'Which is derived?', options: ['the metre', 'the newton'], right: 1 },
     { format: 'cloze', before: 'The unit ', after: ' is the neutral element.', accepted: ['one'], wrong: [] },
   ];
@@ -26,7 +27,29 @@ async (kit) => {
     await app.keyboard.press('Enter');
     await next.waitFor({ state: 'detached' }).catch(() => {});
   };
+  const slipping = () =>
+    app.route('**/v1/study/answers', async (route) => {
+      const response = await route.fetch();
+      const verdict = await response.json();
+      await route.fulfill({ response, json: { ...verdict, needs_rewrite: true } });
+    });
+  const rewrite = async (prompt) => {
+    await button('Rewrite the question').press('Enter');
+    await app.getByLabel('Question', { exact: true }).fill(prompt);
+    await step();
+    await button('Save').press('Enter');
+    await see('The new question is saved.');
+  };
   const answers = {
+    'How many base units are there?': async () => {
+      await slipping();
+      await reply('8');
+      await heading('Not right');
+      await app.unroute('**/v1/study/answers');
+      await button('I was right').waitFor();
+      await rewrite('How many units are base units?');
+      ensure((await button('I was right').count()) === 0, 'a replaced question was overruled');
+    },
     'How many derived units have special names?': async () => {
       await reply('29');
       await heading('Not right');
@@ -51,11 +74,7 @@ async (kit) => {
       await heading('Right');
     },
     'Which is derived?': async () => {
-      await app.route('**/v1/study/answers', async (route) => {
-        const response = await route.fetch();
-        const verdict = await response.json();
-        await route.fulfill({ response, json: { ...verdict, needs_rewrite: true } });
-      });
+      await slipping();
       await app.getByLabel('I am guessing').press('Space');
       await step();
       const sent = app.waitForRequest('**/v1/study/answers');
@@ -65,11 +84,7 @@ async (kit) => {
       await app.unroute('**/v1/study/answers');
       ensure(help === 'used' && taken >= 900, `a guess was sent as ${help}, ${taken} ms`);
       ensure((await button('I was right').count()) === 0, 'a choice was overruled');
-      await button('Rewrite the question').press('Enter');
-      await app.getByLabel('Question', { exact: true }).fill('Which of these is a derived unit?');
-      await step();
-      await button('Save').press('Enter');
-      await see('The new question is saved.');
+      await rewrite('Which of these is a derived unit?');
     },
     'The unit ____ is the neutral element.': async () => {
       await step();
@@ -111,11 +126,11 @@ async (kit) => {
   }, contents);
 
   await app.getByRole('link', { name: 'Today', exact: true }).press('Enter');
-  await see('5 questions wait.');
+  await see('6 questions wait.');
   await step();
   await app.getByRole('link', { name: 'Study', exact: true }).press('Enter');
-  for (let turn = 1; turn <= 5; turn++) {
-    await see(`Question ${turn} of 5`);
+  for (let turn = 1; turn <= 6; turn++) {
+    await see(`Question ${turn} of 6`);
     const prompt = await app.locator('#question').innerText();
     await answers[prompt]();
     prompts[turn] = prompt;
@@ -127,7 +142,7 @@ async (kit) => {
   const summary = await app.locator('.study').innerText();
   await step();
   await app.getByRole('link', { name: 'Back to Today' }).press('Enter');
-  await see('1 question waits.');
+  await see('2 questions wait.');
   await step();
 
   await app.setViewportSize({ width: 390, height: 844 });
