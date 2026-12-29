@@ -3,7 +3,7 @@ use serde_json::json;
 use tempfile::TempDir;
 use testkit::samples::id;
 
-use crate::{Server, program};
+use crate::Server;
 
 const JSON: &str = "application/json";
 
@@ -95,11 +95,6 @@ fn another_website_cannot_reach_the_program() {
 #[test]
 fn the_screens_of_a_folder_are_served() {
     let data = TempDir::new().expect("a folder");
-    let screens = TempDir::new().expect("a folder");
-    std::fs::write(screens.path().join("index.html"), "<p>home</p>").expect("a file");
-    let mut command = program();
-    command.arg("--data").arg(data.path());
-    command.arg("--screens").arg(screens.path());
-    let server = Server::of(command, data.path());
+    let server = Server::with_start_page(data.path(), b"<p>home</p>");
     assert_eq!(server.get("/").body, b"<p>home</p>");
 }

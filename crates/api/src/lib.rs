@@ -6,10 +6,12 @@ mod guard;
 mod input;
 mod pages;
 mod patient_body;
+mod patient_stream;
 mod questions;
 mod router;
 mod screens;
 mod serve;
+mod silence;
 mod study;
 
 pub use access::{Access, Refused};
