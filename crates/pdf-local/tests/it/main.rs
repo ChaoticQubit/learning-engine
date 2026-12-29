@@ -1,4 +1,6 @@
 mod doubled;
+mod empty_pages;
+mod labels;
 mod pdf_file;
 mod words;
 
