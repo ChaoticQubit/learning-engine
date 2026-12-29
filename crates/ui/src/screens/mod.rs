@@ -5,6 +5,7 @@ pub(crate) mod book_row;
 pub(crate) mod books;
 pub(crate) mod heading;
 pub(crate) mod load;
+pub(crate) mod page;
 pub(crate) mod shell;
 pub(crate) mod title_form;
 pub(crate) mod today;

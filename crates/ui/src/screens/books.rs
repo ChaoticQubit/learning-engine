@@ -1,6 +1,7 @@
 use contract::BookCard;
 use dioxus::prelude::*;
 
+use crate::place::Place;
 use crate::screens::add_book::AddBook;
 use crate::screens::book_row::BookRow;
 use crate::screens::heading::Heading;
@@ -31,7 +32,11 @@ fn BookList(cards: Vec<BookCard>) -> Element {
     rsx! {
         ul { class: "books",
             for card in cards {
-                BookRow { key: "{card.id.uuid()}", title: card.title }
+                BookRow {
+                    key: "{card.id.uuid()}",
+                    title: card.title,
+                    href: Place::Page { book: card.id, page: 0 }.address(),
+                }
             }
         }
     }

@@ -1,3 +1,6 @@
+use contract::BookId;
+use uuid::Uuid;
+
 /// Where the learner is. It is kept after the `#` of the address, so that a
 /// reload and the back button work.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -5,12 +8,20 @@ pub enum Place {
     #[default]
     Today,
     Books,
+    /// A page of a book, counted from 0; the address counts from 1.
+    Page {
+        book: BookId,
+        page: u32,
+    },
 }
 
 impl Place {
     pub fn parse(address: &str) -> Self {
-        match address.strip_prefix("#/") {
-            Some("books") => Self::Books,
+        let path = address.strip_prefix("#/").unwrap_or_default();
+        let parts: Vec<&str> = path.split('/').collect();
+        match parts.as_slice() {
+            ["books"] => Self::Books,
+            ["book", book, "page", page] => page_of(book, page).unwrap_or_default(),
             _ => Self::Today,
         }
     }
@@ -19,6 +30,19 @@ impl Place {
         match self {
             Self::Today => "#/".to_owned(),
             Self::Books => "#/books".to_owned(),
+            Self::Page { book, page } => {
+                format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))
+            }
         }
     }
+}
+
+fn book_of(text: &str) -> Option<BookId> {
+    Uuid::parse_str(text).ok().map(BookId::from_uuid)
+}
+
+fn page_of(book: &str, page: &str) -> Option<Place> {
+    let page = page.parse::<u32>().ok()?.checked_sub(1)?;
+    let book = book_of(book)?;
+    Some(Place::Page { book, page })
 }
