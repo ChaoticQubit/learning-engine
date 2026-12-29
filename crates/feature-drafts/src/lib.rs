@@ -11,9 +11,9 @@ mod sentences;
 mod sift;
 mod words;
 
-pub use drafts::{Draft, Drafts};
+pub use drafts::{Book, Coin, Draft, Drafts};
 pub use error::DraftsError;
 pub use form::{Form, open_forms};
 pub use material::{Material, Surroundings, surroundings};
 pub use proof::stand;
-pub use sift::{Dropped, sift};
+pub use sift::{Asked, Dropped, sift};

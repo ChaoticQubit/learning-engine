@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use contract::{CharRange, Content, PageIndex, QuestionKind, Quote, Wanted};
-use feature_drafts::{Draft, Drafts, DraftsError};
+use feature_drafts::{Book, Draft, Drafts, DraftsError, Form, Material};
 use gateway_model::ModelError;
 use serde_json::{Value, json};
 use testkit::ScriptedModel;
@@ -15,7 +15,7 @@ pub(crate) fn reply(questions: &[Value]) -> Result<String, ModelError> {
 pub(crate) fn typed(question: &str, answer: &str) -> Value {
     json!({
         "proof": "the enormous fly-wheel of society",
-        "kind": "typed",
+        "kind": "short",
         "question": question,
         "answer": answer,
         "wrong": ["a brake"],
@@ -50,15 +50,38 @@ pub(crate) fn scripted(
     Arc::new(ScriptedModel::saying(replies))
 }
 
-/// Everything one wish brings about `passage`.
+/// `passage` with nothing around it, marked as a whole.
+pub(crate) fn material(passage: &Quote) -> Material {
+    Material {
+        passage: passage.clone(),
+        marked: passage.text.clone(),
+        before: String::new(),
+        after: String::new(),
+        title: String::new(),
+        section: None,
+    }
+}
+
+pub(crate) const EVERY_FORM: [Form; 5] = [
+    Form::Choice,
+    Form::Truth,
+    Form::Gap,
+    Form::Short,
+    Form::Words,
+];
+
+/// Everything one wish brings about `passage`, with a coin that shows the true
+/// statement.
 pub(crate) async fn drafted(
     model: &Arc<ScriptedModel>,
     passage: &Quote,
     wanted: Wanted,
 ) -> Result<Vec<Draft>, DraftsError> {
     let mut made = Vec::new();
-    let drafts = Drafts::new(model.clone());
-    drafts.propose(passage, wanted, &mut made).await?;
+    let drafts = Drafts::new(model.clone(), Arc::new(|| true));
+    let book = Book { questions: &[] };
+    let material = material(passage);
+    drafts.propose(&material, wanted, book, &mut made).await?;
     Ok(made)
 }
 

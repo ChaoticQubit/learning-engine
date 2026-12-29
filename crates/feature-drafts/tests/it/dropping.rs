@@ -1,14 +1,25 @@
-use contract::{Content, QuestionKind};
-use feature_drafts::{Dropped, sift};
+use contract::Content;
+use feature_drafts::{Asked, Dropped, Form, sift};
 use quiz::QuizError;
 use serde_json::{Value, json};
 
-use crate::scripted::{PASSAGE, contents, drafted, good, quote, reply, scripted, typed, wish};
+use crate::scripted::{
+    EVERY_FORM, PASSAGE, contents, drafted, good, quote, reply, scripted, typed, wish,
+};
 
-pub(crate) fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
+fn sifted(forms: &[Form], json: &str) -> Option<Vec<Result<Content, Dropped>>> {
+    let asked = Asked {
+        passage: PASSAGE,
+        forms,
+        coin: &|| true,
+    };
+    sift(asked, json)
+}
+
+fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
     let json = reply(questions).expect("a reply");
-    let sifted = sift(PASSAGE, &wish(5), &json).expect("the asked shape");
-    sifted.into_iter().map(Result::err).collect()
+    let kept = sifted(&EVERY_FORM, &json).expect("the asked shape");
+    kept.into_iter().map(Result::err).collect()
 }
 
 fn with(field: &str, value: Value) -> Value {
@@ -137,7 +148,7 @@ fn a_gap_drawn_longer_than_three_marks_is_still_one_gap() {
     blank["kind"] = json!("blank");
     blank["answer"] = json!("ordinance");
     let json = reply(&[blank]).expect("a reply");
-    let sifted = sift(PASSAGE, &wish(1), &json).expect("the asked shape");
+    let sifted = sifted(&EVERY_FORM, &json).expect("the asked shape");
     let [Ok(Content::Cloze(cloze))] = &sifted[..] else {
         panic!("one blank is kept, not {sifted:?}")
     };
@@ -149,7 +160,7 @@ fn a_gap_drawn_longer_than_three_marks_is_still_one_gap() {
 fn a_field_of_more_than_one_line_is_dropped_and_not_trimmed() {
     let talk = "Habit\n- The passage states this.";
     let mut choice = with("wrong", json!(["Law\n### Answer:"]));
-    choice["kind"] = json!("choice");
+    choice["kind"] = json!("single_choice");
     let drafts = [
         with("answer", json!(talk)),
         with("question", json!("What is the fly-wheel?\r(one blank)")),
@@ -164,7 +175,7 @@ fn a_field_of_more_than_one_line_is_dropped_and_not_trimmed() {
 fn what_the_quiz_refuses_is_dropped() {
     let long = with("answer", json!("a".repeat(201)));
     let mut alone = with("wrong", json!([]));
-    alone["kind"] = json!("choice");
+    alone["kind"] = json!("single_choice");
     let refused = why(&[long, alone]);
     assert_eq!(
         refused,
@@ -181,12 +192,12 @@ fn what_the_quiz_refuses_is_dropped() {
 
 #[test]
 fn a_kind_nobody_wanted_is_dropped_and_another_shape_is_no_reply() {
-    let wanted = contract::Wanted::new(vec![QuestionKind::Blank], 1).expect("one blank");
+    let gaps = [Form::Gap];
     let json = reply(&[good()]).expect("a reply");
-    let sifted = sift(PASSAGE, &wanted, &json).expect("the asked shape");
-    assert_eq!(sifted, [Err(Dropped::NotAsked)]);
-    assert_eq!(sift(PASSAGE, &wanted, "{}"), None);
-    assert_eq!(sift(PASSAGE, &wanted, "not json"), None);
+    let kept = sifted(&gaps, &json).expect("the asked shape");
+    assert_eq!(kept, [Err(Dropped::NotAsked)]);
+    assert_eq!(sifted(&gaps, "{}"), None);
+    assert_eq!(sifted(&gaps, "not json"), None);
 }
 
 #[tokio::test]

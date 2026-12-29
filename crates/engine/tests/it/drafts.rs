@@ -12,9 +12,9 @@ use testkit::samples::scope;
 
 const LINE: &str = "Habit is the enormous fly-wheel of society";
 const REPLY: &str = r#"{"questions":[
-{"proof":"the enormous fly-wheel of society","kind":"typed",
+{"proof":"the enormous fly-wheel of society","kind":"short",
 "question":"What is the fly-wheel of society?","answer":"Habit","wrong":[]},
-{"proof":"the enormous fly-wheel of society","kind":"typed",
+{"proof":"the enormous fly-wheel of society","kind":"short",
 "question":"What does habit drive like a fly-wheel?","answer":"Society","wrong":[]}]}"#;
 
 /// A model that answers once the test lets it pass.

@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use contract::{CharRange, PageIndex, QuestionKind, Quote, Wanted};
-use feature_drafts::{Drafts, sift};
+use feature_drafts::{Asked, Book, Drafts, Form, Material, open_forms, sift};
 use model_http::{HttpModel, Provider, Settings};
 
 use engine::{Completion, Model, ModelError, Prompt};
@@ -80,25 +80,49 @@ async fn show(number: usize, passage: String) {
     };
     let model = recorded();
     let began = Instant::now();
-    let drafts = Drafts::new(model.clone());
+    let drafts = Drafts::new(model.clone(), Arc::new(move || number % 2 == 0));
+    let material = Material {
+        passage: quote,
+        marked: passage.clone(),
+        before: String::new(),
+        after: String::new(),
+        title: String::new(),
+        section: None,
+    };
     let mut made = Vec::new();
-    let done = drafts.propose(&quote, wanted.clone(), &mut made).await;
+    let book = Book { questions: &[] };
+    let done = drafts
+        .propose(&material, wanted.clone(), book, &mut made)
+        .await;
     done.expect("the model answers");
     let taken = began.elapsed().as_secs_f64();
     println!("\n=== passage {number}, {taken:.1} s\n{passage}");
+    said(&model, &passage, &open_forms(wanted.kinds(), &[]));
+    println!("--- kept: {made:#?}");
+}
+
+fn said(model: &Recorded, passage: &str, forms: &[Form]) {
     for (said, seconds) in model.replies.lock().expect("not poisoned").iter() {
         println!("--- reply after {seconds:.1} s");
         match said {
-            Ok(json) => judged(&passage, &wanted, json),
+            Ok(json) => judged(passage, forms, json),
             Err(why) => println!("no reply: {why}"),
         }
     }
-    println!("--- kept: {}", made.len());
 }
 
-fn judged(passage: &str, wanted: &Wanted, json: &str) {
+/// What the rules say of the questions in a reply that holds some.
+fn judged(passage: &str, forms: &[Form], json: &str) {
+    let asked = Asked {
+        passage,
+        forms,
+        coin: &|| true,
+    };
+    let Some(sifted) = sift(asked, json) else {
+        println!("{json}");
+        return;
+    };
     let reply: serde_json::Value = serde_json::from_str(json).expect("json");
-    let sifted = sift(passage, wanted, json).expect("the asked shape");
     let proposed = reply["questions"].as_array().expect("a list");
     for (said, verdict) in proposed.iter().zip(sifted) {
         match verdict {

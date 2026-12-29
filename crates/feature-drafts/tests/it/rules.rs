@@ -1,8 +1,18 @@
-use feature_drafts::Dropped;
+use feature_drafts::{Asked, Dropped, sift};
 use serde_json::{Value, json};
 
-use crate::dropping::why;
-use crate::scripted::good;
+use crate::scripted::{EVERY_FORM, PASSAGE, good, reply};
+
+fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
+    let json = reply(questions).expect("a reply");
+    let asked = Asked {
+        passage: PASSAGE,
+        forms: &EVERY_FORM,
+        coin: &|| true,
+    };
+    let sifted = sift(asked, &json).expect("the asked shape");
+    sifted.into_iter().map(Result::err).collect()
+}
 
 fn asking(question: &str) -> Value {
     let mut asked = good();
@@ -12,7 +22,7 @@ fn asking(question: &str) -> Value {
 
 fn choice(answer: &str, wrong: &[&str]) -> Value {
     let mut choice = good();
-    choice["kind"] = json!("choice");
+    choice["kind"] = json!("single_choice");
     choice["answer"] = json!(answer);
     choice["wrong"] = json!(wrong);
     choice

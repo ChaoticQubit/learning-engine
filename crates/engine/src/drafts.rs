@@ -2,9 +2,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use contract::{
-    BookId, Code, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId, Quote, Scope,
+    BookId, CharRange, Code, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId, Quote,
+    Scope,
 };
-use feature_drafts::{Draft, DraftsError};
+use feature_drafts::{Book, Coin, Draft, DraftsError, Material, Surroundings, surroundings};
 use feature_library::{passage, quote};
 use gateway_model::Model;
 use tokio::time::{Instant, timeout, timeout_at};
@@ -68,16 +69,56 @@ impl Drafts {
         } = request;
         let opened = timeout_at(until, self.books.page(scope, book, page));
         let view = opened.await.map_err(|_| slow())??;
-        let asked = passage(page, &view, range)?;
-        let drafts = feature_drafts::Drafts::new(model);
+        let title = self.title(scope, book).await?;
+        let material = material(page, &view, range, title)?;
+        let asked = Book { questions: &[] };
+        let drafts = feature_drafts::Drafts::new(model, coin());
         let mut made = Vec::new();
-        match timeout_at(until, drafts.propose(&asked, wanted, &mut made)).await {
+        let writing = drafts.propose(&material, wanted, asked, &mut made);
+        match timeout_at(until, writing).await {
             Ok(done) => done?,
             Err(_) if made.is_empty() => return Err(slow()),
             Err(_) => {}
         }
         Ok(questions(book, page, &view, made))
     }
+
+    async fn title(&self, scope: &Scope, book: BookId) -> Result<String, EngineError> {
+        let books = self.books.list(scope).await?;
+        let found = books.into_iter().find(|card| card.id == book);
+        Ok(found.map(|card| card.title).unwrap_or_default())
+    }
+}
+
+/// The mark in its sentences, with what stands around them. The mark alone,
+/// when its sentences are more than can be asked about.
+fn material(
+    page: PageIndex,
+    view: &PageView,
+    range: CharRange,
+    title: String,
+) -> Result<Material, EngineError> {
+    let mark = passage(page, view, range)?;
+    let marked = mark.text.clone();
+    let around = surroundings(&view.text, mark.range);
+    let around =
+        around.and_then(|around| Some((passage(page, view, around.sentences).ok()?, around)));
+    let (passage, before, after) = match around {
+        Some((held, Surroundings { before, after, .. })) => (held, before, after),
+        None => (mark, String::new(), String::new()),
+    };
+    Ok(Material {
+        passage,
+        marked,
+        before,
+        after,
+        title,
+        section: None,
+    })
+}
+
+fn coin() -> Coin {
+    Arc::new(|| Uuid::new_v4().as_bytes()[0] & 1 == 1)
 }
 
 /// Each draft as a question to save. One whose proof cannot be quoted is left.
