@@ -50,15 +50,22 @@ impl Schedule {
     }
 }
 
+/// The wait stays between both limits, also after rounding to a whole minute.
 fn due_after(last: Timestamp, wait_days: f64) -> Result<Timestamp, ScheduleError> {
     if !wait_days.is_finite() {
         return Err(ScheduleError::Model);
     }
-    let days = wait_days.clamp(SHORTEST_WAIT_DAYS, LONGEST_WAIT_DAYS);
-    let wait = (days * DAY_MILLIS).round() as i128;
-    let due = i128::from(last.as_millis()) + wait;
-    let whole = (due + MINUTE_MILLIS - 1).div_euclid(MINUTE_MILLIS) * MINUTE_MILLIS;
-    i64::try_from(whole)
+    let last = i128::from(last.as_millis());
+    let due = last + millis(wait_days.clamp(SHORTEST_WAIT_DAYS, LONGEST_WAIT_DAYS));
+    let latest = last + millis(LONGEST_WAIT_DAYS);
+    let minute = (due + MINUTE_MILLIS - 1)
+        .min(latest)
+        .div_euclid(MINUTE_MILLIS);
+    i64::try_from(minute * MINUTE_MILLIS)
         .map(Timestamp::from_millis)
         .map_err(|_| ScheduleError::DueOutOfRange)
+}
+
+fn millis(days: f64) -> i128 {
+    (days * DAY_MILLIS).round() as i128
 }

@@ -98,6 +98,12 @@ fn the_due_date_is_rounded_up_to_a_whole_minute() {
 }
 
 #[test]
+fn rounding_never_passes_the_longest_wait() {
+    let five = [0, 5, 25, 85, 235].map(|day| (GOOD, day * DAY + 1));
+    assert_eq!(due(&recalled(&five)), (235 + 365) * DAY);
+}
+
+#[test]
 fn the_chance_is_nine_in_ten_on_the_due_date_and_falls() {
     let recall = recalled(&[(GOOD, 0)]);
     let on_due = chance(&recall, due(&recall));
