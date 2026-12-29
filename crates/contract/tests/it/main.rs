@@ -2,9 +2,9 @@ use std::collections::HashSet;
 use std::fmt::Debug;
 
 use contract::{
-    BookId, CaptureId, CharRange, ConceptId, Event, EventKind, Feature, Grade, HighlightId, JobId,
-    LearnerId, NoteId, Origin, PageIndex, PageState, QualityIssue, QuestionId, Quote, QuoteError,
-    Rect, Scope, TenantId,
+    AnswerId, BookId, CaptureId, CharRange, ConceptId, Event, EventKind, Feature, Grade,
+    HighlightId, JobId, LearnerId, Memory, MemoryError, NoteId, Origin, PageIndex, PageState,
+    QualityIssue, QuestionId, Quote, QuoteError, Rect, Scope, TenantId, Timestamp,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -45,6 +45,7 @@ fn every_id_is_a_plain_string() {
     pinned(ConceptId::from_uuid(uuid(A)), &json);
     pinned(NoteId::from_uuid(uuid(A)), &json);
     pinned(JobId::from_uuid(uuid(A)), &json);
+    pinned(AnswerId::from_uuid(uuid(A)), &json);
     assert!(refusal::<BookId>("\"not-a-uuid\"").contains("UUID"));
 }
 
@@ -231,4 +232,64 @@ fn events_are_pinned() {
         event,
         &format!(r#"{{"scope":{scope},"kind":{added_json}}}"#),
     );
+}
+
+#[test]
+fn a_timestamp_is_a_plain_number_of_milliseconds() {
+    for (millis, json) in [
+        (0, "0"),
+        (1_767_225_600_123, "1767225600123"),
+        (-1, "-1"),
+        (i64::MAX, "9223372036854775807"),
+    ] {
+        pinned(Timestamp::from_millis(millis), json);
+        assert_eq!(Timestamp::from_millis(millis).as_millis(), millis);
+    }
+    assert!(Timestamp::from_millis(1) < Timestamp::from_millis(2));
+    refusal::<Timestamp>("1.5");
+    refusal::<Timestamp>("\"0\"");
+}
+
+#[test]
+fn memory_is_pinned() {
+    let due = Timestamp::from_millis(86_400_000);
+    let memory = Memory::new(2.5, 5.0, due).expect("valid memory");
+    pinned(
+        memory,
+        r#"{"stability":2.5,"difficulty":5.0,"due":86400000}"#,
+    );
+    assert_eq!(
+        (memory.stability(), memory.difficulty(), memory.due()),
+        (2.5, 5.0, due)
+    );
+}
+
+#[test]
+fn memory_needs_finite_values_above_zero() {
+    let due = Timestamp::from_millis(0);
+    for bad in [0.0, -0.0, -1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(Memory::new(bad, 1.0, due), Err(MemoryError::Stability));
+        assert_eq!(Memory::new(1.0, bad, due), Err(MemoryError::Difficulty));
+    }
+}
+
+#[test]
+fn memory_with_a_wrong_value_is_refused_from_json() {
+    for (field, error) in [
+        ("stability", MemoryError::Stability),
+        ("difficulty", MemoryError::Difficulty),
+    ] {
+        for bad in ["0", "-1"] {
+            let json = memory_json(field, bad);
+            assert!(refusal::<Memory>(&json).contains(&error.to_string()));
+        }
+        for bad in ["1e999", "-1e999", "null", "\"NaN\""] {
+            refusal::<Memory>(&memory_json(field, bad));
+        }
+    }
+}
+
+fn memory_json(field: &str, value: &str) -> String {
+    let good = r#"{"stability":1,"difficulty":1,"due":0}"#;
+    good.replace(&format!("\"{field}\":1"), &format!("\"{field}\":{value}"))
 }

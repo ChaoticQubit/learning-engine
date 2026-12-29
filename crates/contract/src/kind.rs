@@ -24,3 +24,6 @@ pub enum Note {}
 
 /// Marks the id of a job.
 pub enum Job {}
+
+/// Marks the id of an answer.
+pub enum Answer {}
