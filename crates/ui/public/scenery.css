@@ -154,6 +154,32 @@
   animation: flick var(--flicker) infinite;
 }
 
+.lit .flame {
+  opacity: 1;
+}
+
+.lit .halo {
+  opacity: 0.2;
+}
+
+.lit .halo.inner {
+  opacity: 0.42;
+}
+
+.out .flame,
+.out .halo {
+  opacity: 0.03;
+}
+
+.stop.here .plate {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.walker.on-way {
+  margin-left: -1.6rem;
+}
+
 .stop:nth-of-type(even) .flame {
   animation-delay: calc(var(--flicker) / -2);
 }

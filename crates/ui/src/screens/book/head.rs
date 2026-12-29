@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::book::outline::Outline;
+use crate::scenery::light::Light;
 use crate::scenery::mood::Mood;
 use crate::scenery::trail::Spot;
 use crate::screens::book::opened::Opened;
@@ -55,6 +56,7 @@ fn Stop(at: usize, stand: f64, outline: Rc<Outline>, opened: Opened) -> Element 
         return rsx! {};
     };
     let lamps = section.questions.min(LAMPS);
+    let answered = lamps - section.due.min(lamps);
     let title = section.title.clone();
     let open = opened.open.read().contains(&at);
     let place = if stand < 0.5 {
@@ -70,6 +72,8 @@ fn Stop(at: usize, stand: f64, outline: Rc<Outline>, opened: Opened) -> Element 
                 key: "{lamp}",
                 spot: Spot { x: stand + (f64::from(lamp) - f64::from(lamps - 1) / 2.0) * 0.022, y: 0.72 },
                 plate: String::new(),
+                light: if lamp < answered { Light::Lit } else { Light::Low },
+                here: false,
             }
         }
         button {

@@ -1,10 +1,13 @@
 use dioxus::prelude::*;
 
-/// The learner on the trail. Where they stand is set by the class.
+use crate::scenery::trail::Spot;
+
+/// The learner on the trail, at `spot` or where the class puts them.
 #[component]
-pub(crate) fn Walker(class: &'static str) -> Element {
+pub(crate) fn Walker(class: &'static str, spot: Option<Spot>) -> Element {
+    let (left, top) = spot.map(Spot::shares).unzip();
     rsx! {
-        div { class: "walker {class}", aria_hidden: "true",
+        div { class: "walker {class}", left, top, aria_hidden: "true",
             svg { class: "bob", view_box: "-14 -44 32 46",
                 path { class: "cane", d: "M12 -17L15 1" }
                 path { class: "leg", d: "M0 -12L-4 0M1 -12L6 0" }
