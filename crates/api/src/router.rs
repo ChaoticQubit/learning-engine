@@ -58,6 +58,7 @@ fn question_routes() -> Router<Engine> {
         .route("/v1/questions", post(questions::add))
         .route("/v1/questions/{id}/accept", decides(Decision::Accept))
         .route("/v1/questions/{id}/reject", decides(Decision::Reject))
+        .route("/v1/questions/{id}/restore", decides(Decision::Restore))
         .route("/v1/questions/{id}/replace", post(questions::replace))
 }
 

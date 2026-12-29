@@ -109,7 +109,7 @@ async fn a_question_is_accepted_and_rejected() {
 #[tokio::test]
 async fn a_post_without_a_body_still_says_it_is_json() {
     let (app, book) = app_with_question().await;
-    for action in ["accept", "reject"] {
+    for action in ["accept", "reject", "restore"] {
         let path = format!("{}/{action}", path_of(5));
         let bare = app.send(sent(Request::post(&path), Body::empty())).await;
         assert_eq!(bare.status.as_u16(), 415);
@@ -149,6 +149,26 @@ async fn another_learner_can_neither_see_nor_answer() {
     )
     .await;
     assert_eq!(rejected.status.as_u16(), 404);
+    assert_eq!(done(&app, &format!("{}/reject", path_of(5))).await, 204);
+    let restored = theirs(
+        Request::post(format!("{}/restore", path_of(5))),
+        String::new(),
+    )
+    .await;
+    assert_eq!(restored.status.as_u16(), 404);
+    assert_eq!(states(&app, &book).await, [QuestionState::Rejected]);
+}
+
+#[tokio::test]
+async fn a_rejected_question_is_taken_back() {
+    let (app, book) = app_with_question().await;
+    let question = path_of(5);
+    assert_eq!(done(&app, &format!("{question}/reject")).await, 204);
+    assert_eq!(done(&app, &format!("{question}/restore")).await, 204);
+    assert_eq!(states(&app, &book).await, [QuestionState::Active]);
+    let due: StudyCards = read(&app.get("/v1/study/cards?limit=10").await);
+    assert_eq!(due.cards.len(), 1);
+    assert_eq!(done(&app, &format!("{}/restore", path_of(9))).await, 404);
 }
 
 #[tokio::test]

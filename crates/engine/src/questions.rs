@@ -43,6 +43,10 @@ impl Questions {
     ) -> Result<QuestionCard, EngineError> {
         Ok(self.inner.replace(scope, old, new).await?)
     }
+
+    pub async fn restore(&self, scope: &Scope, id: QuestionId) -> Result<(), EngineError> {
+        Ok(self.inner.restore(scope, id).await?)
+    }
 }
 
 impl From<QuestionsError> for EngineError {
