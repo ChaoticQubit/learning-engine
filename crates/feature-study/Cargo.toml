@@ -1,0 +1,22 @@
+[package]
+name = "feature-study"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+contract = { path = "../contract" }
+gateway-store = { path = "../gateway-store" }
+quiz = { path = "../quiz" }
+schedule = { path = "../schedule" }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

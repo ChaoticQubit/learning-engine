@@ -269,6 +269,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "feature-study"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "gateway-store",
+ "quiz",
+ "schedule",
+ "testkit",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
