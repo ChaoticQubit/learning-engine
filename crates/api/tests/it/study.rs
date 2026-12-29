@@ -69,7 +69,10 @@ async fn a_question_is_asked_and_the_reply_graded() {
     assert_eq!(unsure.grade, Grade::Unsure);
     let answer: contract::AnswerId = id(7);
     let question: contract::QuestionId = id(5);
-    let said = json!({"id": answer, "question": question, "knew": true, "taken_ms": 1});
+    let replied: contract::AnswerId = id(6);
+    let said = json!({
+        "id": answer, "question": question, "answer": replied, "knew": true, "taken_ms": 1,
+    });
     let judged = app
         .post("/v1/study/judgements", JSON, said.to_string())
         .await;

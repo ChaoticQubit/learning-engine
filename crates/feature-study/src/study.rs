@@ -79,8 +79,8 @@ impl Study {
         said: &Judgement,
     ) -> Result<Verdict, StudyError> {
         let asked = self.asked(scope, said.question).await?;
-        if asked.position(said.id).is_none() && !asked.waits_for_judgement() {
-            return Err(Refusal::NotUnsure.into());
+        if asked.position(said.id).is_none() {
+            asked.may_be_judged(said.answer)?;
         }
         let offered = Answer {
             id: said.id,
@@ -96,7 +96,7 @@ impl Study {
         self.settle(scope, asked, offered).await
     }
 
-    async fn asked(&self, scope: &Scope, id: QuestionId) -> Result<Asked, StudyError> {
+    pub(crate) async fn asked(&self, scope: &Scope, id: QuestionId) -> Result<Asked, StudyError> {
         let question = self.store.question(scope, id).await?;
         let question = question.ok_or(StudyError::NotFound)?;
         let answers = self.store.answers(scope, id).await?;
@@ -104,7 +104,7 @@ impl Study {
     }
 
     /// Saves `offered` unless it is a repeat, and gives its verdict.
-    async fn settle(
+    pub(crate) async fn settle(
         &self,
         scope: &Scope,
         mut asked: Asked,

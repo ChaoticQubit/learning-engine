@@ -1,6 +1,7 @@
 mod answers;
 mod cards;
 mod overrule;
+mod reading;
 mod refusals;
 mod score;
 
@@ -11,7 +12,7 @@ use contract::{
     StudyCards, Timestamp, Verdict,
 };
 use feature_study::{Study, StudyError};
-use gateway_store::{Answer, Question, QuestionState, StudyStore};
+use gateway_store::{Answer, Grader, Question, QuestionState, StudyStore};
 use testkit::samples::{id, question, scope};
 use testkit::{MemoryStore, run};
 
@@ -65,6 +66,7 @@ fn judgement(number: u128, question: u128, knew: bool) -> Judgement {
     Judgement {
         id: id(number),
         question: id(question),
+        answer: id(0),
         knew,
         taken_ms: 700,
     }
@@ -104,7 +106,16 @@ impl Desk {
         run(self.study.answer(&self.scope, at(minute), reply))
     }
 
+    /// Judges the reply last given, as the screen does.
     fn judge(&self, minute: i64, said: &Judgement) -> Result<Verdict, StudyError> {
+        let log = run(self.store.answers(&self.scope, said.question));
+        let log = log.unwrap_or_default();
+        let last = log.iter().rfind(|one| one.grader == Grader::Exact);
+        let answer = last.map_or(said.answer, |one| one.id);
+        self.judge_of(minute, &Judgement { answer, ..*said })
+    }
+
+    fn judge_of(&self, minute: i64, said: &Judgement) -> Result<Verdict, StudyError> {
         run(self.study.judge(&self.scope, at(minute), said))
     }
 

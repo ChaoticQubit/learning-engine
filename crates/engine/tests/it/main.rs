@@ -127,6 +127,7 @@ async fn the_learner_judges_a_reply_the_app_is_unsure_of() {
     let said = Judgement {
         id: id(7),
         question: asked,
+        answer: id(6),
         knew: true,
         taken_ms: 100,
     };

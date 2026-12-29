@@ -1,6 +1,7 @@
 use contract::{Grade, Help, Judgement, Reply, Verdict};
 use feature_study::{Refusal, StudyError};
 use gateway_store::{Grader, QuestionState};
+use testkit::samples::id;
 
 use crate::answers::worn_out;
 use crate::{CHOICE, Desk, RIGHT, WRONG, at, in_format, judgement, key, reply, typed};
@@ -144,4 +145,19 @@ fn a_judgement_over_a_mark_counts_once_when_the_clock_was_set_back() {
     assert_eq!(saved.len(), 2);
     assert!(saved[0].at < saved[1].at);
     assert!(judged.due.unwrap() > at(110));
+}
+
+#[test]
+fn a_judgement_of_an_answer_that_is_not_the_last_changes_nothing() {
+    let desk = marked_wrong();
+    desk.answer(200, &reply(2, 1, "chloroplast")).unwrap();
+    let saved = desk.stored(1);
+    let late = Judgement {
+        answer: id(1),
+        ..knew(3)
+    };
+    let refused = Err(StudyError::Refused(Refusal::NotLast));
+    assert_eq!(desk.judge_of(201, &late), refused);
+    assert_eq!(desk.stored(1), saved);
+    assert_eq!(desk.judge(202, &knew(3)).unwrap().grade, Grade::Good);
 }

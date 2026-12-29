@@ -214,6 +214,7 @@ impl Session {
         let said = Judgement {
             id,
             question: self.card()?.question,
+            answer: self.said.as_ref()?.id,
             knew,
             taken_ms,
         };
