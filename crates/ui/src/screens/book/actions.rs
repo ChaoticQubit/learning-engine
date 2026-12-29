@@ -23,14 +23,12 @@ pub(crate) fn Actions(
     opened: Opened,
 ) -> Element {
     let mut practice = use_context::<Practice>();
-    let heading = if outline.children(None).is_empty() {
-        "Questions"
-    } else {
-        "Chapters"
-    };
+    let flat = outline.children(None).is_empty();
     rsx! {
         div { class: "book-actions",
-            h2 { {heading} }
+            if !flat {
+                h2 { "Chapters" }
+            }
             a { class: "button", href: Place::Page { book, page: 0 }.address(), "Read" }
             a {
                 class: "button",
