@@ -10,6 +10,8 @@ use crate::screens::add_book::AddBook;
 use crate::screens::book_row::BookRow;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
+use crate::screens::scenery::land::Land;
+use crate::screens::scenery::walker::Walker;
 
 /// The books of the learner, and the way to add one.
 #[component]
@@ -22,7 +24,19 @@ pub(crate) fn Books() -> Element {
         },
         Err(shown) => shown,
     };
+    let trail = vec![
+        (0.0, 0.78),
+        (0.3, 0.74),
+        (0.5, 0.79),
+        (0.7, 0.73),
+        (1.0, 0.76),
+    ];
     rsx! {
+        div { class: "land strip",
+            Land { trail,
+                Walker { class: "start" }
+            }
+        }
         Heading { text: "Books" }
         {shown}
     }
@@ -44,12 +58,10 @@ fn BookList(cards: Vec<BookCard>) -> Element {
     }
 }
 
-/// Asks for the score of one book, so that a slow or failed score leaves the
-/// book and the other books as they are.
 #[component]
 fn ScoredBook(card: BookCard) -> Element {
-    let backend = use_context::<Rc<dyn Backend>>();
     let id = card.id;
+    let backend = use_context::<Rc<dyn Backend>>();
     let mut answer = use_resource(move || {
         let backend = Rc::clone(&backend);
         async move { backend.score(id).await }

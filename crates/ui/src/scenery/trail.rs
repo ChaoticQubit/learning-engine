@@ -5,6 +5,14 @@ pub struct Spot {
     pub y: f64,
 }
 
+impl Spot {
+    /// The distances from the left and the top, as the page takes them.
+    pub fn shares(self) -> (String, String) {
+        let share = |of: f64| format!("{:.1}%", of * 100.0);
+        (share(self.x), share(self.y))
+    }
+}
+
 const LOW: f64 = 0.76;
 const HIGH: f64 = 0.44;
 const LAMPS: [(f64, f64); 6] = [

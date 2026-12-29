@@ -64,3 +64,9 @@ fn a_book_keeps_its_cover() {
     assert_ne!(covers[0], covers[1]);
     assert_ne!(covers[1], covers[2]);
 }
+
+#[test]
+fn a_spot_is_said_in_shares_for_the_page() {
+    let spot = Spot { x: 0.34, y: 0.5 };
+    assert_eq!(spot.shares(), ("34.0%".to_owned(), "50.0%".to_owned()));
+}
