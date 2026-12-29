@@ -1,0 +1,175 @@
+use contract::{
+    BookId, CharRange, ChoiceContent, Code, Content, DraftQuestions, ErrorBody, NewQuestion,
+    PageIndex, QuestionId, Quote,
+};
+use ui::{BackendError, Proposing, Round, shown};
+use uuid::Uuid;
+
+use crate::intent::content as typed;
+use crate::listing::gap;
+
+fn passage(text: &str) -> Quote {
+    Quote {
+        page: PageIndex::new(0),
+        range: CharRange::new(0, 5).expect("a range"),
+        text: text.to_owned(),
+        boxes: Vec::new(),
+    }
+}
+
+fn id(number: u128) -> QuestionId {
+    QuestionId::from_uuid(Uuid::from_u128(number))
+}
+
+fn drafts(numbers: &[u128]) -> Result<DraftQuestions, BackendError> {
+    let question = |&number: &u128| NewQuestion {
+        id: id(number),
+        book: BookId::from_uuid(Uuid::from_u128(9)),
+        content: typed("What?"),
+        quotes: vec![passage("first")],
+    };
+    Ok(DraftQuestions {
+        questions: numbers.iter().map(question).collect(),
+    })
+}
+
+fn said(code: Code, message: &str) -> BackendError {
+    BackendError::Answered(ErrorBody {
+        code,
+        message: message.to_owned(),
+    })
+}
+
+fn offered(numbers: &[u128]) -> Proposing {
+    let mut proposing = Proposing::default();
+    let ticket = proposing.ask(passage("first")).expect("not waiting");
+    proposing.reply(ticket, drafts(numbers));
+    proposing
+}
+
+#[test]
+fn the_reply_brings_the_proposals_for_the_passage_asked_about() {
+    let mut proposing = Proposing::default();
+    let ticket = proposing.ask(passage("first")).unwrap();
+
+    assert!(matches!(proposing.round, Round::Waiting));
+    assert!(proposing.ask(passage("second")).is_none());
+    assert!(proposing.elsewhere(Some(&passage("second"))));
+    assert!(!proposing.elsewhere(Some(&passage("first"))));
+
+    proposing.reply(ticket, drafts(&[1, 2]));
+    assert_eq!(proposing.proposals().len(), 2);
+    assert_eq!(proposing.asked(), Some(&passage("first")));
+}
+
+#[test]
+fn a_reply_to_a_wait_given_up_changes_nothing() {
+    let mut proposing = Proposing::default();
+    let old = proposing.ask(passage("first")).unwrap();
+    proposing.stop();
+    assert!(matches!(proposing.round, Round::Idle));
+    proposing.reply(old, drafts(&[1]));
+    assert!(proposing.proposals().is_empty());
+
+    let new = proposing.ask(passage("second")).unwrap();
+    proposing.reply(old, drafts(&[1]));
+    assert!(matches!(proposing.round, Round::Waiting));
+    proposing.reply(new, drafts(&[]));
+    assert!(matches!(proposing.round, Round::NoneFound));
+}
+
+#[test]
+fn what_went_wrong_is_said_in_words() {
+    let failures = [
+        (
+            said(Code::NoModel, "the model is not installed"),
+            "The model is not installed.",
+        ),
+        (
+            said(Code::Unavailable, "the model took too long"),
+            "The model took too long.",
+        ),
+        (
+            BackendError::NotThere,
+            "The program is not running. Start it, then try again.",
+        ),
+    ];
+    for (why, words) in failures {
+        let mut proposing = Proposing::default();
+        let ticket = proposing.ask(passage("first")).unwrap();
+        proposing.reply(ticket, Err(why));
+        assert!(matches!(&proposing.round, Round::Failed(said) if said == words));
+    }
+}
+
+#[test]
+fn each_state_has_its_line() {
+    let mut proposing = Proposing::default();
+    assert_eq!(proposing.status(), "");
+    let ticket = proposing.ask(passage("first")).unwrap();
+    assert_eq!(
+        proposing.status(),
+        "A model is writing questions. This can take a minute or two."
+    );
+    proposing.reply(ticket, drafts(&[]));
+    assert_eq!(
+        proposing.status(),
+        "No good question found in this passage. Try a longer one, or another."
+    );
+    assert_eq!(offered(&[1]).status(), "1 question proposed.");
+    assert_eq!(offered(&[1, 2]).status(), "2 questions proposed.");
+}
+
+#[test]
+fn a_keep_that_failed_sends_the_very_same_question_again() {
+    let mut proposing = offered(&[1]);
+    let sent = proposing.keep(id(1)).unwrap();
+    assert!(proposing.keep(id(1)).is_none());
+    proposing.remove(id(1));
+    assert_eq!(proposing.proposals().len(), 1);
+
+    proposing.not_kept(id(1), &BackendError::NotThere);
+    assert!(proposing.proposals()[0].failed.is_some());
+
+    assert_eq!(proposing.keep(id(1)), Some(sent));
+    assert!(proposing.proposals()[0].failed.is_none());
+}
+
+#[test]
+fn a_kept_proposal_shows_what_was_kept_and_is_not_sent_again() {
+    let mut proposing = offered(&[1]);
+    proposing.kept(id(1), typed("Changed?"));
+
+    let proposal = &proposing.proposals()[0];
+    assert!(proposal.kept);
+    assert_eq!(proposal.question.content, typed("Changed?"));
+    assert!(proposing.keep(id(1)).is_none());
+}
+
+#[test]
+fn removing_the_last_proposal_leaves_nothing() {
+    let mut proposing = offered(&[1, 2]);
+    proposing.remove(id(1));
+    assert_eq!(proposing.proposals().len(), 1);
+    proposing.remove(id(2));
+    assert!(matches!(proposing.round, Round::Idle));
+}
+
+#[test]
+fn a_proposal_shows_its_question_its_answer_and_the_wrong_options() {
+    assert_eq!(shown(&typed("What?")).answer, "a");
+
+    let cloze = shown(&gap());
+    assert_eq!(
+        (cloze.question.as_str(), cloze.answer.as_str()),
+        ("The ____ turns.", "wheel")
+    );
+
+    let choice = shown(&Content::Choice(ChoiceContent {
+        prompt: "Which?".to_owned(),
+        options: vec!["x".to_owned(), "y".to_owned(), "z".to_owned()],
+        right: 1,
+    }));
+    assert_eq!(choice.answer, "y");
+    assert_eq!(choice.wrong, ["x", "z"]);
+}

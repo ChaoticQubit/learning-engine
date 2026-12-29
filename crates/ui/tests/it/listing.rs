@@ -21,7 +21,7 @@ fn card(content: Content, state: QuestionState, page: Option<u32>) -> QuestionCa
     }
 }
 
-fn gap() -> Content {
+pub(crate) fn gap() -> Content {
     Content::Cloze(ClozeContent {
         before: "The ".to_owned(),
         after: " turns.".to_owned(),

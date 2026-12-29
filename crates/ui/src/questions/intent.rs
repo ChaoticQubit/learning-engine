@@ -9,6 +9,11 @@ use crate::new_id::new_id;
 pub struct Intent(Option<(QuestionId, Content)>);
 
 impl Intent {
+    /// For a question that was sent already, or may have been.
+    pub fn sent(id: QuestionId, content: Content) -> Self {
+        Self(Some((id, content)))
+    }
+
     pub fn id_for(&mut self, content: &Content) -> QuestionId {
         match &self.0 {
             Some((id, sent)) if sent == content => *id,
