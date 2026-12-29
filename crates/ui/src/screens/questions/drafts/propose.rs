@@ -4,6 +4,7 @@ use contract::{BookId, Quote};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
+use crate::questions::offer::{Offer, offer};
 use crate::screens::load::Failed;
 use crate::screens::questions::drafts::asking::{STOP, use_asking};
 use crate::screens::questions::drafts::proposals::Proposals;
@@ -20,21 +21,14 @@ pub(crate) fn ProposeQuestions(book: BookId, quote: Option<Quote>) -> Element {
     });
     let asking = use_asking(book);
     let picked = quote.clone();
-    let ready = match &*model.read() {
-        Some(Ok(state)) => state.ready,
-        Some(Err(why)) if quote.is_some() => {
-            return rsx! { Failed { why: why.clone(), retry: move |()| model.restart() } };
+    let offered = offer(model.read().as_ref(), quote.is_some());
+    match offered {
+        Offer::Ask => {}
+        Offer::Nothing => return rsx! {},
+        Offer::NoModel(line) => return rsx! { p { class: "details", {line} } },
+        Offer::Failed(why) => {
+            return rsx! { Failed { why, retry: move |()| model.restart() } };
         }
-        _ => return rsx! {},
-    };
-    if !ready {
-        return rsx! {
-            if quote.is_some() {
-                p { class: "details",
-                    "No model on this computer. To have questions proposed, run Ollama with a model and start the program with --ollama and its name."
-                }
-            }
-        };
     }
     rsx! {
         section { class: "drafting", aria_label: "Questions by a model",

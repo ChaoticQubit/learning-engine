@@ -72,7 +72,8 @@ fn use_propose(
 ) -> Callback<Quote> {
     let backend = use_context::<Rc<dyn Backend>>();
     use_callback(move |quote: Quote| {
-        let wanted = match wish().wanted() {
+        let held = proposing.peek().held();
+        let wanted = match held.map_or_else(|| wish().wanted(), Err) {
             Ok(wanted) => wanted,
             Err(why) => return missing.set(Some(why)),
         };

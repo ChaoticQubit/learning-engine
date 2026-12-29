@@ -17,26 +17,27 @@ pub(crate) struct Writing {
     pub(crate) quotes: Vec<Quote>,
     pub(crate) replaces: Option<QuestionId>,
     pub(crate) start: Draft,
-    /// The proposal that is changed before it is kept.
-    pub(crate) proposal: Option<NewQuestion>,
 }
 
 /// Writes one question beside its passage and sends it.
 #[component]
 pub(crate) fn QuestionForm(
     writing: Writing,
+    /// The proposal that is changed before it is kept.
+    #[props(default)]
+    proposal: Option<NewQuestion>,
     done: EventHandler<QuestionCard>,
     cancel: EventHandler<()>,
 ) -> Element {
     let draft = use_signal(|| writing.start.clone());
     let passage = writing.quotes.clone();
     let editing = writing.replaces.is_some();
-    let (heading, submit) = match (editing, writing.proposal.is_some()) {
+    let (heading, submit) = match (editing, proposal.is_some()) {
         (true, _) => ("Change the question", "Save"),
         (false, true) => ("Change the proposal", "Keep"),
         (false, false) => ("New question", "Save"),
     };
-    let sending = use_sending(writing, draft, done);
+    let sending = use_sending(writing, proposal, draft, done);
     rsx! {
         form {
             class: "question-form",
@@ -79,13 +80,13 @@ struct Sending {
 /// Sends the draft, under the same id for as long as it does not change.
 fn use_sending(
     writing: Writing,
+    proposal: Option<NewQuestion>,
     draft: Signal<Draft>,
     done: EventHandler<QuestionCard>,
 ) -> Sending {
     let backend = use_context::<Rc<dyn Backend>>();
-    let sent = writing.proposal.clone();
     let mut intent = use_signal(move || {
-        let sent = sent.map(|sent| Intent::sent(sent.id, sent.content));
+        let sent = proposal.map(|sent| Intent::sent(sent.id, sent.content));
         sent.unwrap_or_default()
     });
     let seed = use_hook(|| new_id::<()>().uuid().as_u128() as usize);

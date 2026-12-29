@@ -16,9 +16,9 @@ pub(crate) fn WishFields(asking: Asking, quote: Quote) -> Element {
     rsx! {
         fieldset { class: "kinds",
             legend { "Kinds a model may propose" }
-            Tick { name: "Write a question", ticked: chosen.typed, set: move |on| wish.write().typed = on }
-            Tick { name: "Blank a word", ticked: chosen.blank, set: move |on| wish.write().blank = on }
-            Tick { name: "Choose one", ticked: chosen.choice, set: move |on| wish.write().choice = on }
+            Tick { name: "Written answer", ticked: chosen.typed, set: move |on| wish.write().typed = on }
+            Tick { name: "Blanked word", ticked: chosen.blank, set: move |on| wish.write().blank = on }
+            Tick { name: "Choice", ticked: chosen.choice, set: move |on| wish.write().choice = on }
         }
         label { class: "how-many",
             "How many"
