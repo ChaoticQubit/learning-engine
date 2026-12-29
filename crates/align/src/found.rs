@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use contract::PageIndex;
 
 use crate::passage::{Heard, Passage, passage};
@@ -38,12 +40,9 @@ impl PageMatch {
         self.confidence
     }
 
-    /// The number on [`PageMatch::page`] of the word that the read word at
-    /// `read` stands for: of several, the one with the most of its letters.
-    /// Nothing when too few of them are there, or on the other page of two.
-    pub fn word_of(&self, read: usize) -> Option<u32> {
+    pub fn words_of(&self, read: usize) -> Option<Range<u32>> {
         let slot = self.page.get() - self.first;
-        self.heard.get(read)?.word(slot as usize)
+        self.heard.get(read)?.words(slot as usize)
     }
 
     /// The words of the page that the read words from `first` to `last`, both

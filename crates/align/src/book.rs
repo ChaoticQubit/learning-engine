@@ -35,10 +35,10 @@ impl BookText {
         self.found(read, Some(last.get()))
     }
 
-    /// How many words a page has, as [`PageMatch::word_of`] numbers them. A word
+    /// How many words a page has, as [`PageMatch::words_of`] numbers them. A word
     /// cut by a hyphen at a line end is one.
     ///
-    /// [`PageMatch::word_of`]: crate::PageMatch::word_of
+    /// [`PageMatch::words_of`]: crate::PageMatch::words_of
     pub fn word_count(&self, page: PageIndex) -> Option<u32> {
         Some(self.words_of(page)?.len() as u32)
     }

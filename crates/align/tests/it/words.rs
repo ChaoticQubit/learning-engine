@@ -21,6 +21,10 @@ fn matched(read: &[&str]) -> PageMatch {
     one(BookText::new(vec![PAGE.to_owned()]).page_of(read))
 }
 
+fn one_word(number: u32) -> Option<Range<u32>> {
+    Some(number..number + 1)
+}
+
 fn spaced() -> Vec<&'static str> {
     PAGE.split_whitespace().collect()
 }
@@ -42,33 +46,49 @@ fn each_read_word_has_the_number_of_its_word_on_the_page() {
     let read = spaced();
     let found = matched(&read);
 
-    assert_eq!(found.word_of(0), Some(0));
-    assert_eq!(found.word_of(at(&read, "delta,")), Some(DELTA));
-    assert_eq!(found.word_of(read.len() - 1), Some(WORDS - 1));
-    assert_eq!(found.word_of(read.len()), None);
+    assert_eq!(found.words_of(0), Some(0..1));
+    assert_eq!(found.words_of(at(&read, "delta,")), one_word(DELTA));
+    assert_eq!(found.words_of(read.len() - 1), one_word(WORDS - 1));
+    assert_eq!(found.words_of(read.len()), None);
 }
 
 #[test]
-fn a_read_word_over_two_words_has_the_one_with_more_of_its_letters() {
+fn a_read_word_over_two_words_stands_for_both() {
     let mut read = spaced();
     let join = at(&read, "the");
     read.splice(join..=join + 1, ["thedelta,"]);
     let found = matched(&read);
 
-    assert_eq!(found.word_of(join), Some(DELTA));
-    assert_eq!(found.word_of(join + 1), Some(DELTA + 1));
+    assert_eq!(found.words_of(join), Some(DELTA - 1..DELTA + 1));
+    assert_eq!(found.words_of(join + 1), one_word(DELTA + 1));
 }
 
 #[test]
-fn of_two_words_with_as_many_letters_the_first_is_taken() {
+fn words_joined_by_a_long_dash_are_all_given_to_the_one_read_word() {
+    let read = spaced();
+    let join = at(&read, "load\u{2014}layer");
+
+    assert_eq!(matched(&read).words_of(join), Some(LOAD..LAYER + 1));
+}
+
+#[test]
+fn a_word_of_which_a_read_word_holds_little_is_not_given_to_it() {
     let mut read = spaced();
     let join = at(&read, "load\u{2014}layer");
-    let found = matched(&read);
-    assert_eq!(found.word_of(join), Some(LAYER));
+    read[join] = "loadla";
 
-    read[join] = "loadlaye";
-    let found = matched(&read);
-    assert_eq!(found.word_of(join), Some(LOAD));
+    assert_eq!(matched(&read).words_of(join), one_word(LOAD));
+}
+
+#[test]
+fn a_read_word_over_too_many_words_has_only_the_one_with_most_letters() {
+    let mut read = spaced();
+    let glued: String = read.drain(..12).collect();
+    read.insert(0, &glued);
+
+    let given = matched(&read).words_of(0).expect("a word");
+
+    assert_eq!(given.len(), 1);
 }
 
 #[test]
@@ -77,10 +97,10 @@ fn both_halves_of_a_word_have_its_number() {
     let halved = at(&read, "patient");
     read.splice(halved..=halved, ["pati", "ent"]);
     let found = matched(&read);
-    let number = found.word_of(halved);
+    let number = found.words_of(halved);
 
     assert!(number.is_some());
-    assert_eq!(found.word_of(halved + 1), number);
+    assert_eq!(found.words_of(halved + 1), number);
 }
 
 #[test]
@@ -89,8 +109,8 @@ fn a_word_divided_at_a_line_end_is_one_word_on_both_lines() {
     let found = matched(&read);
     let first = at(&read, "infor-");
 
-    assert_eq!(found.word_of(first), Some(INFORMATION));
-    assert_eq!(found.word_of(first + 1), Some(INFORMATION));
+    assert_eq!(found.words_of(first), one_word(INFORMATION));
+    assert_eq!(found.words_of(first + 1), one_word(INFORMATION));
     let whole = text_of(INFORMATION..INFORMATION + 1);
     assert_eq!(whole.as_deref(), Some("infor-\nmation"));
 }
@@ -101,7 +121,7 @@ fn a_read_word_that_the_page_lacks_has_no_number() {
     let odd = at(&read, "patient");
     read[odd] = "qqqqqqq";
 
-    assert_eq!(matched(&read).word_of(odd), None);
+    assert_eq!(matched(&read).words_of(odd), None);
 }
 
 #[test]
@@ -111,8 +131,8 @@ fn a_word_read_mostly_wrong_has_no_number_though_it_stands_in_place() {
     read[poor] = "cqqqqqs";
     let found = matched(&read);
 
-    assert_eq!(found.word_of(poor), None);
-    assert!(found.word_of(poor + 1).is_some());
+    assert_eq!(found.words_of(poor), None);
+    assert!(found.words_of(poor + 1).is_some());
 }
 
 #[test]
@@ -130,9 +150,9 @@ fn words_of_the_other_page_of_a_spread_have_no_number() {
         _ => 0,
     };
 
-    assert_eq!(found.word_of(other), None);
+    assert_eq!(found.words_of(other), None);
     let own = read.len() - 1 - other;
-    assert!(found.word_of(own).is_some());
+    assert!(found.words_of(own).is_some());
 }
 
 #[test]
