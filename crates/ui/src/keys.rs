@@ -1,6 +1,7 @@
 use contract::Ask;
 
-use crate::session::{Phase, Session};
+use crate::phase::Phase;
+use crate::session::Session;
 
 /// Where the focus is when a key is pressed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
