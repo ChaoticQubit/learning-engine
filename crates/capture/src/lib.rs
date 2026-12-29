@@ -1,6 +1,9 @@
 mod capture_error;
 mod finder;
+mod likeness;
 mod moments;
+mod print;
+mod run;
 mod sharpness;
 mod stretch;
 mod thresholds;

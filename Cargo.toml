@@ -35,3 +35,6 @@ panic = "abort"
 
 [profile.dev.package.hayro-syntax]
 opt-level = 2
+
+[profile.dev.package.capture]
+opt-level = 2
