@@ -60,8 +60,7 @@ impl From<&PdfError> for EngineError {
             PdfError::Damaged => Code::BadFile,
             PdfError::Locked => Code::Locked,
             PdfError::NoSuchPage { .. } => Code::NotFound,
-            PdfError::PageTooLarge => Code::TooLarge,
-            PdfError::Failed | PdfError::Lost => Code::NotReadable,
+            PdfError::PageTooLarge | PdfError::Failed | PdfError::Lost => Code::NotReadable,
             _ => return Self::internal(),
         };
         Self::new(code, why.to_string())

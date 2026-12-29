@@ -8,7 +8,7 @@ use pdf_local::LocalPdf;
 use tempfile::TempDir;
 use testkit::samples::scope;
 
-use crate::{Hands, add_book, engine_with};
+use crate::{Hands, add_book, engine, engine_with};
 
 const FIRST: PageIndex = PageIndex::new(0);
 
@@ -142,6 +142,24 @@ async fn a_page_that_fails_keeps_the_book_open() {
         let failed = page_code(&engine.books(), book, FIRST).await;
         assert_eq!((failed, opened(&reader)), (Some(Code::NotReadable), before));
     }
+}
+
+#[tokio::test]
+async fn a_page_too_large_to_draw_cannot_be_read_and_is_no_file_too_large() {
+    let (_dir, engine, _clock) = engine();
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 30000 200] >>",
+    ];
+    let pdf = testkit::pdf::file(&objects.map(str::to_owned), "");
+    let books = engine.books();
+    let added = books.add(&scope(1), "Wide".to_owned(), pdf.into()).await;
+    let added = added.expect("a book with a page that cannot be read");
+
+    let failed = page_code(&books, added.book.id, FIRST).await;
+
+    assert_eq!((added.pages_unread, failed), (1, Some(Code::NotReadable)));
 }
 
 #[tokio::test]
