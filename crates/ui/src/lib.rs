@@ -2,6 +2,7 @@
 mod abort;
 mod adding;
 mod backend;
+mod book;
 mod error;
 mod event;
 #[cfg(target_arch = "wasm32")]
@@ -34,6 +35,11 @@ mod study;
 
 pub use adding::{added_note, title_from_file, too_large};
 pub use backend::Backend;
+pub use book::choice::{Choice, Tick};
+pub use book::counted::counted;
+pub use book::outline::{Line, Outline};
+pub use book::placed::{Placed, placed};
+pub use book::tree_move::{TreeMove, tree_move};
 pub use error::BackendError;
 pub use event::{Event, Given};
 #[cfg(target_arch = "wasm32")]
