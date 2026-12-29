@@ -1,8 +1,9 @@
+use contract::Ask;
 use serde::{Deserialize, Serialize};
 
 use crate::answers::Answers;
 use crate::error::QuizError;
-use crate::format::{Ask, Format, Match, filled};
+use crate::format::{Format, Match, filled};
 
 /// A question answered in the learner's own words.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

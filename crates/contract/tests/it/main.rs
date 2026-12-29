@@ -1,3 +1,5 @@
+mod session;
+
 use std::collections::HashSet;
 
 use contract::{
