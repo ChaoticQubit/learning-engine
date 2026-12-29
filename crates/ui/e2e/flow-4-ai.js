@@ -3,7 +3,7 @@
 // characters. A model may give no good question; run it again then.
 async (kit) => {
   const { app, see, stage, button, link, heading, ensure, settings } = kit;
-  const cards = app.locator('.proposals li');
+  const cards = app.locator('.proposals li.question');
   await app.goto(`${settings.base}/#/books`);
   await kit.addBook(settings.pdf, 'The SI');
   await kit.openBook('The SI');
@@ -19,7 +19,8 @@ async (kit) => {
   await see('Written by the AI on this computer. It may be wrong');
   const proposed = await cards.count();
   ensure(proposed > 0, 'no proposals; run again');
-  ensure((await app.locator('.proposals li .quoted').count()) >= proposed, 'a proposal without words');
+  const quoted = await app.locator('.proposals .quoted').count();
+  ensure(quoted >= proposed, 'a proposal without words');
   await stage('proposed');
 
   await kit.choose(5, 8);
@@ -33,7 +34,7 @@ async (kit) => {
   await heading('Change the proposal');
   await stage('changing');
   await button('Cancel').click();
-  const answer = (await first.innerText()).match(/^Answer: (.*)$/m)[1];
+  const answer = (await first.innerText()).match(/^(?:Right answer|Answer): (.*)$/m)[1];
   await first.getByRole('button', { name: /^Keep: / }).click();
   await first.getByText('Kept.').waitFor();
   await stage('kept');
