@@ -87,9 +87,11 @@ async (kit) => {
   await app.locator('.question').nth(2).waitFor();
   await step();
 
+  await kit.unfold();
   await button('Edit: What is this about?').press('Enter');
   await button('Cancel').press('Enter');
   await focused('Edit: What is this about?');
+  await kit.unfold();
   await button('Edit: What is this about?').press('Enter');
   await see('Saving starts the progress of this question again.');
   await field('Question').fill('What is this page about?');
@@ -100,10 +102,13 @@ async (kit) => {
   ensure((await app.locator('.question').count()) === 3, 'the old version still shows');
   await step();
 
+  await kit.unfold();
   await app.getByRole('button', { name: /^Edit: are also/ }).press('Enter');
   const pressed = await app.locator('.gap-words [aria-pressed="true"]').innerText();
   await button('Cancel').press('Enter');
+  await kit.unfold();
   await button('Edit: What is this page about?').press('Enter');
+  await kit.unfold();
   await button('Edit: Which one?').press('Enter');
   const choice = app.locator('form').filter({ has: field('Right answer') });
   await choice.getByText('Question', { exact: true }).click();
@@ -119,6 +124,7 @@ async (kit) => {
   await choice.getByRole('button', { name: 'Cancel' }).press('Enter');
   await button('Cancel').press('Enter');
 
+  await kit.unfold();
   await button('Remove: Which one?').press('Enter');
   await see('Removed.');
   await step();
@@ -133,6 +139,7 @@ async (kit) => {
   await focused('Remove: Which one?');
   await step();
 
+  await kit.unfold();
   await button('Remove: What is this page about?').press('Enter');
   await see('Removed.');
   await step();

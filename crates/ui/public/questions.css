@@ -55,10 +55,14 @@ fieldset {
   transform: translateY(var(--lip));
 }
 
+.listing {
+  max-width: 50.75rem;
+  margin: 0 auto;
+}
+
 .questions {
-  max-width: 53.75rem;
   display: grid;
-  gap: var(--gap-small);
+  gap: var(--space-3);
   padding: 0;
   list-style: none;
 }
@@ -74,6 +78,25 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+.question .question-text {
+  font-size: var(--size-head);
+  font-weight: var(--strong);
+}
+
+.question .solved {
+  width: fit-content;
+  margin-top: var(--gap-small);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+.question > .actions {
+  align-items: flex-start;
+  margin-top: var(--space-3);
+}
+
 .details {
   color: var(--quiet);
 }
@@ -87,4 +110,30 @@ fieldset {
 .choice:has(form) > .word-buttons,
 .choice:has(form) > .passage {
   display: none;
+}
+
+.listing .question:has(> .actions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: var(--gap);
+}
+
+.listing .question > p {
+  grid-column: 1;
+}
+
+.listing .question > .actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.listing .question:has(.more[open]) > .actions {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-content: flex-start;
+  margin-top: var(--space-3);
 }

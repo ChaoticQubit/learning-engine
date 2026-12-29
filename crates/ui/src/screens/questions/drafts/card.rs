@@ -4,6 +4,7 @@ use dioxus::prelude::*;
 use crate::place::Place;
 use crate::questions::draft::Draft;
 use crate::questions::proposal::{Proposal, Shown, shown};
+use crate::screens::more::More;
 use crate::screens::questions::drafts::asking::Asking;
 use crate::screens::questions::form::{QuestionForm, Writing};
 use crate::screens::questions::item::Action;
@@ -56,8 +57,10 @@ pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element 
                 }
                 div { class: "actions",
                     Action { id, name: "Keep", text: name.clone(), busy, focus, press: move |()| asking.keep.call(id) }
-                    Action { id, name: "Change", text: name.clone(), busy, focus, press: move |()| proposing.write().change(id, true) }
-                    Action { id, name: "Remove", text: name, busy, focus, press: move |()| asking.remove(id) }
+                    Action { id, name: "Remove", text: name.clone(), busy, focus, press: move |()| asking.remove(id) }
+                    More { open: *focus.peek() == Some((id, "Change")),
+                        Action { id, name: "Change", text: name, busy, focus, press: move |()| proposing.write().change(id, true) }
+                    }
                 }
             }
         }
@@ -69,7 +72,7 @@ pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element 
 fn Proposed(text: Shown) -> Element {
     rsx! {
         p { class: "question-text", "{text.question}" }
-        p { "Answer: {text.answer}" }
+        p { class: "solved", "Answer: {text.answer}" }
         if !text.wrong.is_empty() {
             p { class: "details", "Wrong options: {text.wrong.join(\" · \")}" }
         }
