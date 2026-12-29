@@ -1,6 +1,6 @@
 use tempfile::TempDir;
 
-use crate::{Answer, Server, key_in};
+use crate::{Answer, Server};
 
 const BOOK: &str = "/v1/books/00000000-0000-0000-0000-000000000009";
 const ONE: &str = "/v1/questions/00000000-0000-0000-0000-000000000009";
@@ -108,7 +108,7 @@ fn the_page_with_the_key_is_for_its_owner_and_goes_at_the_end() {
     let mut server = Server::start(data.path());
     let rights = page.metadata().expect("the page").permissions();
     assert_eq!(rights.mode() & 0o777, 0o600);
-    assert_eq!(key_in(data.path()), server.key);
+    assert_eq!(crate::key_in(data.path()), server.key);
     server.interrupt();
     assert!(server.ended().success());
     assert!(!page.exists());
