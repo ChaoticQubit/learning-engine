@@ -30,7 +30,6 @@ pub(crate) fn MakeQuestion(book: BookId, quote: Option<Quote>) -> Element {
         if let Some(quote) = quote {
             button {
                 id: "make-question",
-                class: "main",
                 r#type: "button",
                 onmounted: move |mounted| async move {
                     if back() {

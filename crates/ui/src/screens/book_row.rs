@@ -17,7 +17,8 @@ pub(crate) fn BookRow(
         li { class: "book",
             span { class: "book-title", {title.clone()} }
             div { class: "book-links",
-                a { class: "button", href, aria_label: "Open {title}", "Open" }
+                a { class: "button", href: href.clone(), aria_label: "Open {title}", "Open" }
+                a { class: "button", href, aria_label: "Make questions with AI from {title}", "Make questions with AI" }
                 a { class: "button", href: questions, aria_label: "Questions of {title}", "Questions" }
             }
             Score { title: title.clone(), shown: score, retry }

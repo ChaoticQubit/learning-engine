@@ -34,6 +34,7 @@ fn BookList(cards: Vec<BookCard>) -> Element {
         return rsx! { p { class: "empty", "No books yet. Add a PDF to begin." } };
     }
     rsx! {
+        p { "The AI can make questions from any page of a book." }
         p { "Points out of 100 show how much of a book you will still know in a month." }
         ul { class: "books",
             for card in cards {

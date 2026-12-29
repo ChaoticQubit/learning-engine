@@ -18,7 +18,8 @@ pub(crate) fn QuestionList(book: BookId) -> Element {
     let shown = match asked {
         Ok((asked, again)) => rsx! {
             if rows(&asked.cards, &removed()).is_empty() {
-                p { class: "empty", "No questions yet. Pick a passage to make one." }
+                p { class: "empty", "No questions yet. The AI can make them from any page of the book, or you can write your own." }
+                a { class: "button main", href: Place::Page { book, page: 0 }.address(), "Make questions with AI" }
             }
             ul { class: "questions",
                 for row in rows(&asked.cards, &removed()) {

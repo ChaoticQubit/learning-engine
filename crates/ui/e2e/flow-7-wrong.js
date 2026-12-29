@@ -1,6 +1,6 @@
 // Run on a program that program.sh started without --ollama and with an empty
-// data folder. Settings: { base, pdf, broken, big, partly, control }. `broken`
-// is no PDF, `big` needs more than the program allows, `partly` has one page
+// data folder. Settings: { base, pdf, broken, big, partly, scan, control }.
+// `scan` is one page without text, `broken` is no PDF, `big` needs more than the program allows, `partly` has one page
 // that cannot be read among pages that can.
 async (kit) => {
   const { app, see, stage, button, field, settings } = kit;
@@ -62,8 +62,17 @@ async (kit) => {
   await kit.openBook('A first book');
   await kit.toPage(20);
   await kit.choose(41, 20);
-  await see('No model on this computer.');
-  kit.ensure((await button('Propose questions').count()) === 0, 'a button without a model');
+  await see('The AI is off, so it cannot make questions now.');
+  const asks = app.getByRole('button', { name: /^Make questions from/ });
+  kit.ensure((await asks.count()) === 0, 'a button without a model');
   await stage('no-model');
+  await button('Look again').click();
+  await see('Looked again. The AI is still off.');
+  await stage('still-off');
+  await app.getByRole('link', { name: 'Books', exact: true }).click();
+  await kit.addBook(settings.scan, 'A scan');
+  await kit.openBook('A scan');
+  await see('There is nothing to read on this page.');
+  await stage('nothing-to-read');
   return {};
 }
