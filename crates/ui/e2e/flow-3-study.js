@@ -1,6 +1,7 @@
 // Run on a program with an empty data folder. Settings: { base, pdf }. `pdf` has
 // running text on page 30. The questions are made through the program itself.
-// It waits eleven minutes for the wrong one to be due again.
+// The wrong one is due ten minutes later, to the next whole minute, by the
+// clock of the program, so the script waits eleven.
 async (kit) => {
   const { app, see, stage, button, link, heading, ensure, settings } = kit;
   const typed = (prompt, answer, wrong = []) => ({
@@ -67,8 +68,6 @@ async (kit) => {
   await link('Back to Today').click();
   await see('Nothing is due.');
   await stage('nothing-due');
-  // The wrong one is due ten minutes later, to the next whole minute, by the
-  // clock of the program.
   await kit.waiting(() => app.waitForTimeout(11 * 60 * 1000 + 5000));
   await app.reload();
   await see('1 question waits.');
