@@ -28,19 +28,27 @@ struct Given<'a> {
 
 pub(crate) fn prompt(case: &Case<'_>) -> Prompt {
     let given = Given {
-        question: cut(case.question),
-        book_answer: cut(case.solution),
-        book_sentence: cut(case.sentence),
-        learner: cut(case.learner),
+        question: &part(case.question),
+        book_answer: &part(case.solution),
+        book_sentence: &part(case.sentence),
+        learner: &part(case.learner),
     };
     let input = serde_json::to_string(&given).expect("four texts are an object");
     let built = shape().and_then(|shape| Prompt::new(RULES.to_owned(), input, shape, MOST_TOKENS));
     built.expect("the parts of the prompt are fixed and filled")
 }
 
-/// At most the first bytes of `text`, ending with a whole character.
-fn cut(text: &str) -> &str {
-    &text[..text.floor_char_boundary(MOST_BYTES)]
+/// At most the first bytes of `text`, ending with a whole character. A control
+/// character becomes a space, since written as data it takes six bytes.
+fn part(text: &str) -> String {
+    let plain = |one: char| match one {
+        '\n' | '\t' => one,
+        one if one.is_control() => ' ',
+        one => one,
+    };
+    let mut part: String = text.chars().map(plain).collect();
+    part.truncate(part.floor_char_boundary(MOST_BYTES));
+    part
 }
 
 /// The reason comes first, so that the model weighs before it decides.

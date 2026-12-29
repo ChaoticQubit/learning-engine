@@ -86,6 +86,18 @@ async fn every_part_is_cut_to_a_limit_of_bytes_between_characters() {
     }
 }
 
+/// Such a character is six bytes once written as data, which would not fit.
+#[tokio::test]
+async fn a_control_character_is_judged_as_a_space() {
+    let case = Case {
+        learner: "it\u{1}keeps\u{7}nothing\nbetween\trequests",
+        ..CASE
+    };
+    let (_, model) = read(said("right", "You said it."), case).await;
+    let learner = "it keeps nothing\nbetween\trequests";
+    assert_eq!(data(&model)["learner"], json!(learner));
+}
+
 #[tokio::test]
 async fn the_sentence_is_one_line_of_plain_text_of_at_most_300_characters() {
     let marked = " You said **the** `point`.\n\n\u{202e}Good\u{200b}\u{7} work. ";
