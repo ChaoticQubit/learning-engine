@@ -1,3 +1,4 @@
+mod agreement;
 mod baseline;
 mod between;
 mod colour;
@@ -5,6 +6,7 @@ mod curve_fit;
 mod evidence;
 mod flat_map;
 mod flatten;
+mod highlight;
 mod ink;
 mod limits;
 mod mark;

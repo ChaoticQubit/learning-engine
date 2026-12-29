@@ -130,6 +130,9 @@ pub(crate) mod word {
     pub(crate) const PAPER_SAMPLES: [usize; 2] = [24, 10];
     /// How far from a word its paper is looked at too, in heights of its box.
     pub(crate) const BESIDE: f32 = 0.1;
+    /// From which to which twentieth of the pixels, by brightness, the
+    /// colour behind a word is taken.
+    pub(crate) const BRIGHT_PIXELS: [usize; 2] = [14, 19];
 }
 
 /// How the measures of a word speak for or against a mark.
@@ -187,4 +190,29 @@ pub(crate) mod past {
     /// Rows that the stroke may move from one column to the next.
     pub(crate) const WANDER: f32 = 0.75;
     pub(crate) const SEEN: f32 = 0.025;
+}
+
+/// How highlighter shows in the colour behind a word.
+pub(crate) mod highlight {
+    /// The words nearest to one, whose paper it is held against.
+    pub(crate) const NEIGHBOURS: usize = 150;
+    /// How much a step down counts against a step across.
+    pub(crate) const DOWN: f32 = 2.0;
+    /// Red against green counts this much more than red against blue.
+    pub(crate) const GREEN_WEIGHT: f32 = 1.5;
+    pub(crate) const EVEN: f32 = 0.11;
+    pub(crate) const GAIN: f32 = 30.0;
+    pub(crate) const LIMIT: f32 = 2.0;
+    pub(crate) const UNSEEN: f32 = -0.5;
+    /// A word whose print is this much more coloured than the page's says
+    /// nothing, unless the colour behind it differs beyond doubt.
+    pub(crate) const COLOURED_PRINT: f32 = 0.12;
+    pub(crate) const BEYOND_DOUBT: f32 = 0.25;
+}
+
+/// How the frames of a page have to agree.
+pub(crate) mod agreement {
+    /// Frames that have to show a highlight or a margin line, where there
+    /// are as many.
+    pub(crate) const FRAMES: usize = 2;
 }

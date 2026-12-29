@@ -1,19 +1,22 @@
 use std::ops::Range;
 
+use super::agreement::{agreed, combine};
 use super::baseline::lay_all;
 use super::evidence::{Said, underline_evidence};
+use super::highlight::highlights;
 use super::ink::Ink;
 use super::limits::check;
 use super::measure::measure_all;
 use super::numbers::paper;
 use super::reading::{Corners, Frame, PageWords, letter_of};
-use super::underline::underlines;
+use super::underline::{Run, underlines};
 use crate::CaptureError;
 
 /// What kind of marking a passage has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkKind {
     Underline,
+    Highlight,
 }
 
 /// A marked passage of a page.
@@ -31,13 +34,14 @@ pub struct Mark {
 /// pictures given here.
 pub fn find_marks(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<Vec<Mark>, CaptureError> {
     check(frames, page)?;
-    let reads: Vec<_> = frames.iter().map(read).collect();
+    let reads: Vec<_> = frames.iter().map(|f| read(f, page.count)).collect();
     let said: Vec<_> = reads.iter().flat_map(|r| r.under.iter().copied()).collect();
-    let marks = underlines(&said, page.count)
+    let highlighted: Vec<_> = reads.iter().map(|r| r.highlighted.as_slice()).collect();
+    let marks = combine(underlines(&said, page.count), agreed(&highlighted))
         .into_iter()
-        .filter(|(words, _)| !words.clone().all(|word| page.furniture.contains(&word)))
-        .map(|(words, sure)| Mark {
-            kind: MarkKind::Underline,
+        .filter(|(_, words, _)| !words.clone().all(|word| page.furniture.contains(&word)))
+        .map(|(kind, words, sure)| Mark {
+            kind,
             outline: Outline::of(frames, &words),
             words,
             sure,
@@ -76,15 +80,17 @@ impl Outline {
 }
 
 /// What one frame shows of the words of the page.
-pub(crate) struct FrameRead {
-    pub(crate) under: Vec<Said>,
+struct FrameRead {
+    under: Vec<Said>,
+    highlighted: Vec<Run>,
 }
 
-pub(crate) fn read(frame: &Frame<'_>) -> FrameRead {
+fn read(frame: &Frame<'_>, count: u32) -> FrameRead {
     let ink = Ink::new(frame.picture, letter_of(frame.lines) * paper::LETTER_OF_BOX);
     let lines = lay_all(&ink, frame.lines);
     let measures = measure_all(&ink, &lines, frame.lines);
     FrameRead {
         under: underline_evidence(frame.lines, &measures),
+        highlighted: highlights(frame.lines, &measures, count),
     }
 }

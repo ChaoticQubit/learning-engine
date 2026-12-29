@@ -169,3 +169,18 @@ pub(crate) fn draw(page: &mut Page, line: usize, [left, right]: [f32; 2], stroke
 pub(crate) fn words(line: usize, [from, to]: [usize; 2]) -> std::ops::Range<u32> {
     (line * WORDS + from) as u32..(line * WORDS + to + 1) as u32
 }
+
+/// Draws a highlighter over some words, which takes its colour out of the
+/// paper.
+pub(crate) fn highlight(page: &mut Page, line: usize, span: [usize; 2], through: [f32; 3]) {
+    let [left, right] = page.span(line, span);
+    for x in left as u32 - 3..right as u32 + 3 {
+        let base = page.baseline(line, x as f32);
+        for y in (base - 1.7 * LETTER) as u32..(base + 0.5 * LETTER) as u32 {
+            let at = (y as usize * WIDTH as usize + x as usize) * 4;
+            let shade =
+                std::array::from_fn(|c| (f32::from(page.pixels[at + c]) * through[c]) as u8);
+            page.paint(x as f32, y as f32, shade);
+        }
+    }
+}

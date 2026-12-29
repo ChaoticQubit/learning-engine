@@ -8,6 +8,8 @@ use super::reading::Corners;
 pub(crate) struct Colours {
     /// Red against blue and against green, of the darkest pixels.
     pub(crate) print: [f32; 2],
+    /// Red against blue and against green, of the bright pixels, as ratios.
+    pub(crate) tint: [f32; 2],
     /// The paper against the paper of the page, 0 black and 1 as bright.
     pub(crate) paper: f32,
 }
@@ -18,8 +20,13 @@ impl Colours {
         pixels.sort_by(|a, b| ink.colour[*a][1].total_cmp(&ink.colour[*b][1]));
         let darkest = &pixels[..pixels.len() / 8 + 1];
         let [r, g, b] = middle_colour(ink, darkest);
+        let [from, to] = number::BRIGHT_PIXELS;
+        let count = pixels.len();
+        let bright = &pixels[count * from / 20..count * to / 20];
+        let [red, green, blue] = middle_colour(ink, bright);
         Self {
             print: [r - b, r - g],
+            tint: [(red / blue).ln(), (red / green).ln()],
             paper: middle(across(ink, corners)).max(beside(ink, corners)) / white,
         }
     }
