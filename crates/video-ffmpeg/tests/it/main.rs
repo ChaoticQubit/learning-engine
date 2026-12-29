@@ -1,7 +1,10 @@
+mod clips;
 #[cfg(unix)]
 mod fake;
 #[cfg(unix)]
 mod fake_frames;
+mod real_refusals;
+mod real_times;
 
 use std::fs;
 use std::path::PathBuf;
