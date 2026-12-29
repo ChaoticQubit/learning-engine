@@ -1,4 +1,5 @@
 use crate::found::{Found, PageMatch};
+use crate::passage::Heard;
 
 /// Pages the index puts first that are looked at letter by letter.
 const CANDIDATES: usize = 5;
@@ -15,6 +16,7 @@ const LEAST_LEAD: usize = 4;
 pub(crate) struct Judged {
     pub(crate) page: u32,
     pub(crate) same: usize,
+    pub(crate) heard: Vec<Heard>,
 }
 
 pub(crate) fn candidates(ranked: &[(u32, f64)], last: Option<u32>, count: u32) -> Vec<u32> {
@@ -50,9 +52,13 @@ pub(crate) fn decide(mut judged: Vec<Judged>, read: usize, last: Option<u32>) ->
     if let Some(page) = alone {
         judged.retain(|other| other.page == page);
     }
-    let found = |judged: &Judged| PageMatch::new(judged.page, judged.same as f64 / read as f64);
-    match judged.as_slice() {
-        [only] => Found::One(found(only)),
-        several => Found::Several(several.iter().map(found).collect()),
+    let found = |judged: Judged| {
+        let share = judged.same as f64 / read as f64;
+        PageMatch::new(judged.page, share, judged.heard)
+    };
+    let mut matches: Vec<PageMatch> = judged.into_iter().map(found).collect();
+    match matches.len() {
+        1 => matches.pop().map_or(Found::NoneFits, Found::One),
+        _ => Found::Several(matches),
     }
 }

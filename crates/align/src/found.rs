@@ -1,5 +1,7 @@
 use contract::PageIndex;
 
+use crate::passage::{Heard, Passage, passage};
+
 /// Which page a reading shows.
 #[derive(Debug)]
 pub enum Found {
@@ -13,13 +15,15 @@ pub enum Found {
 pub struct PageMatch {
     page: PageIndex,
     confidence: f64,
+    heard: Vec<Heard>,
 }
 
 impl PageMatch {
-    pub(crate) fn new(page: u32, confidence: f64) -> Self {
+    pub(crate) fn new(page: u32, confidence: f64, heard: Vec<Heard>) -> Self {
         Self {
             page: PageIndex::new(page),
             confidence,
+            heard,
         }
     }
 
@@ -29,5 +33,11 @@ impl PageMatch {
 
     pub fn confidence(&self) -> f64 {
         self.confidence
+    }
+
+    /// The words of the page that the read words from `first` to `last`, both
+    /// counted from 0, stand for. Nothing when too few of their letters are there.
+    pub fn range_of(&self, first: usize, last: usize) -> Option<Passage> {
+        passage(self.heard.get(first..=last)?, self.page)
     }
 }
