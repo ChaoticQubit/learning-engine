@@ -1,10 +1,11 @@
 use std::sync::{Arc, OnceLock};
 
 use contract::{LongestSide, PageIndex, Picture};
-use gateway_pdf::{PageWords, PdfDocument, PdfError};
+use gateway_pdf::{Outline, PageWords, PdfDocument, PdfError};
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page;
 
+use crate::outline::outline;
 use crate::page_labels::PageLabels;
 use crate::picture::draw;
 use crate::shielded::shielded;
@@ -67,6 +68,10 @@ impl PdfDocument for LocalDocument {
             let labels = self.labels.get_or_init(|| PageLabels::read(&self.pdf));
             Ok(labels.of(page.get()))
         })
+    }
+
+    fn outline(&self) -> Result<Outline, PdfError> {
+        shielded(|| outline(&self.pdf))
     }
 
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {

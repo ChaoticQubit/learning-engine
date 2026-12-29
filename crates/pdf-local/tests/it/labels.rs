@@ -142,6 +142,15 @@ fn a_prefix_is_read_as_text_without_control_characters_and_cut() {
 }
 
 #[test]
+fn only_the_first_4096_bytes_of_a_prefix_are_read() {
+    let unseen = "\\007".repeat(4095);
+
+    let made = numbered(1, &format!("0 << /P ({unseen}ab) >>"));
+
+    assert_eq!(made, ["a"]);
+}
+
+#[test]
 fn ranges_over_the_limit_are_not_read() {
     let pages = MOST_RANGES + 2;
     let ranges: Vec<String> = (0..pages)
