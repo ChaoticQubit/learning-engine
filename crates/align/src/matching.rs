@@ -4,6 +4,8 @@ use crate::local::{LEAST_LETTERS, best_block};
 
 /// How many letters on each side tell whether a letter's place can be trusted.
 const AROUND: usize = 6;
+/// Fewer letters than this side by side, with a gap on both ends, are chance.
+const LEAST_RUN: usize = 3;
 
 /// For each letter of the reading, the letter of the page it stands for. The
 /// whole reading is laid on the whole page: first the longest like stretch,
@@ -17,7 +19,7 @@ pub(crate) fn matched(read: &[char], page: &[char]) -> Vec<Option<usize>> {
             continue;
         };
         let found = &read[stretch.clone()];
-        let sure = trusted(found, page, &block);
+        let sure = trusted(found, page, &without_strays(&block));
         if sure.is_empty() {
             continue;
         }
@@ -52,4 +54,14 @@ fn trusted(read: &[char], page: &[char], block: &[(usize, usize)]) -> Vec<(usize
         near.iter().sum::<u32>() as usize * 2 > near.len()
     };
     block.iter().copied().filter(mostly).collect()
+}
+
+/// The pairs that stand side by side with others in the reading and on the page.
+/// A wrong letter does not end such a run, a letter too many or too few does.
+fn without_strays(block: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    let mut pairs = block.to_vec();
+    pairs.sort_unstable();
+    let runs = pairs.chunk_by(|a, b| a.0 + 1 == b.0 && a.1 + 1 == b.1);
+    let long = runs.filter(|run| run.len() >= LEAST_RUN);
+    long.flatten().copied().collect()
 }

@@ -12,9 +12,12 @@ const LEAST_SAME: usize = 20;
 const LEAST_SHARE: f64 = 0.4;
 const LEAST_LEAD: usize = 4;
 
-/// A candidate page with the number of letters of the reading that it holds.
+/// A candidate with the number of letters of the reading that it holds: the
+/// pages from `first` to `end`, of which `page` holds the most.
 pub(crate) struct Judged {
     pub(crate) page: u32,
+    pub(crate) first: u32,
+    pub(crate) end: u32,
     pub(crate) same: usize,
     pub(crate) heard: Vec<Heard>,
 }
@@ -35,6 +38,7 @@ pub(crate) fn candidates(ranked: &[(u32, f64)], last: Option<u32>, count: u32) -
 
 pub(crate) fn decide(mut judged: Vec<Judged>, read: usize, last: Option<u32>) -> Found {
     judged.sort_by(|a, b| b.same.cmp(&a.same).then(a.page.cmp(&b.page)));
+    let mut judged = apart(judged);
     let Some(best) = judged.first().map(|judged| judged.same) else {
         return Found::NoneFits;
     };
@@ -54,11 +58,23 @@ pub(crate) fn decide(mut judged: Vec<Judged>, read: usize, last: Option<u32>) ->
     }
     let found = |judged: Judged| {
         let share = judged.same as f64 / read as f64;
-        PageMatch::new(judged.page, share, judged.heard)
+        PageMatch::new(judged.page, judged.first, share, judged.heard)
     };
     let mut matches: Vec<PageMatch> = judged.into_iter().map(found).collect();
     match matches.len() {
         1 => matches.pop().map_or(Found::NoneFits, Found::One),
         _ => Found::Several(matches),
     }
+}
+
+/// Drops every candidate that shares a page with a better one.
+fn apart(judged: Vec<Judged>) -> Vec<Judged> {
+    let mut kept: Vec<Judged> = Vec::new();
+    for next in judged {
+        let shares = |one: &Judged| one.first < next.end && next.first < one.end;
+        if !kept.iter().any(shares) {
+            kept.push(next);
+        }
+    }
+    kept
 }

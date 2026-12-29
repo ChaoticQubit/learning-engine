@@ -1,11 +1,10 @@
 use contract::PageIndex;
 
-use crate::choose::{Judged, candidates, decide};
+use crate::choose::{candidates, decide};
 use crate::found::Found;
 use crate::index::Index;
+use crate::judge::Judge;
 use crate::letters::Letters;
-use crate::matching::matched;
-use crate::passage::{Heard, Page};
 
 /// The texts of all pages of a book, ready to tell which page a reading shows.
 pub struct BookText {
@@ -16,7 +15,7 @@ pub struct BookText {
 impl BookText {
     pub fn new(pages: Vec<String>) -> Self {
         let pages: Vec<Box<str>> = pages.into_iter().map(String::into_boxed_str).collect();
-        let index = Index::new(pages.iter().map(|page| Letters::of_page(page).0.signs));
+        let index = Index::new(pages.iter().map(|page| Letters::of_page(page).signs));
         Self { pages, index }
     }
 
@@ -32,24 +31,14 @@ impl BookText {
     }
 
     fn found(&self, read: &[&str], last: Option<u32>) -> Found {
-        let words = read.len();
-        let read = Letters::of_read(read);
-        let ranked = self.index.ranked(&read.signs);
+        let judge = Judge {
+            pages: &self.pages,
+            read: Letters::of_read(read),
+            words: read.len(),
+        };
+        let ranked = self.index.ranked(&judge.read.signs);
         let pages = candidates(&ranked, last, self.index.pages());
-        let judged = pages.into_iter().map(|page| self.judge(words, &read, page));
-        decide(judged.collect(), read.signs.len(), last)
-    }
-
-    fn judge(&self, words: usize, read: &Letters, page: u32) -> Judged {
-        let on_page = Page::new(&self.pages[page as usize]);
-        let places = matched(&read.signs, &on_page.letters.signs);
-        let pairs = read.signs.iter().zip(&places);
-        let same = pairs
-            .filter(|(sign, place)| place.is_some_and(|at| on_page.letters.signs[at] == **sign));
-        Judged {
-            page,
-            same: same.count(),
-            heard: Heard::all(words, read, &on_page, &places),
-        }
+        let judged = pages.into_iter().map(|page| judge.page(page));
+        decide(judged.collect(), judge.read.signs.len(), last)
     }
 }
