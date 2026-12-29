@@ -158,3 +158,12 @@ async fn a_slow_model_is_left_when_the_caller_stops_waiting() {
     assert!(waited.is_err());
     assert_eq!(model.calls(), 1);
 }
+
+#[tokio::test]
+async fn a_wish_for_blanks_alone_asks_for_statements_with_a_gap_and_no_question() {
+    let wanted = Wanted::new(vec![QuestionKind::Blank], 1).expect("one blank");
+    let model = scripted([reply(&[]), reply(&[]), reply(&[])]);
+    let _made = drafted(&model, &quote(PASSAGE), wanted).await;
+    let shape = format!("{:?}", model.asked()[0].shape());
+    assert!(shape.contains("never a question"), "{shape}");
+}

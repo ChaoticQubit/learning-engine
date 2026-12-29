@@ -89,14 +89,14 @@ fn shape(kinds: &[QuestionKind]) -> Result<Shape, PromptError> {
     let words = kinds.iter().map(|&kind| word(kind).to_owned()).collect();
     let kind = Shape::OneOf(Words::new(words)?);
     let wrong = Shape::List(Items::new(Shape::Text)?);
+    let asked = match kinds {
+        [QuestionKind::Blank] => "a statement with ___ where the answer goes, never a question",
+        _ => "the question, or the sentence with ___",
+    };
     let question = Fields::new(vec![
         field("proof", "words of the page, copied exactly", Shape::Text),
         field("kind", "the kind of question", kind),
-        field(
-            "question",
-            "the question, or the sentence with ___",
-            Shape::Text,
-        ),
+        field("question", asked, Shape::Text),
         field("answer", "the right answer", Shape::Text),
         field("wrong", "wrong answers, for choice only", wrong),
     ])?;
