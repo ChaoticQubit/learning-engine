@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use contract::PageIndex;
 use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, Picture};
 use hayro::hayro_syntax::Pdf;
@@ -5,17 +7,21 @@ use hayro::hayro_syntax::page::Page;
 
 use crate::picture::draw;
 use crate::shielded::shielded;
+use crate::word_thread::WordThread;
 
 /// The longest side of a page in points that is read or drawn.
 const MAX_PAGE_SIDE: f64 = 20_000.0;
 
 pub(crate) struct LocalDocument {
-    pdf: Pdf,
+    pdf: Arc<Pdf>,
+    reader: WordThread,
 }
 
 impl LocalDocument {
-    pub(crate) const fn new(pdf: Pdf) -> Self {
-        Self { pdf }
+    pub(crate) fn new(pdf: Pdf) -> Result<Self, PdfError> {
+        let pdf = Arc::new(pdf);
+        let reader = WordThread::start(Arc::clone(&pdf))?;
+        Ok(Self { pdf, reader })
     }
 
     /// The page, if it is there and of a size the library can take.
@@ -44,7 +50,7 @@ impl PdfDocument for LocalDocument {
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
         shielded(|| {
             self.page(page)?;
-            PageWords::new(String::new(), Vec::new()).map_err(|_| PdfError::Failed)
+            self.reader.words(page)
         })
     }
 

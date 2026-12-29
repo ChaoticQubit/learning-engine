@@ -1,4 +1,5 @@
 mod pdf_file;
+mod words;
 
 use gateway_pdf::{LongestSide, PdfDocument, PdfError, Picture};
 

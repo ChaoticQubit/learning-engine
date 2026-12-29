@@ -1,4 +1,4 @@
-use contract::Ask;
+use contract::{Ask, ChoiceContent};
 use serde::{Deserialize, Serialize};
 use text::{Closeness, Phrase};
 
@@ -9,28 +9,16 @@ const OPTIONS: (usize, usize) = (2, 8);
 
 /// A question answered by picking one of its options.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "UncheckedChoice")]
+#[serde(try_from = "ChoiceContent")]
 pub struct Choice {
-    prompt: String,
-    options: Vec<String>,
-    right: usize,
+    #[serde(flatten)]
+    pub(crate) content: ChoiceContent,
 }
 
 impl Choice {
     /// `right` is the index of the right option, counted from 0.
     pub fn new(prompt: String, options: Vec<String>, right: usize) -> Result<Self, QuizError> {
-        filled("prompt", &prompt)?;
-        count_within("options", options.len(), OPTIONS)?;
-        for option in &options {
-            filled("options", option)?;
-        }
-        if holds_a_repeat(&options) {
-            return Err(QuizError::RepeatedOption);
-        }
-        if right >= options.len() {
-            return Err(QuizError::RightOutOfRange);
-        }
-        Ok(Self {
+        Self::try_from(ChoiceContent {
             prompt,
             options,
             right,
@@ -40,20 +28,20 @@ impl Choice {
     fn picked(&self, reply: &str) -> Option<usize> {
         let is_number = reply.bytes().all(|byte| byte.is_ascii_digit());
         let index = reply.parse().ok().filter(|_| is_number)?;
-        (index < self.options.len()).then_some(index)
+        (index < self.content.options.len()).then_some(index)
     }
 }
 
 impl Format for Choice {
     fn ask(&self) -> Ask {
         Ask::Choice {
-            prompt: self.prompt.clone(),
-            options: self.options.clone(),
+            prompt: self.content.prompt.clone(),
+            options: self.content.options.clone(),
         }
     }
 
     fn solution(&self) -> &str {
-        &self.options[self.right]
+        &self.content.options[self.content.right]
     }
 
     fn admit(&self, reply: &str) -> Result<(), QuizError> {
@@ -61,7 +49,7 @@ impl Format for Choice {
     }
 
     fn check(&self, reply: &str) -> Match {
-        if self.picked(reply) == Some(self.right) {
+        if self.picked(reply) == Some(self.content.right) {
             Match::Right
         } else {
             Match::Wrong
@@ -84,18 +72,21 @@ fn holds_a_repeat(options: &[String]) -> bool {
     false
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct UncheckedChoice {
-    prompt: String,
-    options: Vec<String>,
-    right: usize,
-}
-
-impl TryFrom<UncheckedChoice> for Choice {
+impl TryFrom<ChoiceContent> for Choice {
     type Error = QuizError;
 
-    fn try_from(raw: UncheckedChoice) -> Result<Self, QuizError> {
-        Self::new(raw.prompt, raw.options, raw.right)
+    fn try_from(content: ChoiceContent) -> Result<Self, QuizError> {
+        filled("prompt", &content.prompt)?;
+        count_within("options", content.options.len(), OPTIONS)?;
+        for option in &content.options {
+            filled("options", option)?;
+        }
+        if holds_a_repeat(&content.options) {
+            return Err(QuizError::RepeatedOption);
+        }
+        if content.right >= content.options.len() {
+            return Err(QuizError::RightOutOfRange);
+        }
+        Ok(Self { content })
     }
 }

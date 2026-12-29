@@ -1,12 +1,12 @@
-use contract::{Ask, Grade, Help};
+use contract::{Ask, ChoiceContent, ClozeContent, Content, Grade, Help, TypedContent};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::choice::{Choice, UncheckedChoice};
-use crate::cloze::{Cloze, UncheckedCloze};
+use crate::choice::Choice;
+use crate::cloze::Cloze;
 use crate::error::QuizError;
 use crate::format::Format;
-use crate::typed::{Typed, UncheckedTyped};
+use crate::typed::Typed;
 
 /// One stored question of any format.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,9 +20,9 @@ impl Quiz {
     /// Reads a question from the name of its format and its content as JSON.
     pub fn read(format: &str, content: &str) -> Result<Self, QuizError> {
         match format {
-            "choice" => parse::<UncheckedChoice, _>(content).map(Self::Choice),
-            "cloze" => parse::<UncheckedCloze, _>(content).map(Self::Cloze),
-            "typed" => parse::<UncheckedTyped, _>(content).map(Self::Typed),
+            "choice" => parse::<ChoiceContent, _>(content).map(Self::Choice),
+            "cloze" => parse::<ClozeContent, _>(content).map(Self::Cloze),
+            "typed" => parse::<TypedContent, _>(content).map(Self::Typed),
             _ => Err(QuizError::UnknownFormat),
         }
     }
@@ -60,6 +60,28 @@ impl Quiz {
             Self::Choice(choice) => choice,
             Self::Cloze(cloze) => cloze,
             Self::Typed(typed) => typed,
+        }
+    }
+}
+
+impl TryFrom<Content> for Quiz {
+    type Error = QuizError;
+
+    fn try_from(content: Content) -> Result<Self, QuizError> {
+        match content {
+            Content::Choice(choice) => Choice::try_from(choice).map(Self::Choice),
+            Content::Cloze(cloze) => Cloze::try_from(cloze).map(Self::Cloze),
+            Content::Typed(typed) => Typed::try_from(typed).map(Self::Typed),
+        }
+    }
+}
+
+impl From<&Quiz> for Content {
+    fn from(quiz: &Quiz) -> Self {
+        match quiz {
+            Quiz::Choice(choice) => Self::Choice(choice.content.clone()),
+            Quiz::Cloze(cloze) => Self::Cloze(cloze.content.clone()),
+            Quiz::Typed(typed) => Self::Typed(typed.content.clone()),
         }
     }
 }

@@ -14,7 +14,7 @@ impl PdfReader for LocalPdf {
     fn open(&self, pdf: Arc<[u8]>) -> Result<Box<dyn PdfDocument>, PdfError> {
         shielded(|| {
             let pdf = Pdf::new(Arc::new(pdf)).map_err(refusal)?;
-            Ok(Box::new(LocalDocument::new(pdf)) as Box<dyn PdfDocument>)
+            Ok(Box::new(LocalDocument::new(pdf)?) as Box<dyn PdfDocument>)
         })
     }
 }
