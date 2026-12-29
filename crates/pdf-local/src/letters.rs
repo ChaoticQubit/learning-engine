@@ -7,6 +7,7 @@ use hayro::hayro_syntax::page::Page;
 use hayro::kurbo::{Affine, BezPath, Point, Rect, Shape, Vec2};
 
 use crate::letter_text::letter_text;
+use crate::shown_once::ShownOnce;
 
 /// The part of the font size a letter without an outline is taken to be high.
 const TYPE_3_HEIGHT: f64 = 0.7;
@@ -34,12 +35,12 @@ pub(crate) fn letters<'a>(page: &'a Page<'a>, cache: &InterpreterCache<'a>) -> V
         page.xref(),
         InterpreterSettings::default(),
     );
-    let mut collected = Collected(Vec::new());
+    let mut collected = Collected(ShownOnce::default());
     interpret_page(page, &mut context, &mut collected);
-    collected.0
+    collected.0.into_letters()
 }
 
-struct Collected(Vec<Letter>);
+struct Collected(ShownOnce);
 
 impl Collected {
     fn take(&mut self, glyph: &Glyph<'_>, transform: Affine) {
@@ -61,7 +62,7 @@ impl Collected {
             let up = Vec2::new(along.y, -along.x) * (TYPE_3_HEIGHT * em);
             Rect::from_points(origin, origin + along * advance).union_pt(origin + up)
         });
-        self.0.push(Letter {
+        self.0.add(Letter {
             text,
             origin,
             along,
