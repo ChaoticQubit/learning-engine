@@ -2,10 +2,15 @@ use std::iter::Peekable;
 use std::str::Chars;
 
 use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
 
 use crate::clean::{is_invisible, straighten_marks};
 
 const SOFT_HYPHEN: char = '\u{ad}';
+/// The sigma at the end of a Greek word, which has the same capital letter as
+/// the one within a word.
+const FINAL_SIGMA: char = 'ς';
+const SIGMA: char = 'σ';
 
 /// A character to compare. A hyphen at a line end may be there or not: the
 /// line break cannot say whether it belongs to the word.
@@ -42,7 +47,7 @@ fn signs(text: &str) -> Vec<Sign> {
         } else {
             let lowered = straighten_marks(letter).to_lowercase();
             signs.extend(lowered.map(|letter| Sign {
-                letter,
+                letter: if letter == FINAL_SIGMA { SIGMA } else { letter },
                 optional: false,
             }));
         }
@@ -79,9 +84,13 @@ fn push_hyphen(signs: &mut Vec<Sign>, hyphen: char, rest: &mut Peekable<Chars<'_
     }
 }
 
+const AROUND: [char; 14] = [
+    ' ', '.', ',', ';', ':', '!', '?', '\u{2026}', '"', '\'', '(', ')', '[', ']',
+];
+
 /// Without the spaces, quotation marks and punctuation around them.
 fn bare(words: &[Sign]) -> &[Sign] {
-    let is_edge = |sign: &Sign| matches!(sign.letter, ' ' | '.' | ',' | ';' | ':' | '"' | '\'');
+    let is_edge = |sign: &Sign| AROUND.contains(&sign.letter);
     let start = words.iter().position(|sign| !is_edge(sign));
     let end = words.iter().rposition(|sign| !is_edge(sign));
     match (start, end) {
@@ -114,7 +123,8 @@ fn parts_words(passage: &[Sign], at: usize) -> bool {
     let mut before = passage[..at].iter().rev().filter(sure).map(|s| s.letter);
     let mut after = passage[at..].iter().filter(sure).map(|s| s.letter);
     let (last, first) = (before.next(), after.next());
-    let goes_on = |letter: Option<char>| letter.is_some_and(char::is_alphanumeric);
+    let in_word = |letter: char| letter.is_alphanumeric() || is_combining_mark(letter);
+    let goes_on = |letter: Option<char>| letter.is_some_and(in_word);
     let joined = goes_on(last) && goes_on(first)
         || goes_on(last) && first == Some('\'') && goes_on(after.next())
         || goes_on(first) && last == Some('\'') && goes_on(before.next());
