@@ -83,6 +83,10 @@ impl Backend for HttpBackend {
         post_nothing(&routes::reject(question)).await
     }
 
+    async fn restore(&self, question: QuestionId) -> Result<(), BackendError> {
+        post_nothing(&routes::restore(question)).await
+    }
+
     async fn cards(&self, limit: u32) -> Result<StudyCards, BackendError> {
         get(&routes::study_cards(limit)).await
     }

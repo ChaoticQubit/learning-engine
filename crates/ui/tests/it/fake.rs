@@ -139,5 +139,6 @@ fake_backend! {
     fn replace(QuestionId, &NewQuestion) -> QuestionCard;
     fn accept(QuestionId) -> ();
     fn reject(QuestionId) -> ();
+    fn restore(QuestionId) -> ();
     fn cards(u32) -> StudyCards;
 }
