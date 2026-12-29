@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use contract::{
-    BookId, CharRange, Code, DraftsRequest, NewQuestion, PageIndex, QuestionKind, Wanted,
+    BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, QuestionKind, Wanted,
 };
 use engine::{Engine, ModelError};
 use serde_json::json;
@@ -165,6 +165,33 @@ async fn a_mark_is_read_in_its_sentence_with_the_title_and_what_stands_around() 
     ] {
         assert!(input.contains(&data), "{data:?} in {input}");
     }
+}
+
+#[tokio::test]
+async fn the_questions_of_the_book_are_told_to_the_model_without_the_rejected() {
+    let second = reply(&[("What keeps us in bounds?", "It keeps us in bounds")]);
+    let text = format!("{SENTENCE} It keeps us in bounds.");
+    let model = scripted([fly_wheel(), second, reply(&[]), reply(&[]), reply(&[])]);
+    let (_dir, engine, book) = app(model.clone(), &text).await;
+    let made = ask(&engine, book, length(&text)).await.expect("two drafts");
+    let (questions, learner) = (engine.questions(), scope(1));
+    for new in made {
+        questions.add(&learner, new).await.expect("saved");
+    }
+    let cards = questions.of_book(&learner, book).await.expect("two").cards;
+    let rejected = cards[0].id;
+    questions
+        .reject(&learner, rejected)
+        .await
+        .expect("rejected");
+    let kept = match &cards[1].content {
+        Content::Typed(typed) => typed.prompt.clone(),
+        other => panic!("a typed question, not {other:?}"),
+    };
+    let _again = ask(&engine, book, length(&text)).await;
+    let input = model.asked()[2].input().to_owned();
+    let written = input.split("<<<PAGE-WRITTEN\n").nth(1).expect("told");
+    assert_eq!(written, format!("- {kept}\nPAGE-WRITTEN>>>"));
 }
 
 /// Asks for two questions about the words `marked` of the page.

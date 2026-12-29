@@ -31,11 +31,12 @@ impl Engine {
     pub fn new(parts: Parts) -> Self {
         let Parts { store, pdf, clock } = parts;
         let books = Books::new(store.clone(), pdf, clock.clone());
+        let questions = Questions::new(store.clone());
         Self {
-            study: Study::new(store.clone(), clock, books.library()),
-            drafts: Drafts::new(books.clone()),
+            study: Study::new(store, clock, books.library()),
+            drafts: Drafts::new(books.clone(), questions.clone()),
             books,
-            questions: Questions::new(store),
+            questions,
         }
     }
 

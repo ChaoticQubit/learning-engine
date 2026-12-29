@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use contract::{
-    BookId, CharRange, Code, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId, Quote,
-    Scope,
+    BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId,
+    QuestionState, Quote, Scope,
 };
 use feature_drafts::{Book, Coin, Draft, DraftsError, Material, Surroundings, surroundings};
 use feature_library::{passage, quote};
@@ -12,7 +12,7 @@ use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
 use crate::turns::Turns;
-use crate::{Books, EngineError};
+use crate::{Books, EngineError, Questions};
 
 const LONGEST_REQUEST: Duration = Duration::from_secs(120);
 const LONGEST_PROBE: Duration = Duration::from_secs(5);
@@ -21,14 +21,16 @@ const LONGEST_PROBE: Duration = Duration::from_secs(5);
 #[derive(Clone)]
 pub struct Drafts {
     books: Books,
+    questions: Questions,
     model: Option<Arc<dyn Model>>,
     turns: Turns,
 }
 
 impl Drafts {
-    pub(crate) fn new(books: Books) -> Self {
+    pub(crate) fn new(books: Books, questions: Questions) -> Self {
         Self {
             books,
+            questions,
             model: None,
             turns: Turns::default(),
         }
@@ -71,7 +73,8 @@ impl Drafts {
         let view = opened.await.map_err(|_| slow())??;
         let title = self.title(scope, book).await?;
         let material = material(page, &view, range, title)?;
-        let asked = Book { questions: &[] };
+        let held = self.held(scope, book).await?;
+        let asked = Book { questions: &held };
         let drafts = feature_drafts::Drafts::new(model, coin());
         let mut made = Vec::new();
         let writing = drafts.propose(&material, wanted, asked, &mut made);
@@ -87,6 +90,15 @@ impl Drafts {
         let books = self.books.list(scope).await?;
         let found = books.into_iter().find(|card| card.id == book);
         Ok(found.map(|card| card.title).unwrap_or_default())
+    }
+
+    /// The questions of the book that the learner has not rejected.
+    async fn held(&self, scope: &Scope, book: BookId) -> Result<Vec<Content>, EngineError> {
+        let cards = self.questions.of_book(scope, book).await?.cards;
+        let live = cards
+            .into_iter()
+            .filter(|card| card.state != QuestionState::Rejected);
+        Ok(live.map(|card| card.content).collect())
     }
 }
 
