@@ -4,5 +4,8 @@ mod labels;
 mod limits;
 mod quote;
 mod reopen;
+mod roles;
+mod section_list;
+mod start;
 mod text;
 mod time;
