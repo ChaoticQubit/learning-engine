@@ -1,7 +1,11 @@
+use std::rc::Rc;
+
 use contract::BookCard;
 use dioxus::prelude::*;
 
+use crate::backend::Backend;
 use crate::place::Place;
+use crate::score_shown::score_shown;
 use crate::screens::add_book::AddBook;
 use crate::screens::book_row::BookRow;
 use crate::screens::heading::Heading;
@@ -30,15 +34,32 @@ fn BookList(cards: Vec<BookCard>) -> Element {
         return rsx! { p { class: "empty", "No books yet. Add a PDF to begin." } };
     }
     rsx! {
+        p { "Points out of 100 show how much of a book you will still know in a month." }
         ul { class: "books",
             for card in cards {
-                BookRow {
-                    key: "{card.id.uuid()}",
-                    title: card.title,
-                    href: Place::Page { book: card.id, page: 0 }.address(),
-                    questions: Place::Questions { book: card.id }.address(),
-                }
+                ScoredBook { key: "{card.id.uuid()}", card }
             }
+        }
+    }
+}
+
+/// Asks for the score of one book, so that a slow or failed score leaves the
+/// book and the other books as they are.
+#[component]
+fn ScoredBook(card: BookCard) -> Element {
+    let backend = use_context::<Rc<dyn Backend>>();
+    let id = card.id;
+    let mut answer = use_resource(move || {
+        let backend = Rc::clone(&backend);
+        async move { backend.score(id).await }
+    });
+    rsx! {
+        BookRow {
+            title: card.title,
+            href: Place::Page { book: id, page: 0 }.address(),
+            questions: Place::Questions { book: id }.address(),
+            score: score_shown(answer.read().as_ref()),
+            retry: move |()| answer.restart(),
         }
     }
 }

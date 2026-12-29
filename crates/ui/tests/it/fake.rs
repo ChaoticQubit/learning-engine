@@ -6,9 +6,9 @@ use std::task::{Context, Poll, Waker};
 
 use async_trait::async_trait;
 use contract::{
-    AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookView, CharRange, Code, ErrorBody,
-    Grade, Judgement, NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply,
-    StudyCards, Verdict,
+    AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
+    ErrorBody, Grade, Judgement, NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote,
+    Reply, StudyCards, Verdict,
 };
 use ui::{Backend, BackendError};
 
@@ -131,6 +131,7 @@ fake_backend! {
     fn add_book(&str, Vec<u8>) -> AddedBook;
     fn books() -> Vec<BookCard>;
     fn book(BookId) -> BookView;
+    fn score(BookId) -> BookScore;
     fn page(BookId, PageIndex) -> PageView;
     fn picture(BookId, PageIndex, u32) -> Vec<u8>;
     fn quote(BookId, PageIndex, CharRange) -> Quote;

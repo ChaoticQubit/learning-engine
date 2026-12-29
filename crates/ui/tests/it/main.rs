@@ -11,5 +11,6 @@ mod place;
 mod refusal;
 mod response;
 mod routes;
+mod score_shown;
 mod selection;
 mod session;

@@ -15,6 +15,10 @@ pub fn book(book: BookId) -> String {
     format!("/v1/books/{}", book.uuid())
 }
 
+pub fn score(of: BookId) -> String {
+    format!("{}/score", book(of))
+}
+
 pub fn page(of: BookId, page: PageIndex) -> String {
     format!("{}/pages/{}", book(of), page.get())
 }

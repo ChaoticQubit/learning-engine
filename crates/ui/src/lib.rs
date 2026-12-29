@@ -16,6 +16,7 @@ mod questions;
 mod refusal;
 mod response;
 mod routes;
+mod score_shown;
 #[cfg(target_arch = "wasm32")]
 mod screens;
 mod selection;
@@ -42,8 +43,9 @@ pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
     accept, answers, book, books, judgements, new_question, page, picture, questions, quote,
-    reject, replace, restore, study_cards,
+    reject, replace, restore, score, study_cards,
 };
+pub use score_shown::{ScoreShown, ScoreWords, score_shown};
 #[cfg(target_arch = "wasm32")]
 pub use screens::app::start;
 pub use selection::{Point, Selection, Step};
