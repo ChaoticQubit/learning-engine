@@ -1,0 +1,114 @@
+use std::rc::Rc;
+
+use contract::{BookId, NewQuestion, QuestionId, Quote};
+use dioxus::prelude::*;
+
+use crate::backend::Backend;
+use crate::new_id::new_id;
+use crate::questions::draft::Draft;
+use crate::questions::intent::Intent;
+use crate::refusal::refusal;
+use crate::screens::questions::fields::Fields;
+
+/// What the form is for: its book, the passage and the question it replaces.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Writing {
+    pub(crate) book: BookId,
+    pub(crate) quotes: Vec<Quote>,
+    pub(crate) replaces: Option<QuestionId>,
+    pub(crate) start: Draft,
+}
+
+/// Writes one question beside its passage and sends it.
+#[component]
+pub(crate) fn QuestionForm(
+    writing: Writing,
+    done: EventHandler<QuestionId>,
+    cancel: EventHandler<()>,
+) -> Element {
+    let draft = use_signal(|| writing.start.clone());
+    let passage = writing.quotes.clone();
+    let editing = writing.replaces.is_some();
+    let sending = use_sending(writing, draft, done);
+    let heading = if editing {
+        "Change the question"
+    } else {
+        "New question"
+    };
+    rsx! {
+        form {
+            class: "question-form",
+            onsubmit: move |event: FormEvent| {
+                event.prevent_default();
+                sending.send.call(());
+            },
+            h2 {
+                tabindex: "-1",
+                onmounted: move |mounted| async move {
+                    drop(mounted.set_focus(true).await);
+                },
+                {heading}
+            }
+            for quote in passage {
+                blockquote { "{quote.text}" }
+            }
+            Fields { draft }
+            if editing {
+                p { "Saving starts the progress of this question again." }
+            }
+            if let Some(why) = (sending.failed)() {
+                p { class: "failed", role: "alert", {why} }
+            }
+            div { class: "actions",
+                button { class: "main", r#type: "submit", disabled: (sending.busy)(), "Save" }
+                button { r#type: "button", onclick: move |_| cancel.call(()), "Cancel" }
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Sending {
+    send: Callback<()>,
+    busy: Signal<bool>,
+    failed: Signal<Option<String>>,
+}
+
+/// Sends the draft, under the same id for as long as it does not change.
+fn use_sending(writing: Writing, draft: Signal<Draft>, done: EventHandler<QuestionId>) -> Sending {
+    let backend = use_context::<Rc<dyn Backend>>();
+    let mut intent = use_signal(Intent::default);
+    let seed = use_hook(|| new_id::<()>().uuid().as_u128() as usize);
+    let mut busy = use_signal(|| false);
+    let mut failed = use_signal(|| None);
+    let send = use_callback(move |()| {
+        if busy() {
+            return;
+        }
+        let content = match draft().content(seed) {
+            Ok(content) => content,
+            Err(missing) => return failed.set(Some(missing.to_owned())),
+        };
+        let question = NewQuestion {
+            id: intent.write().id_for(&content),
+            book: writing.book,
+            content,
+            quotes: writing.quotes.clone(),
+        };
+        busy.set(true);
+        failed.set(None);
+        let (backend, old) = (Rc::clone(&backend), writing.replaces);
+        spawn(async move {
+            let saved = match old {
+                Some(old) => backend.replace(old, &question).await,
+                None => backend.save(&question).await,
+            };
+            busy.set(false);
+            match saved {
+                Ok(card) => done.call(card.id),
+                Err(why) => failed.set(Some(refusal(&why))),
+            }
+        });
+    });
+    Sending { send, busy, failed }
+}
