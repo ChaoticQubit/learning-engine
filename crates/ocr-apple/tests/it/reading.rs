@@ -11,7 +11,7 @@ const FIRST: &str = "PLEASE READ EVERY LINE";
 const SECOND: &str = "ANOTHER ROW OF WORDS";
 
 fn read(pixels: Pixels<'_>) -> Result<Reading, Box<dyn Error>> {
-    Ok(AppleReader.read(pixels, &Languages::default())?)
+    Ok(AppleReader::default().read(pixels, &Languages::default())?)
 }
 
 fn words(reading: &Reading) -> Vec<&Span> {
