@@ -24,7 +24,7 @@ impl WordThread {
         let thread = Builder::new().name("pdf-words".to_owned());
         thread
             .spawn(move || serve(&pdf, received))
-            .map_err(|_| PdfError::Failed)?;
+            .map_err(|_| PdfError::Lost)?;
         Ok(Self { requests })
     }
 
@@ -33,8 +33,8 @@ impl WordThread {
         let (reply, answer) = channel();
         self.requests
             .send((page, reply))
-            .map_err(|_| PdfError::Failed)?;
-        answer.recv().unwrap_or(Err(PdfError::Failed))
+            .map_err(|_| PdfError::Lost)?;
+        answer.recv().unwrap_or(Err(PdfError::Lost))
     }
 }
 

@@ -30,9 +30,9 @@ impl ProcessDocument {
         talk: impl FnOnce(&mut Pipes) -> io::Result<Answer<T>>,
     ) -> Result<T, PdfError> {
         let mut held = self.process.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut process = held.take().ok_or(PdfError::Failed)?;
+        let mut process = held.take().ok_or(PdfError::Lost)?;
         let answer = process.within(self.call, talk);
-        let answer = answer.map_err(|_| PdfError::Failed)?;
+        let answer = answer.map_err(|_| PdfError::Lost)?;
         *held = Some(process);
         Ok(answer?)
     }

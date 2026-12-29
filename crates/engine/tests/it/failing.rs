@@ -17,8 +17,10 @@ const FIRST: PageIndex = PageIndex::new(0);
 struct Mortal {
     opened: AtomicUsize,
     ends: Arc<AtomicUsize>,
-    /// Every document fails, also a new one.
+    /// Every document is lost, also a new one.
     broken: Arc<AtomicBool>,
+    /// Every call fails and its document answers on.
+    flawed: Arc<AtomicBool>,
 }
 
 struct Document {
@@ -26,6 +28,7 @@ struct Document {
     born: usize,
     ends: Arc<AtomicUsize>,
     broken: Arc<AtomicBool>,
+    flawed: Arc<AtomicBool>,
 }
 
 impl PdfReader for Mortal {
@@ -36,6 +39,7 @@ impl PdfReader for Mortal {
             born: self.ends.load(Ordering::SeqCst),
             ends: Arc::clone(&self.ends),
             broken: Arc::clone(&self.broken),
+            flawed: Arc::clone(&self.flawed),
         }))
     }
 }
@@ -44,6 +48,9 @@ impl Document {
     fn alive(&self) -> Result<&dyn PdfDocument, PdfError> {
         let ended = self.born != self.ends.load(Ordering::SeqCst);
         if ended || self.broken.load(Ordering::SeqCst) {
+            return Err(PdfError::Lost);
+        }
+        if self.flawed.load(Ordering::SeqCst) {
             return Err(PdfError::Failed);
         }
         Ok(self.pages.as_ref())
@@ -99,7 +106,7 @@ async fn look(books: &Books, book: contract::BookId, at_picture: bool) -> Option
 }
 
 #[tokio::test]
-async fn a_book_whose_document_failed_is_opened_again_for_the_next_request() {
+async fn a_book_whose_document_is_lost_is_opened_again_for_the_next_request() {
     let (_dir, engine, reader, book) = shelved().await;
     let books = engine.books();
 
@@ -113,7 +120,7 @@ async fn a_book_whose_document_failed_is_opened_again_for_the_next_request() {
 }
 
 #[tokio::test]
-async fn a_page_that_always_fails_opens_its_book_once_for_each_request() {
+async fn a_page_that_always_loses_its_document_opens_its_book_once_for_each_request() {
     let (_dir, engine, reader, book) = shelved().await;
     reader.broken.store(true, Ordering::SeqCst);
     let before = opened(&reader);
@@ -122,6 +129,18 @@ async fn a_page_that_always_fails_opens_its_book_once_for_each_request() {
         let failed = page_code(&engine.books(), book, FIRST).await;
         assert_eq!(failed, Some(Code::NotReadable));
         assert_eq!(opened(&reader), before + more);
+    }
+}
+
+#[tokio::test]
+async fn a_page_that_fails_keeps_the_book_open() {
+    let (_dir, engine, reader, book) = shelved().await;
+    reader.flawed.store(true, Ordering::SeqCst);
+    let before = opened(&reader);
+
+    for _ in 0..2 {
+        let failed = page_code(&engine.books(), book, FIRST).await;
+        assert_eq!((failed, opened(&reader)), (Some(Code::NotReadable), before));
     }
 }
 

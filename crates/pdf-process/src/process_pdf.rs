@@ -39,7 +39,7 @@ impl ProcessPdf {
 
 impl PdfReader for ProcessPdf {
     fn open(&self, pdf: Arc<[u8]>) -> Result<Box<dyn PdfDocument>, PdfError> {
-        let (process, pages) = self.start(&pdf).map_err(|_| PdfError::Failed)?;
+        let (process, pages) = self.start(&pdf).map_err(|_| PdfError::Lost)?;
         let document = ProcessDocument::new(process, pages?, self.limits.call);
         Ok(Box::new(document))
     }

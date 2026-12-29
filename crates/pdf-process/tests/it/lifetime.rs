@@ -82,7 +82,7 @@ fn a_call_past_its_time_ends_the_process() {
     let document = reader.open(watch.file()).expect("a document");
     let stream = watch.connected();
 
-    assert_eq!(text(document.as_ref(), 1), Err(PdfError::Failed));
+    assert_eq!(text(document.as_ref(), 1), Err(PdfError::Lost));
     assert_ends(stream);
 }
 
