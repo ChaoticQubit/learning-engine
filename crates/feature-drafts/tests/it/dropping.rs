@@ -91,6 +91,17 @@ fn the_same_question_twice_is_kept_once() {
 }
 
 #[test]
+fn questions_that_differ_only_in_a_sign_are_no_repeat() {
+    let sum = with("question", json!("What is 2 + 2?"));
+    let difference = with("question", json!("What is 2 - 2?"));
+    let again = with("question", json!("what is  2 + 2"));
+    assert_eq!(
+        why(&[sum, difference, again]),
+        [None, None, Some(Dropped::Repeated)]
+    );
+}
+
+#[test]
 fn a_blank_needs_exactly_one_gap() {
     for question in ["Habit keeps us in bounds.", "___ keeps us in ___."] {
         let mut blank = with("question", json!(question));

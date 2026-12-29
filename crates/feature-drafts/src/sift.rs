@@ -35,7 +35,7 @@ pub fn sift(passage: &str, wanted: &Wanted, json: &str) -> Option<Vec<Result<Con
     let reply: Reply = serde_json::from_str(json).ok()?;
     let mut asked = HashSet::new();
     let judged = reply.questions.into_iter().map(|proposed| {
-        let question = plain(&proposed.question);
+        let question = asked_as(&proposed.question);
         let content = judge(passage, wanted, proposed)?;
         let new = asked.insert(question);
         new.then_some(content).ok_or(Dropped::Repeated)
@@ -72,6 +72,14 @@ fn points_at_the_text(question: &str) -> bool {
     let question = format!(" {} ", plain(question));
     let holds = |words: &&str| question.contains(&format!(" {words} "));
     POINTING.iter().any(holds)
+}
+
+/// A question without its case, its spacing and the mark at its end. Signs
+/// within it stay, because they can make it another question.
+fn asked_as(question: &str) -> String {
+    let words: Vec<&str> = question.split_whitespace().collect();
+    let line = words.join(" ").to_lowercase();
+    line.trim_end_matches(['?', '.', ' ']).to_owned()
 }
 
 /// The words of a text in small letters, one space between them.
