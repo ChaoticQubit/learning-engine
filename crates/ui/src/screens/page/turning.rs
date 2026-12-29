@@ -2,6 +2,8 @@ use std::rc::Rc;
 
 use contract::BookId;
 use dioxus::prelude::*;
+use wasm_bindgen::JsCast;
+use web_sys::HtmlElement;
 
 use crate::page_key::{PageKey, page_key};
 use crate::picking::Picking;
@@ -59,6 +61,7 @@ impl Keys {
         match key {
             PageKey::Word(step) => picking.set(picking().step(&self.loaded.view, step)),
             PageKey::Clear => picking.set(Picking::default()),
+            PageKey::Take => press_make(),
             PageKey::Back => self.turn(self.at.1.checked_sub(1)),
             PageKey::Forward => self.turn(self.at.1.checked_add(1)),
         }
@@ -71,5 +74,14 @@ impl Keys {
             turned.set(true);
             go(Place::Page { book, page });
         }
+    }
+}
+
+/// `Enter` on the words does what the button beside the passage does.
+fn press_make() {
+    let document = web_sys::window().and_then(|window| window.document());
+    let button = document.and_then(|document| document.get_element_by_id("make-question"));
+    if let Some(Ok(button)) = button.map(JsCast::dyn_into::<HtmlElement>) {
+        button.click();
     }
 }

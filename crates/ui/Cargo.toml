@@ -32,6 +32,7 @@ web-sys = { version = "0.3", features = [
     "DomRect",
     "Document",
     "Element",
+    "HtmlElement",
     "Location",
     "Url",
     "Window",

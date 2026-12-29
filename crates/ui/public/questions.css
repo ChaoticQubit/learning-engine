@@ -1,0 +1,77 @@
+.question-form {
+  display: grid;
+  gap: var(--gap-small);
+}
+
+.question-form .field {
+  display: grid;
+}
+
+.question-form h2 {
+  margin: 0;
+}
+
+.question-form blockquote {
+  margin: 0;
+  padding-left: var(--gap);
+  border-left: 3px solid var(--accent);
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-small);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.kinds label {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-small);
+  min-height: var(--target);
+}
+
+.kinds input {
+  width: auto;
+  min-height: 0;
+}
+
+.gap-words button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.questions {
+  display: grid;
+  gap: var(--gap-small);
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  padding: var(--gap);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.question p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  color: var(--quiet);
+}
+
+.book-links {
+  display: flex;
+  gap: var(--gap-small);
+}
+
+.choice:has(form) > .word-buttons,
+.choice:has(form) > .passage {
+  display: none;
+}

@@ -7,6 +7,8 @@ pub enum PageKey {
     Back,
     Forward,
     Clear,
+    /// Make a question of the chosen words.
+    Take,
 }
 
 /// What the key the browser names `key` means there.
@@ -19,6 +21,7 @@ pub fn page_key(key: &str, shift: bool) -> Option<PageKey> {
         ("PageUp", _) => return Some(PageKey::Back),
         ("PageDown", _) => return Some(PageKey::Forward),
         ("Escape", _) => return Some(PageKey::Clear),
+        ("Enter", _) => return Some(PageKey::Take),
         _ => return None,
     };
     Some(PageKey::Word(step))

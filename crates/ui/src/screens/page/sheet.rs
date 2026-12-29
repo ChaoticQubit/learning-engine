@@ -8,6 +8,7 @@ use crate::screens::page::leaf::Loaded;
 use crate::screens::page::passage::{Passage, use_quote};
 use crate::screens::page::word_buttons::WordButtons;
 use crate::screens::page::words::Words;
+use crate::screens::questions::make::MakeQuestion;
 
 /// A loaded page, the words chosen on it and the passage they make.
 #[component]
@@ -42,7 +43,8 @@ pub(crate) fn Sheet(
             Words { loaded: Rc::clone(&loaded), book, page, count, label, picking, boxes }
             aside { class: "choice",
                 WordButtons { loaded, picking }
-                Passage { found, retry: move |()| quote.clone().restart() }
+                Passage { found: found.clone(), retry: move |()| quote.clone().restart() }
+                MakeQuestion { book, quote: found.and_then(Result::ok) }
             }
         }
     }

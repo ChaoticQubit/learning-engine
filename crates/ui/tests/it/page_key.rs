@@ -17,6 +17,7 @@ fn the_page_keys_turn_and_escape_lets_go() {
     assert_eq!(page_key("PageDown", false), Some(PageKey::Forward));
     assert_eq!(page_key("PageUp", false), Some(PageKey::Back));
     assert_eq!(page_key("Escape", false), Some(PageKey::Clear));
+    assert_eq!(page_key("Enter", false), Some(PageKey::Take));
     assert_eq!(page_key("Tab", false), None);
     assert_eq!(page_key("a", false), None);
 }

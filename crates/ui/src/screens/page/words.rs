@@ -11,7 +11,7 @@ use crate::screens::page::pointer::{Pointer, scroll_to_text};
 use crate::screens::page::turning::use_keys;
 
 const HELP: &str = "Words of the page. Arrows move by a word, Shift and arrows change \
-    the length, Page Up and Page Down turn the page.";
+    the length, Enter makes a question, Page Up and Page Down turn the page.";
 
 /// The picture of the page with its words laid over it.
 #[component]

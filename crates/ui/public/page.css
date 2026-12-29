@@ -23,7 +23,7 @@
 
 .reading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
+  grid-template-columns: minmax(0, 1fr) 22rem;
   align-items: start;
   gap: var(--gap);
   margin-top: var(--gap);
@@ -101,6 +101,10 @@
     padding: var(--gap-small) 0;
     border-top: 1px solid var(--line);
     background: var(--paper);
+  }
+
+  .choice:has(form) {
+    max-height: 80vh;
   }
 }
 
