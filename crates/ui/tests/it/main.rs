@@ -1,7 +1,9 @@
 mod adding;
 mod fake;
 mod keys;
+mod page_key;
 mod page_size;
+mod picking;
 mod place;
 mod refusal;
 mod response;
