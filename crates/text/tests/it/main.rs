@@ -1,6 +1,7 @@
 mod cleaning;
 mod matching;
 mod rule;
+mod standing;
 
 use text::{Closeness, Phrase};
 
