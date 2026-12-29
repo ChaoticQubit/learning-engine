@@ -1,4 +1,5 @@
 mod failures;
+mod requests;
 mod server;
 mod wire;
 
