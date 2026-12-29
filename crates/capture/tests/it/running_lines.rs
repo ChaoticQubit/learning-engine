@@ -67,3 +67,29 @@ fn a_line_too_long_to_be_a_head_is_text() {
 
     assert_eq!(running(&pages).words_of(&long), Vec::<u32>::new());
 }
+
+#[test]
+fn a_line_of_text_above_the_foot_is_text_though_it_returns() {
+    let pages: Vec<String> = (1..=6)
+        .map(|n| {
+            let own = "y".repeat(n);
+            format!("a {own}\nb {own}\nc {own}\nof this and that\nSlow Water | {n}")
+        })
+        .collect();
+
+    assert_eq!(running(&pages).words_of(&pages[0]), [10, 11, 12]);
+}
+
+#[test]
+fn a_head_next_to_a_page_number_on_its_own_line_is_named() {
+    let pages: Vec<String> = (1..=6)
+        .map(|n| {
+            let own = "y".repeat(n);
+            format!("{n}\nRivers and Deltas\na {own}\nb {own}\nSlow Water\n{n}")
+        })
+        .collect();
+
+    let words = running(&pages).words_of(&pages[0]);
+
+    assert_eq!(words, [0, 1, 2, 3, 8, 9, 10]);
+}

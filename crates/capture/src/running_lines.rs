@@ -3,8 +3,6 @@ use std::ops::Range;
 
 use text::spelled;
 
-/// Lines from the top and from the bottom of a page where a head or foot stands.
-const EDGE: usize = 2;
 /// On fewer pages a line that returns may be chance.
 const LEAST_PAGES: u32 = 3;
 /// A shorter line returns too often in plain text.
@@ -52,10 +50,13 @@ impl RunningLines {
     }
 
     fn holds(&self, line: &str) -> bool {
-        let alone = line.trim();
-        let number = !alone.is_empty() && alone.chars().all(|sign| sign.is_ascii_digit());
-        number || key(line).is_some_and(|key| self.keys.contains(&key))
+        number_alone(line) || key(line).is_some_and(|key| self.keys.contains(&key))
     }
+}
+
+fn number_alone(line: &str) -> bool {
+    let alone = line.trim();
+    !alone.is_empty() && alone.chars().all(|sign| sign.is_ascii_digit())
 }
 
 /// A line of a page with the characters it stands at.
@@ -64,9 +65,17 @@ struct Line<'a> {
     span: Range<usize>,
 }
 
-/// The lines at the top and at the bottom of a page.
+/// The lines where a head or a foot stands: the first and the last of a page,
+/// and the one next to either if that is a page number alone.
 fn edges(page: &str) -> impl Iterator<Item = Line<'_>> {
     let count = page.split('\n').count();
+    let mut outer = page.split('\n');
+    let above = outer.next().is_some_and(number_alone);
+    let below = outer.next_back().is_some_and(number_alone);
+    let holds = move |at: usize| {
+        let end = count - 1;
+        at == 0 || at == end || (above && at == 1) || (below && at + 1 == end)
+    };
     let mut start = 0;
     let lines = page.split('\n').map(move |text| {
         let span = start..start + text.chars().count();
@@ -74,7 +83,7 @@ fn edges(page: &str) -> impl Iterator<Item = Line<'_>> {
         Line { text, span }
     });
     let lines = lines.enumerate();
-    lines.filter_map(move |(at, line)| (at < EDGE || at + EDGE >= count).then_some(line))
+    lines.filter_map(move |(at, line)| holds(at).then_some(line))
 }
 
 /// A line with every run of other signs than letters as one `#`, so that a
