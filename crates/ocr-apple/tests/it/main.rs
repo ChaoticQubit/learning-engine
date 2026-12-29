@@ -6,3 +6,5 @@ mod font;
 mod page;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 mod reading;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+mod refusals;
