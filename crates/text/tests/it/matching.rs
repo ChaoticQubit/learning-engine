@@ -1,0 +1,84 @@
+use text::Closeness;
+
+use crate::check;
+
+#[test]
+fn words_forgive_accents_and_typos() {
+    check(&[
+        ("caf\u{e9}", "cafe", Closeness::Typo),
+        ("photosynthesis", "photosynthesys", Closeness::Typo),
+        ("receive", "recieve", Closeness::Typo),
+        ("photosynthesis", "fotosynthesis", Closeness::Unclear),
+        ("hypertension", "hypotension", Closeness::Unclear),
+        ("mitosis", "meiosis", Closeness::Different),
+        ("cat", "car", Closeness::Different),
+        (
+            "\u{395}\u{3bb}\u{3bb}\u{3ac}\u{3b4}\u{3b1}",
+            "\u{395}\u{3bb}\u{3bb}\u{3b1}\u{3b4}\u{3b1}",
+            Closeness::Typo,
+        ),
+    ]);
+}
+
+#[test]
+fn the_expected_word_sets_how_many_edits_pass() {
+    check(&[
+        ("cell", "cells", Closeness::Different),
+        ("cells", "cell", Closeness::Typo),
+        ("mitosis", "mitsoi", Closeness::Different),
+        ("membrane", "membarn", Closeness::Different),
+        ("ribosomes", "ribosmoe", Closeness::Unclear),
+        ("chloroplast", "klorplast", Closeness::Different),
+    ]);
+}
+
+#[test]
+fn numbers_and_uncased_scripts_are_not_typos() {
+    check(&[
+        ("1945", "1946", Closeness::Different),
+        ("3.5", "35", Closeness::Unclear),
+        ("1,000", "1000", Closeness::Unclear),
+        ("1'000", "1\u{2019}000", Closeness::Same),
+        ("5.", "5", Closeness::Same),
+        (
+            "\u{5149}\u{5408}\u{4f5c}\u{7528}",
+            "\u{5149}\u{5408}\u{4f5c}\u{70ba}",
+            Closeness::Different,
+        ),
+    ]);
+}
+
+#[test]
+fn a_long_word_needs_every_letter() {
+    let longest = "a".repeat(64);
+    let longer = "a".repeat(65);
+    let slipped = |word: &str| format!("{}b", &word[1..]);
+    check(&[
+        (&longest, &slipped(&longest), Closeness::Typo),
+        (&longer, &slipped(&longer), Closeness::Different),
+        (&longer, &longer, Closeness::Same),
+    ]);
+}
+
+#[test]
+fn phrases_compare_word_by_word_and_as_a_run() {
+    check(&[
+        ("", "?", Closeness::Same),
+        ("cell", "", Closeness::Different),
+        ("", "cell", Closeness::Different),
+        ("receive energy", "recieve enrgy", Closeness::Typo),
+        (
+            "receive photosynthesis",
+            "recieve fotosynthesis",
+            Closeness::Unclear,
+        ),
+        ("cell wall", "cell ball", Closeness::Different),
+        ("black bird", "blackbird", Closeness::Same),
+        ("5kg", "5 kg", Closeness::Unclear),
+        ("mitosis", "not mitosis", Closeness::Unclear),
+        ("the cell wall", "cell wall", Closeness::Unclear),
+        ("plant wall", "the plnt wall", Closeness::Unclear),
+        ("cell wall", "nucleus of cells", Closeness::Different),
+        ("the plant cell wall", "the wall", Closeness::Different),
+    ]);
+}
