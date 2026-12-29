@@ -3,7 +3,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use contract::{LongestSide, PageIndex, Picture};
-use gateway_pdf::{PageWords, PdfDocument, PdfError};
+use gateway_pdf::{LONGEST_LABEL, PageWords, PdfDocument, PdfError};
 
 use crate::limits::no_later_than;
 use crate::process::{Pipes, Process};
@@ -47,6 +47,16 @@ impl PdfDocument for ProcessDocument {
         self.pages
     }
 
+    fn label(&self, page: PageIndex) -> Result<Option<String>, PdfError> {
+        self.ask(|pipes| {
+            pipes.ask(&Question::Label(page))?;
+            match pipes.value::<Answer<Option<String>>>()? {
+                Ok(Some(label)) if !may_be_shown(&label) => Err(io::ErrorKind::InvalidData.into()),
+                answer => Ok(answer),
+            }
+        })
+    }
+
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
         self.ask(|pipes| {
             pipes.ask(&Question::Words(page))?;
@@ -70,6 +80,11 @@ impl PdfDocument for ProcessDocument {
             }
         })
     }
+}
+
+/// What [`PdfDocument::label`] promises, which the other side may not keep.
+fn may_be_shown(label: &str) -> bool {
+    label.chars().count() <= LONGEST_LABEL && !label.contains(char::is_control)
 }
 
 fn nonsense(why: impl std::error::Error + Send + Sync + 'static) -> io::Error {
