@@ -1,0 +1,73 @@
+use std::io;
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
+
+use contract::PageIndex;
+use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, Picture};
+
+use crate::process::{Pipes, Process};
+use crate::wire::{Answer, Question, Size, Text};
+
+/// A document that is open in its process, until a call ends it.
+pub(crate) struct ProcessDocument {
+    process: Mutex<Option<Process>>,
+    pages: u32,
+    call: Duration,
+}
+
+impl ProcessDocument {
+    pub(crate) fn new(process: Process, pages: u32, call: Duration) -> Self {
+        Self {
+            process: Mutex::new(Some(process)),
+            pages,
+            call,
+        }
+    }
+
+    /// The process is kept only after an answer that arrived whole and in time.
+    fn ask<T>(
+        &self,
+        talk: impl FnOnce(&mut Pipes) -> io::Result<Answer<T>>,
+    ) -> Result<T, PdfError> {
+        let mut held = self.process.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut process = held.take().ok_or(PdfError::Failed)?;
+        let answer = process.within(self.call, talk);
+        let answer = answer.map_err(|_| PdfError::Failed)?;
+        *held = Some(process);
+        Ok(answer?)
+    }
+}
+
+impl PdfDocument for ProcessDocument {
+    fn page_count(&self) -> u32 {
+        self.pages
+    }
+
+    fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
+        self.ask(|pipes| {
+            pipes.ask(&Question::Words(page))?;
+            match pipes.value::<Answer<Text>>()? {
+                Ok(text) => PageWords::try_from(text).map(Ok).map_err(nonsense),
+                Err(refusal) => Ok(Err(refusal)),
+            }
+        })
+    }
+
+    fn picture(&self, page: PageIndex, longest_side: LongestSide) -> Result<Picture, PdfError> {
+        self.ask(|pipes| {
+            pipes.ask(&Question::Picture(page, longest_side.get()))?;
+            match pipes.value::<Answer<Size>>()? {
+                Ok(size) => {
+                    let pixels = pipes.bytes()?;
+                    let picture = Picture::new(size.width, size.height, pixels);
+                    picture.map(Ok).map_err(nonsense)
+                }
+                Err(refusal) => Ok(Err(refusal)),
+            }
+        })
+    }
+}
+
+fn nonsense(why: impl std::error::Error + Send + Sync + 'static) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, why)
+}
