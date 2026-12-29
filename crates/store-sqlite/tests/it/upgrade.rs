@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use contract::Scope;
-use gateway_store::{FileStore, LibraryStore, Question, StudyStore};
+use gateway_store::{FileStore, LibraryStore, Question, StudyStore, Unfilled};
 use rusqlite::params;
 use testkit::{run, samples};
 
@@ -123,7 +123,13 @@ fn a_book_of_version_3_keeps_its_pages_and_waits_for_its_labels() {
     let page = run(store.page(&scope, book.id, samples::page(0, "one").page));
     assert_eq!(page.unwrap().text, "one");
     assert_eq!(run(store.labels(&scope, book.id)).unwrap(), [None]);
-    assert_eq!(run(store.unlabelled()).unwrap(), [(scope, book.id)]);
+    let waiting = Unfilled {
+        scope,
+        book: book.id,
+        labels: true,
+        sections: true,
+    };
+    assert_eq!(run(store.unfilled()).unwrap(), [waiting]);
 }
 
 #[test]

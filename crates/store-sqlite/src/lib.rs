@@ -8,6 +8,7 @@ mod places;
 mod record;
 mod sections;
 mod study;
+mod unfilled;
 mod upgrade;
 
 pub use jobs::{EXPIRE, KEY_BUSY, TAKE_NEXT};

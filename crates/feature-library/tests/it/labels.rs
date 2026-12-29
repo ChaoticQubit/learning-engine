@@ -97,7 +97,8 @@ fn labels(shelf: &Shelf, book: BookId) -> Vec<Option<String>> {
 }
 
 fn waiting(shelf: &Shelf) -> usize {
-    run(shelf.store.unlabelled()).expect("the list").len()
+    let waiting = run(shelf.store.unfilled()).expect("the list");
+    waiting.iter().filter(|waiting| waiting.labels).count()
 }
 
 #[test]

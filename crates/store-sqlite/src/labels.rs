@@ -3,7 +3,7 @@ use gateway_store::StoreError;
 use rusqlite::{Connection, params};
 
 use crate::library::{find, looked_at};
-use crate::record::{all, blob, column, id, owner, require, run};
+use crate::record::{all, blob, column, owner, require, run};
 
 pub(crate) fn read(
     connection: &Connection,
@@ -43,15 +43,4 @@ pub(crate) fn keep(
         )?;
     }
     Ok(())
-}
-
-pub(crate) fn waiting(connection: &Connection) -> Result<Vec<(Scope, BookId)>, StoreError> {
-    let sql = "SELECT id, tenant, learner FROM books WHERE labels_read = 0";
-    all(connection, sql, [], |row| {
-        let scope = Scope {
-            tenant: id(row, "tenant")?,
-            learner: id(row, "learner")?,
-        };
-        Ok((scope, id(row, "id")?))
-    })
 }

@@ -14,9 +14,12 @@ impl Library {
     /// thread like [`Library::read`].
     pub async fn label_old_books(&self) -> Result<Vec<(BookId, LibraryError)>, LibraryError> {
         let mut failed = Vec::new();
-        for (scope, book) in self.books.unlabelled().await? {
-            if let Err(why) = self.label_book(&scope, book).await {
-                failed.push((book, why));
+        for waiting in self.books.unfilled().await? {
+            if !waiting.labels {
+                continue;
+            }
+            if let Err(why) = self.label_book(&waiting.scope, waiting.book).await {
+                failed.push((waiting.book, why));
             }
         }
         Ok(failed)

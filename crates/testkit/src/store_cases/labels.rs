@@ -36,7 +36,11 @@ async fn shelved(store: &dyn Store, scope: &Scope, number: u64) -> Result<Book, 
 /// The waiting books of the two learners of these cases, as the list has
 /// those of everyone.
 async fn unlabelled(store: &dyn Store) -> Result<Vec<(Scope, BookId)>, StoreError> {
-    let mut found = store.unlabelled().await?;
+    let waiting = store.unfilled().await?.into_iter();
+    let lacking = waiting.filter(|waiting| waiting.labels);
+    let mut found: Vec<(Scope, BookId)> = lacking
+        .map(|waiting| (waiting.scope, waiting.book))
+        .collect();
     found.retain(|(scope, _)| [mine(), other()].contains(scope));
     found.sort_by_key(|(_, book)| *book);
     Ok(found)

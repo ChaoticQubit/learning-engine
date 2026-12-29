@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
-use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError, StoredSection};
+use gateway_store::{Book, LibraryStore, NewJob, PageText, StoreError, StoredSection, Unfilled};
 
 use crate::Fake;
 
@@ -54,7 +54,7 @@ impl LibraryStore for Fake {
         Ok(())
     }
 
-    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
+    async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
         Ok(Vec::new())
     }
 }

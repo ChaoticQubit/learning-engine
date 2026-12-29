@@ -14,6 +14,6 @@ pub use jobs::{
 };
 pub use library::{Book, ContentHash, LibraryStore, PageText};
 pub use registry::InvalidName;
-pub use section::StoredSection;
+pub use section::{StoredSection, Unfilled};
 pub use store::Store;
 pub use study::{Answer, Grader, PlacedQuestion, Question, StudyStore};

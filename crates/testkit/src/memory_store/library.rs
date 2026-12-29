@@ -5,6 +5,7 @@ use async_trait::async_trait;
 use contract::{BookId, PageIndex, Scope};
 use gateway_store::{
     Book, ContentHash, FileStore, LibraryStore, NewJob, PageText, StoreError, StoredSection,
+    Unfilled,
 };
 
 use super::MemoryStore;
@@ -123,12 +124,17 @@ impl LibraryStore for MemoryStore {
         })
     }
 
-    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
+    async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
         self.step(|state| {
             let books = state.books.values();
-            let waiting = books.filter(|(_, shelved)| shelved.labels.is_none());
+            let waiting = books.map(|(scope, shelved)| Unfilled {
+                scope: *scope,
+                book: shelved.book.id,
+                labels: shelved.labels.is_none(),
+                sections: shelved.sections.is_none(),
+            });
             Ok(waiting
-                .map(|(scope, shelved)| (*scope, shelved.book.id))
+                .filter(|waiting| waiting.labels || waiting.sections)
                 .collect())
         })
     }
