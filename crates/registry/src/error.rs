@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::OptionId;
+use crate::{NAME_RULE, OptionId};
 
 /// Text that is not a well formed option id, kept so the person who
 /// edited the settings can find it.
@@ -11,12 +11,7 @@ pub struct InvalidOptionId {
 
 impl fmt::Display for InvalidOptionId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "invalid option id {:?}: use 1 to {} small letters, digits and single hyphens between them",
-            self.text,
-            OptionId::MAX_LEN
-        )
+        write!(f, "invalid option id {:?}: use {NAME_RULE}", self.text)
     }
 }
 
