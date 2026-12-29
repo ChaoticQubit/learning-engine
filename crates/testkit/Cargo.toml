@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 async-trait = "0.1"
 contract = { path = "../contract" }
+gateway-model = { path = "../gateway-model" }
 gateway-store = { path = "../gateway-store" }
 
 [lints]
