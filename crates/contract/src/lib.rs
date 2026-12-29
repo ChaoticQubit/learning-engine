@@ -1,6 +1,7 @@
 mod ask;
 mod book;
 mod content;
+mod drafts;
 mod error;
 mod event;
 mod feature;
@@ -15,6 +16,7 @@ mod time;
 pub use ask::{Ask, Help};
 pub use book::{AddedBook, BookCard, BookView, PageView, PageWord};
 pub use content::{ChoiceContent, ClozeContent, Content, TypedContent};
+pub use drafts::{DraftQuestions, DraftsRequest, QuestionKind, Wanted, WantedError};
 pub use error::{Code, ErrorBody};
 pub use event::{Event, EventKind};
 pub use feature::Feature;

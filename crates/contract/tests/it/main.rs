@@ -1,5 +1,6 @@
 mod book;
 mod content;
+mod drafts;
 mod error;
 mod question;
 mod session;
