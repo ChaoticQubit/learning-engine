@@ -1,4 +1,6 @@
 mod failures;
+mod limits;
+mod requests;
 mod server;
 mod wire;
 
@@ -138,24 +140,28 @@ fn only_https_or_this_machine_is_accepted() {
 #[test]
 fn a_paid_provider_needs_a_key() {
     for provider in [Provider::Anthropic, Provider::OpenAi] {
-        let mut without = settings(provider, "https://example.com");
-        without.key = None;
-        assert_eq!(HttpModel::new(without).err(), Some(SettingsError::NoKey));
+        for key in [None, Some(Key::new(" \n".to_string()))] {
+            let mut without = settings(provider, "https://example.com");
+            without.key = key;
+            assert_eq!(HttpModel::new(without).err(), Some(SettingsError::NoKey));
+        }
     }
 }
 
-#[test]
-fn a_model_name_that_would_be_changed_is_refused() {
+#[tokio::test]
+async fn a_model_name_is_sent_as_it_is() {
     for (provider, name) in [
         (Provider::Anthropic, "some-model-max"),
         (Provider::Anthropic, "other::some-model"),
         (Provider::OpenAi, "other::some-model"),
         (Provider::Ollama, "other::some-model"),
     ] {
-        let mut asked = settings(provider, "https://example.com");
+        let server = Server::start(reply(provider, &good_json()));
+        let mut asked = settings(provider, &server.url);
         asked.model = name.to_string();
-        let refused = HttpModel::new(asked).err();
-        assert_eq!(refused, Some(SettingsError::ModelName), "{name}");
+        ask(asked).await.unwrap();
+        let body: Value = serde_json::from_str(&server.requests()[0].body).unwrap();
+        assert_eq!(body["model"], json!(name));
     }
 }
 
@@ -193,6 +199,29 @@ async fn no_text_of_the_request_or_reply_is_printed() {
             assert!(!printed.contains(marker), "{marker}");
         }
     }
+}
+
+#[tokio::test]
+async fn the_model_name_a_server_sends_is_not_printed() {
+    let body = json!({
+        "model": "name-marker-newt",
+        "message": {"role": "assistant", "content": good_json()},
+        "done": true, "done_reason": "stop",
+    });
+    let server = Server::start(Answer::json(200, &body));
+    let done = ask(settings(Provider::Ollama, &server.url)).await.unwrap();
+    assert_eq!(done.model, "name-marker-newt");
+    assert!(!format!("{done:?}").contains("name-marker-newt"));
+}
+
+#[tokio::test]
+async fn white_space_around_a_key_is_not_sent() {
+    let server = Server::start(reply(Provider::OpenAi, &good_json()));
+    let mut spaced = settings(Provider::OpenAi, &server.url);
+    spaced.key = Some(Key::new(format!(" \t{KEY}\r\n")));
+    ask(spaced).await.unwrap();
+    let wanted = format!("Bearer {KEY}");
+    assert!(server.requests()[0].header("authorization") == Some(wanted.as_str()));
 }
 
 #[tokio::test]

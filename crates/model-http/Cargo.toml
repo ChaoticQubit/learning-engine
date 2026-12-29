@@ -12,9 +12,13 @@ doctest = false
 [dependencies]
 async-trait = "0.1"
 gateway-model = { path = "../gateway-model" }
-genai = "0.7.7"
-reqwest = { version = "0.13", default-features = false }
-serde_json = "1"
+reqwest = { version = "0.13", default-features = false, features = [
+    "http2",
+    "json",
+    "rustls",
+    "system-proxy",
+] }
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }

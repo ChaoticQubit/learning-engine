@@ -34,8 +34,6 @@ pub enum SettingsError {
     /// `http` to another machine: the key and the text would travel in the open.
     OpenEndpoint,
     NoKey,
-    /// A name the library would not send as it is.
-    ModelName,
     Client,
 }
 
@@ -45,7 +43,6 @@ impl fmt::Display for SettingsError {
             Self::BadEndpoint => "the endpoint is not a plain https or http address",
             Self::OpenEndpoint => "only an address on this machine may use http",
             Self::NoKey => "this provider needs a key",
-            Self::ModelName => "the model name cannot be sent as it is",
             Self::Client => "the HTTP client could not be set up",
         })
     }

@@ -70,7 +70,6 @@ dev_may_use = ["testkit", "pinned"]
 crates = ["xtask"]
 
 [only]
-genai = "model-http"
 reqwest = "model-http"
 rusqlite = "store-sqlite"
 sqlite-vec = "store-sqlite"

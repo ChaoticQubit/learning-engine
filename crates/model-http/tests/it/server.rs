@@ -1,7 +1,9 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -12,6 +14,15 @@ pub(crate) enum Answer {
         status: u16,
         headers: Vec<(&'static str, String)>,
         body: String,
+    },
+    /// `start` and then `pad` spaces. Without `ends` no length is named and the
+    /// connection stays open.
+    Long {
+        status: u16,
+        headers: Vec<(&'static str, String)>,
+        start: Vec<u8>,
+        pad: usize,
+        ends: bool,
     },
     /// Reads the request and never answers.
     Silence,
@@ -53,6 +64,7 @@ impl Request {
 pub(crate) struct Server {
     pub(crate) url: String,
     seen: Arc<Mutex<Vec<Request>>>,
+    wrote: Receiver<usize>,
 }
 
 impl Server {
@@ -61,45 +73,102 @@ impl Server {
         let url = format!("http://{}", listener.local_addr().expect("an address"));
         let seen = Arc::new(Mutex::new(Vec::new()));
         let log = Arc::clone(&seen);
+        let (tell, wrote) = channel();
         thread::spawn(move || {
             let mut held = Vec::new();
             for stream in listener.incoming().flatten() {
-                held.extend(serve(stream, &answer, &log));
+                held.extend(serve(stream, &answer, &log, &tell));
             }
         });
-        Self { url, seen }
+        Self { url, seen, wrote }
     }
 
     pub(crate) fn requests(&self) -> Vec<Request> {
         self.seen.lock().expect("the log").clone()
     }
+
+    /// The bytes of a long body that went out before the other side hung up.
+    /// It yields while it waits, so that the client can close its connection.
+    pub(crate) async fn wrote(&self) -> usize {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            if let Ok(wrote) = self.wrote.try_recv() {
+                return wrote;
+            }
+            assert!(Instant::now() < deadline, "a long body");
+            tokio::task::yield_now().await;
+        }
+    }
 }
 
 /// Returns the connection when it has to stay open.
-fn serve(stream: TcpStream, answer: &Answer, log: &Mutex<Vec<Request>>) -> Option<TcpStream> {
+fn serve(
+    stream: TcpStream,
+    answer: &Answer,
+    log: &Mutex<Vec<Request>>,
+    tell: &Sender<usize>,
+) -> Option<TcpStream> {
     let mut reader = BufReader::new(stream);
     let request = read_request(&mut reader)?;
     log.lock().expect("the log").push(request);
     let mut stream = reader.into_inner();
-    let Answer::Reply {
-        status,
-        headers,
-        body,
-    } = answer
-    else {
-        return Some(stream);
-    };
+    match answer {
+        Answer::Silence => Some(stream),
+        Answer::Reply {
+            status,
+            headers,
+            body,
+        } => {
+            let head = head(*status, headers, Some(body.len()));
+            let reply = format!("{head}{body}");
+            stream.write_all(reply.as_bytes()).expect("the reply");
+            None
+        }
+        Answer::Long {
+            status,
+            headers,
+            start,
+            pad,
+            ends,
+        } => {
+            let length = ends.then(|| start.len() + pad);
+            let head = head(*status, headers, length);
+            let wrote = pour(&mut stream, head.as_bytes(), start, *pad);
+            let _nobody_asks = tell.send(wrote);
+            (!ends).then_some(stream)
+        }
+    }
+}
+
+fn head(status: u16, headers: &[(&str, String)], length: Option<usize>) -> String {
     let extra: String = headers
         .iter()
         .map(|(name, value)| format!("{name}: {value}\r\n"))
         .collect();
-    let length = body.len();
-    let reply = format!(
+    let length = length.map_or_else(String::new, |length| {
+        format!("content-length: {length}\r\n")
+    });
+    format!(
         "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\nconnection: close\r\n\
-         {extra}content-length: {length}\r\n\r\n{body}"
-    );
-    stream.write_all(reply.as_bytes()).expect("the reply");
-    None
+         {extra}{length}\r\n"
+    )
+}
+
+/// Writes until all is out or the other side hangs up.
+fn pour(stream: &mut TcpStream, head: &[u8], start: &[u8], pad: usize) -> usize {
+    let spaces = [b' '; 65536];
+    let mut wrote = 0;
+    let whole = stream
+        .write_all(head)
+        .and_then(|()| stream.write_all(start));
+    while whole.is_ok() && wrote < pad {
+        let part = &spaces[..spaces.len().min(pad - wrote)];
+        if stream.write_all(part).is_err() {
+            break;
+        }
+        wrote += part.len();
+    }
+    wrote
 }
 
 fn read_request(reader: &mut BufReader<TcpStream>) -> Option<Request> {

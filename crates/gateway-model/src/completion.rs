@@ -21,7 +21,7 @@ impl fmt::Debug for Completion {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Completion")
             .field("json_bytes", &self.json.len())
-            .field("model", &self.model)
+            .field("model_bytes", &self.model.len())
             .field("usage", &self.usage)
             .finish()
     }
