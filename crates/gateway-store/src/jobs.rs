@@ -102,8 +102,9 @@ pub struct Wanted {
     pub kinds: Vec<TaskKind>,
 }
 
-/// Proof of one `take`. `turn` rises with every take of the job and never goes
-/// back, not even after `retry`.
+/// Proof of one `take`. It is lost once a later `take` applied the end of its
+/// time, and when no such job exists. `turn` rises with every take of the job
+/// and never goes back, not even after `retry`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Claim {
     pub job: JobId,
@@ -131,10 +132,10 @@ pub trait JobStore: Send + Sync {
     async fn add_jobs(&self, scope: &Scope, jobs: &[NewJob]) -> Result<Vec<JobId>, StoreError>;
 
     /// First applies all expired times, whatever is `wanted`: a job whose `until`
-    /// is `now` or before is `Queued`, or after its third attempt `Failed` with
-    /// [`OUT_OF_TIME`]. Then runs until `until` the first wanted job of anyone
-    /// by `ready`, then id, ready at `now` or before; returns it as now saved,
-    /// `Running` with this attempt counted.
+    /// is `now` or before is `Queued` with its `error` kept, or after its third
+    /// attempt `Failed` with [`OUT_OF_TIME`]. Then runs until `until` the first
+    /// wanted job of anyone by `ready`, then id, ready at `now` or before; returns
+    /// it as now saved, `Running` with this attempt counted.
     async fn take(
         &self,
         wanted: &Wanted,
@@ -143,8 +144,7 @@ pub trait JobStore: Send + Sync {
     ) -> Result<Option<Taken>, StoreError>;
 
     /// Saves `progress` and moves the end of the job's time to `until`.
-    /// `ClaimLost` once the job was taken again, or `finish` or `fail` has ended
-    /// this claim.
+    /// `ClaimLost` once the claim is lost, or `finish` or `fail` has ended it.
     async fn save_progress(
         &self,
         claim: Claim,
@@ -155,13 +155,13 @@ pub trait JobStore: Send + Sync {
     /// Ends the job, clears `error`, then adds `follow_ups` for its learner, in
     /// one step; its own key is free by then. `finish` again on this claim, with
     /// any arguments, changes nothing. `ClaimLost` after `fail` on it, and
-    /// always once the job was taken again.
+    /// always once the claim is lost.
     async fn finish(&self, claim: Claim, follow_ups: &[NewJob]) -> Result<(), StoreError>;
 
     /// Always saves `message` as `error` and `retry_at` as `ready`. Queues the
     /// job, or after the third attempt makes it `Failed`. `fail` again on this claim,
     /// with any arguments, changes nothing. `ClaimLost` after `finish` on it,
-    /// and always once the job was taken again.
+    /// and always once the claim is lost.
     async fn fail(
         &self,
         claim: Claim,
