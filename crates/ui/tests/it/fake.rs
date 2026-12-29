@@ -128,6 +128,7 @@ macro_rules! fake_backend {
 }
 
 fake_backend! {
+    fn labels(BookId) -> Vec<Option<String>>;
     fn add_book(&str, Vec<u8>) -> AddedBook;
     fn books() -> Vec<BookCard>;
     fn book(BookId) -> BookView;

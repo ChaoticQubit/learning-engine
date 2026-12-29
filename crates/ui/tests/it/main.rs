@@ -8,6 +8,7 @@ mod listing;
 mod offer;
 mod overrule;
 mod page_key;
+mod page_name;
 mod page_size;
 mod picking;
 mod place;
