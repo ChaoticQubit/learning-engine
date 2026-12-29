@@ -1,0 +1,125 @@
+use std::sync::Arc;
+
+use contract::{AddedBook, BookCard, BookId, CharRange, PageIndex, PageView, Quote, Scope};
+use feature_library::{Library, LibraryError, OpenBook, quote};
+use gateway_pdf::{LongestSide, PdfReader};
+use gateway_store::Store;
+use tokio::runtime::Handle;
+
+use crate::png::png;
+use crate::shelf::Shelf;
+use crate::{Clock, Code, EngineError};
+
+/// The books of each learner and their pages.
+#[derive(Clone)]
+pub struct Books {
+    library: Arc<Library>,
+    shelf: Arc<Shelf>,
+    clock: Arc<dyn Clock>,
+}
+
+impl Books {
+    pub(crate) fn new(
+        store: Arc<dyn Store>,
+        pdf: Arc<dyn PdfReader>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self {
+            library: Arc::new(Library::new(store.clone(), store, pdf)),
+            shelf: Arc::default(),
+            clock,
+        }
+    }
+
+    pub async fn add(
+        &self,
+        scope: &Scope,
+        title: String,
+        pdf: Arc<[u8]>,
+    ) -> Result<AddedBook, EngineError> {
+        let (books, scope) = (self.clone(), *scope);
+        let runtime = Handle::current();
+        blocking(move || {
+            let read = books.library.read(pdf)?;
+            let now = books.clock.now();
+            let adding = books.library.add(&scope, now, &title, read);
+            Ok(runtime.block_on(adding)?)
+        })
+        .await
+    }
+
+    pub async fn list(&self, scope: &Scope) -> Result<Vec<BookCard>, EngineError> {
+        Ok(self.library.books(scope).await?)
+    }
+
+    pub async fn page_count(&self, scope: &Scope, book: BookId) -> Result<u32, EngineError> {
+        Ok(self.open(scope, book).await?.page_count())
+    }
+
+    pub async fn page(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        page: PageIndex,
+    ) -> Result<PageView, EngineError> {
+        let open = self.open(scope, book).await?;
+        blocking(move || Ok(open.page(page)?)).await
+    }
+
+    /// The page as a PNG whose longest side has `side` pixels.
+    pub async fn picture(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        page: PageIndex,
+        side: u32,
+    ) -> Result<Vec<u8>, EngineError> {
+        let side = LongestSide::new(side)
+            .map_err(|why| EngineError::new(Code::Refused, why.to_string()))?;
+        let open = self.open(scope, book).await?;
+        blocking(move || png(&open.picture(page, side)?)).await
+    }
+
+    pub async fn quote(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        page: PageIndex,
+        range: CharRange,
+    ) -> Result<Quote, EngineError> {
+        let view = self.page(scope, book, page).await?;
+        Ok(quote(page, &view, range)?)
+    }
+
+    async fn open(&self, scope: &Scope, book: BookId) -> Result<OpenBook, EngineError> {
+        let (library, scope) = (self.library.clone(), *scope);
+        let runtime = Handle::current();
+        let opening = blocking(move || Ok(runtime.block_on(library.open(&scope, book))?));
+        self.shelf.get((scope, book), opening).await
+    }
+}
+
+/// Runs `job` on a thread where it holds up nobody else.
+async fn blocking<T: Send + 'static>(
+    job: impl FnOnce() -> Result<T, EngineError> + Send + 'static,
+) -> Result<T, EngineError> {
+    let done = tokio::task::spawn_blocking(job).await;
+    done.unwrap_or_else(|_| Err(EngineError::internal()))
+}
+
+impl From<LibraryError> for EngineError {
+    fn from(why: LibraryError) -> Self {
+        let code = match &why {
+            LibraryError::Store(why) => return why.into(),
+            LibraryError::Pdf(why) => return why.into(),
+            LibraryError::FileTooLarge | LibraryError::TooManyPages => Code::TooLarge,
+            LibraryError::NoPages => Code::BadFile,
+            LibraryError::BlankTitle
+            | LibraryError::TitleTooLong
+            | LibraryError::NoWords
+            | LibraryError::PassageTooLong => Code::Refused,
+            _ => return Self::internal(),
+        };
+        Self::new(code, why.to_string())
+    }
+}

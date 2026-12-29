@@ -500,6 +500,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "engine"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "feature-library",
+ "feature-questions",
+ "feature-study",
+ "gateway-pdf",
+ "gateway-store",
+ "pdf-local",
+ "png",
+ "store-sqlite",
+ "tempfile",
+ "testkit",
+ "tokio",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
