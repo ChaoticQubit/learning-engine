@@ -96,3 +96,32 @@ fn a_slow_upload_that_keeps_coming_is_taken_whole() {
     }
     assert_eq!(answer(stream).status, 200);
 }
+
+#[test]
+fn a_refusal_arrives_also_when_the_body_comes_after_it() {
+    let data = TempDir::new().expect("a folder");
+    let server = Server::start(data.path());
+    let head = format!(
+        "POST /v1/questions HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\
+         content-type: application/json\r\ncontent-length: 40000\r\n\r\n",
+        server.host()
+    );
+    let mut stream = said(&server, &head);
+    for _ in 0..4 {
+        sleep(Duration::from_millis(100));
+        stream.write_all(&[b' '; 10_000]).expect("sent");
+    }
+    assert_eq!(answer(stream).status, 401);
+}
+
+#[test]
+fn a_refused_call_is_not_waited_for_long() {
+    let data = TempDir::new().expect("a folder");
+    let server = Server::start(data.path());
+    let head = format!(
+        "POST /v1/questions HTTP/1.1\r\nhost: {}\r\ncontent-length: 9\r\n\r\n",
+        server.host()
+    );
+    let kept = closed_after(said(&server, &head));
+    assert!(kept.as_secs() < 5, "{kept:?}");
+}
