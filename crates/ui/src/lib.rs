@@ -12,6 +12,7 @@ mod page_key;
 mod page_size;
 mod picking;
 mod place;
+mod questions;
 mod refusal;
 mod response;
 mod routes;
@@ -33,6 +34,10 @@ pub use page_key::{PageKey, page_key};
 pub use page_size::{page_number, picture_side, text_scroll};
 pub use picking::Picking;
 pub use place::Place;
+pub use questions::draft::{Draft, Kind};
+pub use questions::gap::words_of;
+pub use questions::intent::Intent;
+pub use questions::listing::{Row, rows};
 pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
