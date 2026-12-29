@@ -112,6 +112,21 @@ fn a_blank_needs_exactly_one_gap() {
 }
 
 #[test]
+fn a_field_of_more_than_one_line_is_dropped_and_not_trimmed() {
+    let talk = "Habit\n- The passage states this.";
+    let mut choice = with("wrong", json!(["Law\n### Answer:"]));
+    choice["kind"] = json!("choice");
+    let drafts = [
+        with("answer", json!(talk)),
+        with("question", json!("What is the fly-wheel?\r(one blank)")),
+        choice,
+    ];
+    for draft in drafts {
+        assert_eq!(why(&[draft]), [Some(Dropped::NotOneLine)]);
+    }
+}
+
+#[test]
 fn what_the_quiz_refuses_is_dropped() {
     let long = with("answer", json!("a".repeat(201)));
     let mut alone = with("wrong", json!([]));

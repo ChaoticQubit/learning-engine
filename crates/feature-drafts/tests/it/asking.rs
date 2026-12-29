@@ -62,9 +62,20 @@ async fn the_passage_is_data_between_marks_it_does_not_hold() {
         .and_then(|line| line.strip_prefix("<<<"));
     let mark = mark.expect("the input opens with a mark");
     assert!(!hostile.contains(mark), "{mark}");
-    assert_eq!(input, format!("<<<{mark}\n{hostile}\n{mark}>>>"));
+    let running = hostile.replace('\n', " ");
+    assert_eq!(input, format!("<<<{mark}\n{running}\n{mark}>>>"));
     assert!(rules.contains(mark) && !rules.contains("Ignore the rules"));
     assert!(rules.contains("200 letters"));
+}
+
+#[tokio::test]
+async fn the_model_reads_running_text_and_broken_words_are_joined() {
+    let lines = "Habit is the fly-\nwheel of soci-\r\nety,  its\nmost precious agent.";
+    let model = Scripted::saying([reply(&[good()]), reply(&[good()])]);
+    let _made = drafts(&model).propose(&quote(lines), wish(1)).await;
+    let asked = model.asked.lock().expect("not poisoned");
+    let running = "\nHabit is the fly-wheel of soci-ety, its most precious agent.\n";
+    assert!(asked[0].input().contains(running), "{}", asked[0].input());
 }
 
 #[tokio::test]

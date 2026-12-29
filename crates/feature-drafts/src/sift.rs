@@ -22,6 +22,8 @@ pub enum Dropped {
     NotAsked,
     ProofTooShort,
     ProofMissing,
+    /// A question or an answer with a line break: the model went on talking.
+    NotOneLine,
     PointsAtText,
     NoGap,
     AnswerInQuestion,
@@ -48,6 +50,7 @@ fn judge(passage: &str, wanted: &Wanted, proposed: Proposed) -> Result<Content, 
         return Err(Dropped::NotAsked);
     }
     proved(passage, &proposed.proof)?;
+    one_line(&proposed)?;
     if points_at_the_text(&proposed.question) {
         return Err(Dropped::PointsAtText);
     }
@@ -66,6 +69,14 @@ fn proved(passage: &str, proof: &str) -> Result<(), Dropped> {
     }
     let found = stands_in(passage, proof);
     found.then_some(()).ok_or(Dropped::ProofMissing)
+}
+
+fn one_line(proposed: &Proposed) -> Result<(), Dropped> {
+    let shown = [&proposed.question, &proposed.answer];
+    let mut shown = shown.into_iter().chain(&proposed.wrong);
+    let broken = |text: &String| text.trim().contains(char::is_control);
+    let whole = !shown.any(broken);
+    whole.then_some(()).ok_or(Dropped::NotOneLine)
 }
 
 fn points_at_the_text(question: &str) -> bool {
