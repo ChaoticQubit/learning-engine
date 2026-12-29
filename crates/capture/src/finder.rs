@@ -35,7 +35,7 @@ impl Finder {
         self.check(at, frame)?;
         let next = Seen {
             at,
-            sharpness: sharpness(frame),
+            sharpness: sharpness(frame, self.limits.edge_parts),
             print: Print::of(frame, &self.limits),
         };
         if let Some(last) = self.last.take() {
@@ -79,7 +79,6 @@ impl Finder {
     }
 
     fn extend(&mut self, last: Seen, next: &Seen, step: Shift) {
-        let end = last.print.clone();
         let mut run = match self.run.take() {
             Some(run) => run,
             None => Run::start(last),
@@ -87,14 +86,14 @@ impl Finder {
         if run.take(next, step, &self.limits) {
             self.run = Some(run);
         } else {
-            self.found.add_still(run, end, &self.limits);
+            self.found.add_still(run, None, &self.limits);
         }
     }
 
     /// The last frame is not followed by one that is like it.
     fn settle(&mut self, last: Seen) {
         match self.run.take() {
-            Some(run) => self.found.add_still(run, last.print, &self.limits),
+            Some(run) => self.found.add_still(run, Some(last.print), &self.limits),
             None => self.found.add_restless(&last, &self.limits),
         }
     }

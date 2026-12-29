@@ -1,6 +1,6 @@
 use capture::{Stretch, Weakness};
 
-use crate::draw::View;
+use crate::draw::{NEARLY_BLANK, View};
 use crate::film::{Film, spans};
 
 fn marks(found: &[Stretch]) -> Vec<Option<Weakness>> {
@@ -107,4 +107,17 @@ fn a_video_of_one_frame_gives_one_weak_stretch() {
 
     assert_eq!(marks(&found), [Some(Weakness::NeverStill)]);
     assert_eq!(found[0].moments.len(), 1);
+}
+
+#[test]
+fn a_table_around_the_book_does_not_join_a_page_to_a_nearly_blank_one() {
+    let on_table = View {
+        table: true,
+        ..View::PLAIN
+    };
+    let mut film = Film::new();
+    film.shown(1, 10, |_| on_table);
+    film.shown(NEARLY_BLANK, 10, |_| on_table);
+
+    assert_eq!(spans(&film.stretches()), [(0, 9), (10, 19)]);
 }

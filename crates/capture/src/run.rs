@@ -42,7 +42,7 @@ impl Run {
     pub(crate) fn take(&mut self, next: &Seen, step: Shift, limits: &Thresholds) -> bool {
         let around = (self.shift.0 + step.0, self.shift.1 + step.1);
         let same = likeness(&self.first, &next.print, around, limits);
-        if same.share < limits.same_page_share {
+        if !same.one_page(limits) {
             return false;
         }
         self.shift = same.shift;

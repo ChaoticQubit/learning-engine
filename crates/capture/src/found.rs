@@ -7,7 +7,7 @@ use crate::{Stretch, Thresholds, Weakness};
 #[derive(Default)]
 pub(crate) struct Found {
     stretches: Vec<Stretch>,
-    /// The last frame of the last stretch, if a page lay still in it.
+    /// What the next stretch is held against to be joined to the last one.
     tail: Option<Print>,
     restless: Option<Stretch>,
 }
@@ -21,9 +21,11 @@ impl Found {
         }
     }
 
-    /// A run that is over, with the print of its last frame. It is joined to
-    /// the stretch before it when both show one page.
-    pub(crate) fn add_still(&mut self, run: Run, last: Print, limits: &Thresholds) {
+    /// A run that is over. It is joined to the stretch before it when both
+    /// show one page. `last` is its last frame, and none when it ended as the
+    /// page changed: the frames on both sides of that change look alike, so
+    /// what follows is held against the first frame of the stretch.
+    pub(crate) fn add_still(&mut self, run: Run, last: Option<Print>, limits: &Thresholds) {
         let turn = !self.stretches.is_empty()
             && self
                 .restless
@@ -33,6 +35,7 @@ impl Found {
             self.restless = None;
         }
         self.report_restless();
+        let mut joined = false;
         match self.stretches.last_mut() {
             Some(before)
                 if self
@@ -41,10 +44,15 @@ impl Found {
                     .is_some_and(|tail| one_page(tail, &run, limits)) =>
             {
                 join(before, run.stretch, limits);
+                joined = true;
             }
             _ => self.stretches.push(run.stretch),
         }
-        self.tail = Some(last);
+        match last {
+            Some(last) => self.tail = Some(last),
+            None if !joined => self.tail = Some(run.first),
+            None => {}
+        }
     }
 
     /// All stretches, each weak one marked.
@@ -81,7 +89,7 @@ fn one_page(tail: &Print, next: &Run, limits: &Thresholds) -> bool {
         reach: limits.joining_reach,
         ..*limits
     };
-    likeness(tail, &next.first, (0, 0), &wider).share >= limits.same_page_share
+    likeness(tail, &next.first, (0, 0), &wider).one_page(limits)
 }
 
 fn join(before: &mut Stretch, after: Stretch, limits: &Thresholds) {

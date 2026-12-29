@@ -42,6 +42,7 @@ fn the_sharpest_frame_is_the_first_moment() {
 fn a_very_long_video_keeps_three_moments_apart() {
     let found = given(300, |_| 60);
 
+    assert_eq!(found.len(), 1);
     let mut times: Vec<_> = found[0].moments.iter().map(|best| best.at).collect();
     times.sort();
     assert_eq!(times.len(), 3);

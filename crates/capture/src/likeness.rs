@@ -8,8 +8,18 @@ pub(crate) type Shift = (isize, isize);
 pub(crate) struct Likeness {
     /// The share of the tiles that hold something and match.
     pub(crate) share: f32,
+    /// How many of the tiles that hold something do not match.
+    differing: u16,
     /// The middle shift of the tiles that match.
     pub(crate) shift: Shift,
+}
+
+impl Likeness {
+    /// The share alone does not tell pages apart: a table around the book
+    /// matches whatever page lies on it. So few tiles may differ as well.
+    pub(crate) fn one_page(&self, limits: &Thresholds) -> bool {
+        self.share >= limits.same_page_share && self.differing <= limits.most_differing_tiles
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -64,6 +74,7 @@ pub(crate) fn likeness(
     };
     Likeness {
         share,
+        differing: counted - u16::try_from(shifts.len()).unwrap_or(counted),
         shift: middle(&shifts).unwrap_or(around),
     }
 }
@@ -103,6 +114,7 @@ impl Pair<'_> {
             Some((correlation, shift)) if correlation >= self.limits.tile_match => {
                 Verdict::Matches(shift)
             }
+            _ if lines(self.then, tile, self.around).is_none() => Verdict::Empty,
             _ => Verdict::Differs,
         }
     }
