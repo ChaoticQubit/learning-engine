@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use contract::{LongestSide, PageIndex, Picture};
 
-use crate::{PageWords, PdfError};
+use crate::{Outline, PageWords, PdfError};
 
 /// The most characters of a page label.
 pub const LONGEST_LABEL: usize = 32;
@@ -30,6 +30,12 @@ pub trait PdfDocument: Send + Sync {
     /// the file labels no page here, and for a reader that does not look.
     fn label(&self, _page: PageIndex) -> Result<Option<String>, PdfError> {
         Ok(None)
+    }
+
+    /// The table of contents the file carries. Empty when it has none, and for
+    /// a reader that does not look for one.
+    fn outline(&self) -> Result<Outline, PdfError> {
+        Ok(Outline::default())
     }
 
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError>;
