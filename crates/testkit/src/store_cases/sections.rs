@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use contract::{PageIndex, Place, SectionRole};
-use gateway_store::{Book, Store, StoreError, StoredSection};
+use gateway_store::{Book, Store, StoreError, StoredSection, Unfilled};
 
 use super::case::{Case, Outcome, cases, equal, mine, other, refused};
 use crate::samples;
@@ -11,6 +11,7 @@ pub(super) fn cases() -> Vec<Case> {
         a_new_book_has_no_sections,
         sections_are_kept_in_their_order_and_replaced,
         another_learners_sections_are_unknown,
+        a_book_is_looked_at_once_for_all_it_lacks,
     ]
 }
 
@@ -60,4 +61,31 @@ async fn another_learners_sections_are_unknown(store: Arc<dyn Store>) -> Outcome
     refused(set, &StoreError::NotFound, "setting their sections")?;
     let kept = store.sections(&mine(), book.id).await?;
     equal(kept, mine_kept.to_vec(), "mine")
+}
+
+/// What the store says the one book of my learner lacks. The list has the
+/// books of everyone.
+async fn lacking(store: &dyn Store) -> Result<Vec<Unfilled>, StoreError> {
+    let mut found = store.unfilled().await?;
+    found.retain(|waiting| waiting.scope == mine());
+    Ok(found)
+}
+
+async fn a_book_is_looked_at_once_for_all_it_lacks(store: Arc<dyn Store>) -> Outcome {
+    let book = shelved(&*store).await?;
+    let all = Unfilled {
+        scope: mine(),
+        book: book.id,
+        labels: true,
+        sections: true,
+    };
+    equal(lacking(&*store).await?, vec![all], "a new book")?;
+    store.set_labels(&mine(), book.id, &[None]).await?;
+    let sections = Unfilled {
+        labels: false,
+        ..all
+    };
+    equal(lacking(&*store).await?, vec![sections], "with labels")?;
+    store.set_sections(&mine(), book.id, &[]).await?;
+    equal(lacking(&*store).await?, Vec::new(), "with both")
 }
