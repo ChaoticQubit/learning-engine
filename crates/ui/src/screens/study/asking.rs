@@ -4,9 +4,10 @@ use dioxus::prelude::*;
 use crate::event::{Event, Given};
 use crate::new_id::new_id;
 use crate::screens::study::attempt::Attempt;
+use crate::screens::study::choices::Choices;
 use crate::screens::study::focus::take_focus;
+use crate::screens::study::more::More;
 use crate::session::Session;
-use crate::study::ask_text::ask_text;
 
 /// One question, waiting for the reply.
 #[component]
@@ -26,50 +27,29 @@ pub(crate) fn Asking(session: Signal<Session>, step: Callback<Event>, attempt: A
     };
     let chooses = matches!(ask, Ask::Choice { .. });
     rsx! {
-        h1 {
-            id: "question",
-            tabindex: "-1",
-            onmounted: move |mounted| async move {
-                if chooses {
-                    take_focus(mounted).await;
-                }
-            },
-            {ask_text(&ask)}
-        }
-        label { class: "guess",
-            input {
-                r#type: "checkbox",
-                checked: attempt.is_guess(),
-                onchange: move |event| attempt.guess(event.checked()),
-            }
-            "I am guessing"
-        }
         if let Ask::Choice { options, .. } = ask {
-            Options { options, reply }
+            Choices { options, reply }
         } else {
             Typed { reply }
         }
-        button {
-            r#type: "button",
-            aria_keyshortcuts: if chooses { "0" },
-            onclick: move |_| reply.call(Given::Unknown),
-            {if chooses { "I do not know (0)" } else { "I do not know" }}
-        }
-    }
-}
-
-#[component]
-fn Options(options: Vec<String>, reply: Callback<Given>) -> Element {
-    rsx! {
-        ol { class: "options",
-            for (index, option) in options.into_iter().enumerate() {
-                li { key: "{index}",
-                    button {
-                        r#type: "button",
-                        aria_keyshortcuts: "{index + 1}",
-                        onclick: move |_| reply.call(Given::Option(index)),
-                        "{index + 1}. {option}"
+        div { class: "actions",
+            button {
+                r#type: "button",
+                aria_keyshortcuts: if chooses { "0" },
+                onclick: move |_| reply.call(Given::Unknown),
+                "I do not know"
+                if chooses {
+                    kbd { aria_hidden: "true", "0" }
+                }
+            }
+            More {
+                label { class: "guess",
+                    input {
+                        r#type: "checkbox",
+                        checked: attempt.is_guess(),
+                        onchange: move |event| attempt.guess(event.checked()),
                     }
+                    "I am guessing"
                 }
             }
         }

@@ -29,7 +29,7 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
         .zip(verdict.book)
         .filter(|_| verdict.needs_rewrite && verdict.grade == Grade::Again);
     rsx! {
-        h1 { class, aria_describedby: "question reason", {title} }
+        h2 { class, aria_describedby: "question reason", {title} }
         if let Some(reading) = reading {
             p { id: "reason", class: "reason", {reading.reason} }
         }

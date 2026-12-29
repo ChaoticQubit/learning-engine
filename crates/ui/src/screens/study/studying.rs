@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use contract::{Grade, Ruling, StudyCards, Verdict};
+use contract::{Ask, Grade, Ruling, StudyCards, Verdict};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
@@ -11,12 +11,15 @@ use crate::phase::Phase;
 use crate::screens::load::{Waiting, use_load};
 use crate::screens::study::asking::Asking;
 use crate::screens::study::attempt::{Attempt, use_attempt};
+use crate::screens::study::beside::Beside;
 use crate::screens::study::done::Done;
 use crate::screens::study::failed::SendFailed;
+use crate::screens::study::focus::take_focus;
 use crate::screens::study::keyboard::asked_by;
 use crate::screens::study::reading::AiReading;
 use crate::screens::study::unsure::Unsure;
 use crate::screens::study::verdict::Shown;
+use crate::screens::study::walk_strip::WalkStrip;
 use crate::session::Session;
 use crate::study::ask_text::ask_text;
 
@@ -55,13 +58,21 @@ pub(crate) fn Round(cards: StudyCards) -> Element {
                 }
             },
             p { class: "announce", role: "status", {announced(session.read().phase())} }
-            if number < total {
-                p { class: "count", "Question {number + 1} of {total}" }
-                for number in [number] {
-                    Card { key: "{number}", session, step, attempt }
+            if total > 0 {
+                WalkStrip { session }
+            }
+            div { class: "walk",
+                Beside { session }
+                div { class: "panel",
+                    if number < total {
+                        p { class: "count", "Question {number + 1} of {total}" }
+                        for number in [number] {
+                            Card { key: "{number}", session, step, attempt }
+                        }
+                    } else {
+                        Done { session }
+                    }
                 }
-            } else {
-                Done { session }
             }
         }
     }
@@ -127,10 +138,22 @@ fn use_step(mut session: Signal<Session>) -> Callback<Event> {
 fn Card(session: Signal<Session>, step: Callback<Event>, attempt: Attempt) -> Element {
     let phase = session.read().phase().clone();
     let asked = session.read().card().map(|card| ask_text(&card.ask));
-    let is_over = !matches!(phase, Phase::Asking | Phase::Done);
+    let chooses = session
+        .read()
+        .card()
+        .is_some_and(|card| matches!(card.ask, Ask::Choice { .. }));
     rsx! {
-        if let Some(asked) = asked.filter(|_| is_over) {
-            p { id: "question", class: "asked", {asked} }
+        if let Some(asked) = asked {
+            h1 {
+                id: "question",
+                tabindex: "-1",
+                onmounted: move |mounted| async move {
+                    if chooses {
+                        take_focus(mounted).await;
+                    }
+                },
+                {asked}
+            }
         }
         match phase {
             Phase::Asking => rsx! { Asking { session, step, attempt } },
