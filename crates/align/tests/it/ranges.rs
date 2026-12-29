@@ -182,3 +182,35 @@ fn most_runs_of_a_bad_reading_are_exact_and_the_rest_one_word_off() {
     assert!(exact * 100 >= all * 90, "{exact} of {all} exact");
     assert!(near * 100 >= all * 97, "{near} of {all} within a word");
 }
+
+#[test]
+fn a_reading_of_a_very_long_page_is_still_laid_on_it() {
+    let page = book(8).join("\n");
+    let read: Vec<&str> = page.split_whitespace().collect();
+    let found = matched(&page, &read);
+    let last = read.len() - 1;
+
+    assert_eq!(said(&page, &found, 20, 22), read[20..=22].join(" "));
+    assert_eq!(
+        said(&page, &found, last - 1, last),
+        read[last - 1..].join(" ")
+    );
+}
+
+/// Long enough to be cut, with a last word too short to be found alone.
+#[test]
+fn the_last_letters_of_a_very_long_page_have_a_place() {
+    let text = book(8).join(" ").to_lowercase();
+    let mut letters: String = text.chars().filter(char::is_ascii_lowercase).collect();
+    letters.truncate(8191);
+    let words: Vec<&str> = letters.as_bytes().chunks(7).map(as_word).collect();
+    let page = format!("{} oz", words.join(" "));
+    let read: Vec<&str> = page.split_whitespace().collect();
+    let last = read.len() - 1;
+
+    assert_eq!(said(&page, &matched(&page, &read), last, last), "oz");
+}
+
+fn as_word(letters: &[u8]) -> &str {
+    std::str::from_utf8(letters).expect("plain letters")
+}

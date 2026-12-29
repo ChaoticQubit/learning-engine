@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use crate::local::{LEAST_LETTERS, best_block};
+use crate::local::{LEAST_LETTERS, MOST_CELLS, best_block};
 
 /// How many letters on each side tell whether a letter's place can be trusted.
 const AROUND: usize = 6;
@@ -13,7 +13,7 @@ const LEAST_RUN: usize = 3;
 /// read in another order than the page's text are found too.
 pub(crate) fn matched(read: &[char], page: &[char]) -> Vec<Option<usize>> {
     let mut places = vec![None; read.len()];
-    let mut left: Vec<Range<usize>> = std::iter::once(0..read.len()).collect();
+    let mut left = pieces(read.len(), MOST_CELLS / page.len().max(1));
     while let Some(stretch) = left.pop() {
         let Some(block) = best_block(&read[stretch.clone()], page) else {
             continue;
@@ -29,6 +29,16 @@ pub(crate) fn matched(read: &[char], page: &[char]) -> Vec<Option<usize>> {
         left.extend(unplaced(&places, stretch));
     }
     places
+}
+
+/// Pieces of about the same length, about `most` letters or fewer, so that the
+/// last one is never too short to be given a place.
+fn pieces(letters: usize, most: usize) -> Vec<Range<usize>> {
+    let count = letters.div_ceil(most.max(2 * LEAST_LETTERS)).max(1);
+    let edge = |piece: usize| piece * letters / count;
+    (0..count)
+        .map(|piece| edge(piece)..edge(piece + 1))
+        .collect()
 }
 
 /// The runs of `stretch` without a place that are long enough to be given one.

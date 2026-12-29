@@ -67,3 +67,18 @@ fn a_dash_that_does_not_end_a_line_stays_one_word() {
 fn marks_alone_are_no_word() {
     assert_eq!(read(" \u{2022} -- \u{ad} "), words(&[]));
 }
+
+#[test]
+fn a_long_dash_or_a_slash_parts_two_words() {
+    assert_eq!(
+        read("habit\u{2014}the and/or 1890\u{2013}1900"),
+        words(&[
+            ("habit", 0, 5),
+            ("the", 6, 9),
+            ("and", 10, 13),
+            ("or", 14, 16),
+            ("1890", 17, 21),
+            ("1900", 22, 26),
+        ])
+    );
+}

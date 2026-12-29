@@ -124,3 +124,13 @@ fn a_rare_line_outweighs_what_every_page_says() {
 
     assert_eq!(one(index.page_of(&read)).page().get(), 22);
 }
+
+#[test]
+fn the_printed_page_number_is_no_proof() {
+    let pages = book(40);
+    let index = BookText::new(pages.clone());
+    let read = pages[12].replace("PSYCHOLOGY 12", "PSYCHOLOGY 31");
+    let read: Vec<&str> = read.split_whitespace().collect();
+
+    assert_eq!(one(index.page_of(&read)).page().get(), 12);
+}

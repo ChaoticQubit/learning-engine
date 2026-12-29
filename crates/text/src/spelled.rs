@@ -18,7 +18,7 @@ pub fn spelled(text: &str) -> Vec<Spelled> {
     let mut words = Vec::new();
     let mut word = Unfinished::default();
     for (at, sign) in (0..).zip(text.chars()) {
-        if sign.is_whitespace() {
+        if sign.is_whitespace() || parts_words(sign) {
             word.space(sign, &mut words);
         } else {
             word.sign(at, sign, &mut words);
@@ -26,6 +26,11 @@ pub fn spelled(text: &str) -> Vec<Spelled> {
     }
     word.finish(&mut words);
     words
+}
+
+/// A long dash or a slash stands between two words without a space.
+fn parts_words(sign: char) -> bool {
+    matches!(sign, '/' | '\u{2012}'..='\u{2015}')
 }
 
 #[derive(Default)]
