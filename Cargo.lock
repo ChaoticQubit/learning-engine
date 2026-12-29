@@ -534,6 +534,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "feature-questions"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "contract",
+ "gateway-store",
+ "quiz",
+ "testkit",
+]
+
+[[package]]
 name = "feature-study"
 version = "0.0.0"
 dependencies = [
