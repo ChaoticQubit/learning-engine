@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["gate", "wire", "reader", "reader-program", "host", "app", "trial"]
+exclude = ["sizes"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+gate = { path = "gate" }
+wire = { path = "wire" }
+reader = { path = "reader" }
+reader-program = { path = "reader-program" }
+host = { path = "host" }
+app = { path = "app" }
+ed25519-dalek = "3.0.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tempfile = "3.27.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+dead_code = "deny"
+unused = { level = "deny", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+enum_glob_use = "deny"
+unwrap_used = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"

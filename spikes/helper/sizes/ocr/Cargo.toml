@@ -1,0 +1,8 @@
+[package]
+name = "ocr-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+oar-ocr = "0.12.0"

@@ -1,0 +1,8 @@
+[package]
+name = "embed-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fastembed = "8.1.2"

@@ -1,0 +1,56 @@
+[package]
+name = "trial"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unreachable_pub = "deny"
+dead_code = "deny"
+unused = { level = "deny", priority = -1 }
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+unwrap_used = "deny"
+allow_attributes = "deny"
+
+[dependencies]
+app.workspace = true
+gate.workspace = true
+host.workspace = true
+reader.workspace = true
+reader-program.workspace = true
+wire.workspace = true
+ed25519-dalek.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[[bin]]
+name = "app"
+test = false
+
+[[bin]]
+name = "reader-program"
+test = false
+
+[[bin]]
+name = "faulty-program"
+test = false
+
+[[bin]]
+name = "deaf-program"
+test = false
+
+[[bin]]
+name = "measure"
+test = false
