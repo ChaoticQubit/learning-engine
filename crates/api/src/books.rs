@@ -5,7 +5,7 @@ use engine::Engine;
 use serde::Deserialize;
 
 use crate::error::ApiError;
-use crate::input::{Ids, Params, PdfBody};
+use crate::input::{Ids, OwnBook, Params, PdfBody};
 
 #[derive(Deserialize)]
 pub(crate) struct Title {
@@ -41,16 +41,14 @@ pub(crate) async fn view(
 /// The number printed on each page, in page order.
 pub(crate) async fn labels(
     State(engine): State<Engine>,
-    Extension(scope): Extension<Scope>,
-    Ids(book): Ids<BookId>,
+    OwnBook(scope, book): OwnBook,
 ) -> Result<Json<Vec<Option<String>>>, ApiError> {
     Ok(Json(engine.books().labels(&scope, book).await?))
 }
 
 pub(crate) async fn sections(
     State(engine): State<Engine>,
-    Extension(scope): Extension<Scope>,
-    Ids(book): Ids<BookId>,
+    OwnBook(scope, book): OwnBook,
 ) -> Result<Json<Vec<Section>>, ApiError> {
     Ok(Json(engine.books().sections(&scope, book).await?))
 }
