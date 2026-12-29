@@ -40,6 +40,11 @@ fn App() -> Element {
                         PageScreen { key: "{book.uuid()}", book, page }
                     }
                 },
+                Place::Passage { book, page, question } => rsx! {
+                    for book in [book] {
+                        PageScreen { key: "{book.uuid()}", book, page, question }
+                    }
+                },
             }
         }
     }

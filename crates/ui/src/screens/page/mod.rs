@@ -6,6 +6,7 @@ pub(crate) mod page_turner;
 pub(crate) mod passage;
 pub(crate) mod pointer;
 pub(crate) mod sheet;
+mod sought;
 pub(crate) mod turning;
 pub(crate) mod word_buttons;
 pub(crate) mod words;

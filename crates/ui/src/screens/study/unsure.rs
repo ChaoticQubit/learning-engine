@@ -11,6 +11,7 @@ use crate::session::Session;
 #[component]
 pub(crate) fn Unsure(session: Signal<Session>, step: Callback<Event>, verdict: Verdict) -> Element {
     let said = session.read().said().map(str::to_owned);
+    let question = session.read().card().map(|card| card.question);
     let judge = move |knew| {
         step.call(Event::Judge {
             id: new_id(),
@@ -20,7 +21,7 @@ pub(crate) fn Unsure(session: Signal<Session>, step: Callback<Event>, verdict: V
     };
     rsx! {
         h1 { tabindex: "-1", aria_describedby: "question", onmounted: take_focus, "Were you right?" }
-        Compare { said, verdict }
+        Compare { said, verdict, question }
         div { class: "actions",
             button {
                 r#type: "button",

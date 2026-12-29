@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use crate::picking::Picking;
 use crate::screens::page::leaf::Loaded;
 use crate::screens::page::passage::{Passage, use_quote};
+use crate::screens::page::sought::use_sought;
 use crate::screens::page::word_buttons::WordButtons;
 use crate::screens::page::words::Words;
 use crate::screens::questions::drafts::propose::ProposeQuestions;
@@ -24,6 +25,7 @@ pub(crate) fn Sheet(
     let chosen = Rc::clone(&loaded);
     let range = use_memo(move || picking().settled()?.range(&chosen.view));
     let quote = use_quote(book, page, range);
+    let sought = use_sought(book, page);
     let found = quote.read().clone().flatten();
     let found = found.filter(|found| match found {
         Ok(found) => Some(found.range) == range(),
@@ -36,7 +38,7 @@ pub(crate) fn Sheet(
     let has_words = !loaded.view.words.is_empty();
     rsx! {
         div { class: "reading",
-            Words { loaded: Rc::clone(&loaded), book, page, count, label, picking, boxes }
+            Words { loaded: Rc::clone(&loaded), book, page, count, label, picking, boxes, sought }
             aside { class: "choice",
                 ProposeQuestions { book, page, loaded: Rc::clone(&loaded), picked: range() }
                 if has_words {
