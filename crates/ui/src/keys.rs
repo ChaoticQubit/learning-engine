@@ -13,6 +13,16 @@ pub enum Focus {
     Page,
 }
 
+/// Where an element puts the focus. `kind` is the type of an input.
+pub fn focus_of(tag: &str, kind: Option<&str>) -> Focus {
+    match tag {
+        "TEXTAREA" => Focus::Field,
+        "INPUT" if kind != Some("checkbox") => Focus::Field,
+        "BUTTON" | "A" | "INPUT" | "SUMMARY" => Focus::Control,
+        _ => Focus::Page,
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Press<'a> {
     /// The name the browser gives the key.

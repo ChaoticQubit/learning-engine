@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::keys::{Action, Focus, Press, action};
+use crate::keys::{Action, Focus, Press, action, focus_of};
 use crate::session::Session;
 
 /// What the key of `event` asks of `session`.
@@ -22,10 +22,6 @@ fn focus() -> Focus {
     let Some(element) = document.and_then(|document| document.active_element()) else {
         return Focus::Page;
     };
-    match element.tag_name().as_str() {
-        "TEXTAREA" => Focus::Field,
-        "INPUT" if element.get_attribute("type").as_deref() != Some("checkbox") => Focus::Field,
-        "BUTTON" | "A" | "INPUT" => Focus::Control,
-        _ => Focus::Page,
-    }
+    let kind = element.get_attribute("type");
+    focus_of(&element.tag_name(), kind.as_deref())
 }

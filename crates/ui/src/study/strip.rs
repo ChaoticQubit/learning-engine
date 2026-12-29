@@ -40,8 +40,8 @@ pub fn strip(lights: &[Light], at: usize, total: usize) -> Strip {
     Strip { stops, walker }
 }
 
-/// How a lamp burns after its question: only a whole answer lights it, and a
-/// question that does not count stays low.
+/// How the lamp of a finished question burns. One that does not count stays
+/// low.
 pub fn light_of(grade: Option<Grade>, partly: bool) -> Light {
     match grade {
         Some(Grade::Good) if !partly => Light::Lit,

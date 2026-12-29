@@ -46,7 +46,7 @@ pub use event::{Event, Given};
 #[cfg(target_arch = "wasm32")]
 pub use http::HttpBackend;
 pub use key::key_in;
-pub use keys::{Action, Focus, Press, action};
+pub use keys::{Action, Focus, Press, action, focus_of};
 pub use new_id::new_id;
 pub use outgoing::{Outgoing, send};
 pub use page_key::{PageKey, page_key};
@@ -82,7 +82,8 @@ pub use screens::app::start;
 pub use selection::{Point, Selection, Step};
 pub use session::Session;
 pub use study::ask_text::ask_text;
+pub use study::result::{Mark, Tone, back, marks};
 pub use study::strip::{Stop, Strip, light_of, strip};
 pub use study::walk::{Walk, walk};
 pub use study::when::when;
-pub use study::wick_line::asking_line;
+pub use study::wick_line::{asking_line, marked_line};

@@ -1,5 +1,5 @@
 use contract::Grade;
-use ui::{Action, Event, Focus, Given, Phase, Press, Session, action};
+use ui::{Action, Event, Focus, Given, Phase, Press, Session, action, focus_of};
 
 use crate::fake::{Fake, Fault, verdict};
 use crate::session::{choice, left_unsure, says, session, settled, typed};
@@ -74,4 +74,14 @@ fn no_key_acts_on_a_reply_that_is_under_way_or_failed() {
         assert_eq!(on_page(&sending, key), None, "{key}");
         assert_eq!(on_page(&failed, key), None, "{key}");
     }
+}
+
+#[test]
+fn what_opens_and_closes_takes_enter_itself() {
+    assert_eq!(focus_of("SUMMARY", None), Focus::Control);
+    assert_eq!(focus_of("BUTTON", None), Focus::Control);
+    assert_eq!(focus_of("INPUT", Some("checkbox")), Focus::Control);
+    assert_eq!(focus_of("INPUT", None), Focus::Field);
+    assert_eq!(focus_of("TEXTAREA", None), Focus::Field);
+    assert_eq!(focus_of("SECTION", None), Focus::Page);
 }
