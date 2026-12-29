@@ -18,12 +18,14 @@ fn part_numbers(mut text: impl Iterator<Item = char> + Clone) -> String {
     let mut before = ' ';
     while let Some(letter) = text.next() {
         match letter {
-            '^' if before.is_alphabetic() && starts_a_number(text.clone()) => {}
+            '^' if before.is_alphabetic() && starts_a_number(text.clone()) => continue,
             _ if needs_a_sign(before, letter) => parted.extend(['^', letter]),
             _ if before.is_numeric() && is_fraction(letter) => parted.extend([' ', letter]),
             _ => parted.push(letter),
         }
-        before = letter;
+        if !is_combining_mark(letter) {
+            before = letter;
+        }
     }
     parted
 }
@@ -35,13 +37,13 @@ fn starts_a_number(mut text: impl Iterator<Item = char>) -> bool {
     digit.is_some_and(char::is_numeric)
 }
 
-/// Whether a raised letter or digit has to be told apart from what it raises.
+/// Whether a raised letter or digit has to be told apart from what it raises: a
+/// digit, a closing bracket, or for a raised letter also another letter.
 fn needs_a_sign(before: char, letter: char) -> bool {
     let is_letter = matches!(letter, '\u{2071}' | '\u{207f}');
-    is_raised(letter)
-        && !is_raised(before)
-        && !before.is_whitespace()
-        && (is_letter || !before.is_alphabetic())
+    let is_base = before.is_numeric() || matches!(before, ')' | ']' | '}');
+    let is_raisable = is_base || (is_letter && before.is_alphabetic());
+    is_raised(letter) && !is_raised(before) && is_raisable
 }
 
 fn is_raised(letter: char) -> bool {
