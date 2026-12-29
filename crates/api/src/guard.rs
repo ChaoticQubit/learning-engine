@@ -10,6 +10,7 @@ use crate::error::ApiError;
 const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; \
     object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; \
     frame-ancestors 'none'";
+const RESOURCE_POLICY: HeaderName = HeaderName::from_static("cross-origin-resource-policy");
 
 /// Keeps other websites that are open in the same browser away from the app,
 /// and tells the browser how little a page of it may do.
@@ -29,11 +30,12 @@ pub(crate) async fn guard(State(port): State<u16>, request: Request, next: Next)
     response
 }
 
-fn page_headers() -> [(HeaderName, &'static str); 3] {
+fn page_headers() -> [(HeaderName, &'static str); 4] {
     [
         (header::CONTENT_SECURITY_POLICY, POLICY),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         (header::REFERRER_POLICY, "no-referrer"),
+        (RESOURCE_POLICY, "same-origin"),
     ]
 }
 

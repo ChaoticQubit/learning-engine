@@ -28,6 +28,26 @@ async fn a_book_goes_in_and_is_listed_and_read() {
     assert_eq!(quote.text, "boils");
 }
 
+/// The JSON limit of 1 MB must not reach the file of a book.
+#[tokio::test]
+async fn a_book_over_1_mb_goes_in() {
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_owned(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>".to_owned(),
+        format!(
+            "<< /Length 2000000 >>\nstream\n{}\nendstream",
+            " ".repeat(2_000_000)
+        ),
+    ];
+    let pdf = testkit::pdf::file(&objects, "");
+    let app = App::new();
+    let added = app
+        .post("/v1/books?title=big", "application/pdf", pdf)
+        .await;
+    assert_eq!(added.status, StatusCode::OK);
+}
+
 #[tokio::test]
 async fn a_picture_is_a_png_that_a_browser_may_keep() {
     let app = App::new();
