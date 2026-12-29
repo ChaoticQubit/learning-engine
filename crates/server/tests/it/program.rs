@@ -31,6 +31,8 @@ fn a_port_in_use_or_a_word_it_does_not_know_stops_it() {
         vec!["--port", "many"],
         vec!["--port"],
         vec!["--address", "0.0.0.0"],
+        vec!["--ollama"],
+        vec!["--ollama", ""],
     ];
     for words in cases {
         let ran = program()
@@ -42,6 +44,24 @@ fn a_port_in_use_or_a_word_it_does_not_know_stops_it() {
         assert!(!ran.status.success(), "{words:?}");
         assert!(ran.stdout.is_empty() && !ran.stderr.is_empty(), "{words:?}");
     }
+}
+
+#[test]
+fn a_model_is_used_only_when_one_is_named() {
+    let data = TempDir::new().expect("a folder");
+    let drafts = "/v1/books/00000000-0000-0000-0000-000000000009/drafts";
+    let body = br#"{"page":0,"range":{"start":0,"end":1},"wanted":{"kinds":["typed"],"count":1}}"#;
+    let without = Server::start(data.path());
+    let answer = without.post(drafts, "application/json", body);
+    assert_eq!(answer.status, 503);
+    without.stop();
+    let mut command = program();
+    command.arg("--data").arg(data.path());
+    command.args(["--ollama", "no-such-model:0b"]);
+    let named = Server::of(command);
+    let answer = named.post(drafts, "application/json", body);
+    assert_eq!(answer.status, 404);
+    named.stop();
 }
 
 /// Ctrl+C and the rights of a folder are tried the way Unix has them.

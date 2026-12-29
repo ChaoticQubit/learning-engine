@@ -97,3 +97,9 @@ pub struct DraftsRequest {
 pub struct DraftQuestions {
     pub questions: Vec<NewQuestion>,
 }
+
+/// Whether a model is there to propose questions now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModelState {
+    pub ready: bool,
+}

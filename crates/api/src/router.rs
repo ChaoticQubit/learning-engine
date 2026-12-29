@@ -12,7 +12,7 @@ use crate::access::{Access, require};
 use crate::guard::guard;
 use crate::questions::{Decision, decides};
 use crate::screens::screen;
-use crate::{books, error, pages, questions, study};
+use crate::{books, drafts, error, pages, questions, study};
 
 const LARGEST_JSON: usize = 1_000_000;
 
@@ -35,6 +35,7 @@ fn routes(engine: Engine, access: impl Access) -> Router {
     book_routes()
         .merge(question_routes())
         .merge(study_routes())
+        .merge(draft_routes())
         .route_layer(from_fn_with_state(access, require))
         .layer(DefaultBodyLimit::max(LARGEST_JSON))
         .method_not_allowed_fallback(error::no_method)
@@ -58,6 +59,12 @@ fn question_routes() -> Router<Engine> {
         .route("/v1/questions/{id}/accept", decides(Decision::Accept))
         .route("/v1/questions/{id}/reject", decides(Decision::Reject))
         .route("/v1/questions/{id}/replace", post(questions::replace))
+}
+
+fn draft_routes() -> Router<Engine> {
+    Router::new()
+        .route("/v1/model", get(drafts::model))
+        .route("/v1/books/{id}/drafts", post(drafts::propose))
 }
 
 fn study_routes() -> Router<Engine> {
