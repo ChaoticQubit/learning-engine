@@ -103,6 +103,20 @@ fn questions_that_differ_only_in_a_sign_are_no_repeat() {
 }
 
 #[test]
+fn a_blank_with_a_longer_gap_is_a_repeat() {
+    let blank = |gap: &str| {
+        let mut blank = with("question", json!(format!("Habit keeps us within {gap}.")));
+        blank["kind"] = json!("blank");
+        blank["answer"] = json!("the bounds of ordinance");
+        blank
+    };
+    assert_eq!(
+        why(&[blank("___"), blank("_______")]),
+        [None, Some(Dropped::Repeated)]
+    );
+}
+
+#[test]
 fn a_blank_needs_exactly_one_gap() {
     for question in ["Habit keeps us in bounds.", "___ keeps us in ___."] {
         let mut blank = with("question", json!(question));

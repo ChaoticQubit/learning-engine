@@ -86,11 +86,15 @@ fn points_at_the_text(question: &str) -> bool {
     POINTING.iter().any(holds)
 }
 
-/// A question without its case, its spacing and the mark at its end. Signs
-/// within it stay, because they can make it another question.
+/// A question without its case, its spacing, the length of its gap and the
+/// mark at its end. Signs within it stay, because they can make it another
+/// question.
 fn asked_as(question: &str) -> String {
     let words: Vec<&str> = question.split_whitespace().collect();
-    let line = words.join(" ").to_lowercase();
+    let mut line = words.join(" ").to_lowercase();
+    while line.contains("__") {
+        line = line.replace("__", "_");
+    }
     line.trim_end_matches(['?', '.', ' ']).to_owned()
 }
 
