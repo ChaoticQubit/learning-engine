@@ -4,6 +4,16 @@ use crate::questions::draft::{Draft, Kind};
 use crate::questions::gap::{Phrase, word_at};
 
 impl Draft {
+    /// What a change of a proposal starts from. A word can then be blanked
+    /// in its `passage`, also when it was not proposed with a gap.
+    pub fn from_proposal(content: &Content, passage: &str) -> Self {
+        let mut draft = Self::from_content(content);
+        if draft.text.is_empty() {
+            passage.clone_into(&mut draft.text);
+        }
+        draft
+    }
+
     /// What an edit of a saved question starts from.
     pub fn from_content(content: &Content) -> Self {
         match content {

@@ -126,3 +126,15 @@ fn a_blanked_phrase_stays_whole_until_another_word_is_picked() {
     };
     assert_eq!(changed.accepted, words(&["fly-wheel"]));
 }
+
+#[test]
+fn a_proposal_without_a_gap_can_still_be_blanked_in_its_passage() {
+    let typed = Content::Typed(TypedContent {
+        prompt: "What?".to_owned(),
+        accepted: words(&["a wheel"]),
+        wrong: Vec::new(),
+    });
+    let draft = Draft::from_proposal(&typed, "Habit is the fly-wheel.");
+    assert_eq!(words_of(&draft.text).len(), 4);
+    assert_eq!(draft.content(0), Ok(typed));
+}

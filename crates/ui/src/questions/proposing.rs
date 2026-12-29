@@ -26,9 +26,9 @@ pub struct Proposing {
 
 impl Proposing {
     /// Starts to wait, and gives the ticket the reply has to bring. `None`
-    /// while it waits already.
+    /// while it waits already, or while a proposal is held.
     pub fn ask(&mut self, passage: Quote) -> Option<u32> {
-        if self.round == Round::Waiting {
+        if self.round == Round::Waiting || self.held().is_some() {
             return None;
         }
         self.ticket += 1;
@@ -51,6 +51,23 @@ impl Proposing {
     pub fn stop(&mut self) {
         if self.round == Round::Waiting {
             self.round = Round::Idle;
+        }
+    }
+
+    /// Why nothing new can be asked for yet: a new reply would take away
+    /// what is being changed or kept.
+    pub fn held(&self) -> Option<&'static str> {
+        let proposals = self.proposals();
+        if proposals.iter().any(|proposal| proposal.changing) {
+            return Some("Finish the change you started first.");
+        }
+        let keeping = proposals.iter().any(|proposal| proposal.keeping);
+        keeping.then_some("Wait until the question is kept.")
+    }
+
+    pub fn change(&mut self, id: QuestionId, changing: bool) {
+        if let Some(proposal) = self.open(id) {
+            proposal.changing = changing;
         }
     }
 
@@ -100,6 +117,7 @@ impl Proposing {
             proposal.question.content = content;
             proposal.keeping = false;
             proposal.kept = true;
+            proposal.changing = false;
             proposal.failed = None;
         }
     }
