@@ -4,6 +4,7 @@ mod join;
 mod letter_text;
 mod letters;
 mod local_pdf;
+mod name_tree;
 mod numeral;
 mod outline;
 mod page_labels;

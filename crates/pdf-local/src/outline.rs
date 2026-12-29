@@ -27,12 +27,12 @@ pub(crate) fn outline(pdf: &Pdf) -> Result<Outline, PdfError> {
         depth: 0,
         level: 0,
     }));
-    Outline::new(walk(pdf, waiting)).map_err(|_| PdfError::Failed)
+    Outline::new(walk(pdf, &catalog, waiting)).map_err(|_| PdfError::Failed)
 }
 
 /// Reads the items in reading order, without recursion and each only once.
-fn walk<'a>(pdf: &'a Pdf, mut waiting: Vec<Waiting<'a>>) -> Vec<OutlineEntry> {
-    let destinations = Destinations::new(pdf);
+fn walk<'a>(pdf: &'a Pdf, catalog: &Dict<'a>, mut waiting: Vec<Waiting<'a>>) -> Vec<OutlineEntry> {
+    let destinations = Destinations::new(pdf, catalog);
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
     let mut read = 0;

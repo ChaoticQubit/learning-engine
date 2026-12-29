@@ -5,6 +5,10 @@ use crate::outline_file::{PLAIN, good, item, lines, listed, outline};
 
 const DEST: &str = "/Dest [4 0 R /Fit]";
 
+/// The names of the name tree this many are read of, and its nodes.
+const MOST_NAMES: usize = 200_000;
+const MOST_NODES: usize = 20_000;
+
 #[test]
 fn a_loop_ends() {
     let cases = [
@@ -30,6 +34,19 @@ fn a_loop_ends() {
             "row {row}"
         );
     }
+}
+
+#[test]
+fn a_loop_in_the_name_tree_ends() {
+    let extra = [
+        "<< /Kids [6 0 R 7 0 R] >>".to_owned(),
+        "<< /Kids [6 0 R 7 0 R] /Names [(n) [4 0 R /Fit]] >>".to_owned(),
+    ];
+    let items = [item("a", "/Dest (n)"), item("b", "/Dest (other)")];
+
+    let made = outline(listed("/Names << /Dests 6 0 R >>", &extra, &items));
+
+    assert_eq!(lines(&made), [("a", 0, 1)]);
 }
 
 #[test]
@@ -77,4 +94,31 @@ fn entries_that_are_left_out_count_towards_the_limit() {
     let made = outline(listed("", &[], &items));
 
     assert_eq!(lines(&made), [("last read", 0, 1)]);
+}
+
+#[test]
+fn names_over_the_limit_are_not_found() {
+    let filler = "(x) 0 ".repeat(MOST_NAMES - 2);
+    let names = format!("<< /Names [(first) 7 0 R {filler}(last) 7 0 R (over) 7 0 R] >>");
+    let extra = [names, "[4 0 R /Fit]".to_owned()];
+    let items = ["first", "last", "over"].map(|name| item(name, &format!("/Dest ({name})")));
+
+    let made = outline(listed("/Names << /Dests 6 0 R >>", &extra, &items));
+
+    assert_eq!(lines(&made), [("first", 0, 1), ("last", 0, 1)]);
+}
+
+#[test]
+fn nodes_of_the_name_tree_over_the_limit_are_not_read() {
+    let leaves = MOST_NODES;
+    let kids: Vec<String> = (0..leaves).map(|at| format!("{} 0 R", 7 + at)).collect();
+    let mut extra = vec![format!("<< /Kids [{}] >>", kids.join(" "))];
+    extra.extend((0..leaves).map(|at| format!("<< /Names [(n{at}) [4 0 R /Fit]] >>")));
+    let read = [0, leaves - 2, leaves - 1];
+    let items = read.map(|at| item(&at.to_string(), &format!("/Dest (n{at})")));
+
+    let made = outline(listed("/Names << /Dests 6 0 R >>", &extra, &items));
+
+    let found: Vec<&str> = lines(&made).iter().map(|line| line.0).collect();
+    assert_eq!(found, ["0", (leaves - 2).to_string().as_str()]);
 }

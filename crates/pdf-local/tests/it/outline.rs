@@ -85,12 +85,26 @@ fn a_spot_is_on_the_page_as_it_is_shown() {
 }
 
 #[test]
-fn a_destination_comes_directly_or_by_an_action() {
-    let extra = ["[5 0 R /FitH 75]".to_owned()];
+fn a_destination_comes_directly_by_an_action_or_by_a_name() {
+    let extra = [
+        "[5 0 R /FitH 75]".to_owned(),
+        "<< /Old [4 0 R /Fit] /Boxed << /D [5 0 R /Fit] >> /Far 6 0 R >>".to_owned(),
+        "<< /Kids [9 0 R 10 0 R] >>".to_owned(),
+        "<< /Limits [(a) (b)] /Names [(plain) [3 0 R /Fit] (ref) 6 0 R] >>".to_owned(),
+        "<< /Names [(boxed) << /D [4 0 R /Fit] >> <FEFF0078> [5 0 R /Fit]] >>".to_owned(),
+    ];
     let cases = [
         ("direct", "/Dest [3 0 R /Fit]", 0),
         ("indirect", "/Dest 6 0 R", 2),
         ("action", "/A << /S /GoTo /D [4 0 R /Fit] >>", 1),
+        ("name", "/Dest /Old", 1),
+        ("boxed name", "/Dest /Boxed", 2),
+        ("far name", "/Dest /Far", 2),
+        ("action name", "/A << /S /GoTo /D /Old >>", 1),
+        ("string", "/Dest (plain)", 0),
+        ("string to a ref", "/Dest (ref)", 2),
+        ("boxed string", "/A << /S /GoTo /D (boxed) >>", 1),
+        ("bytes", "/Dest <FEFF0078>", 2),
         (
             "both",
             "/Dest [3 0 R /Fit] /A << /S /GoTo /D [4 0 R /Fit] >>",
@@ -102,7 +116,8 @@ fn a_destination_comes_directly_or_by_an_action() {
         .map(|(title, dest, _)| item(title, dest))
         .collect();
 
-    let outline = outline(listed("", &extra, &items));
+    let catalog = "/Dests 7 0 R /Names << /Dests 8 0 R >>";
+    let outline = outline(listed(catalog, &extra, &items));
 
     let expected: Vec<_> = cases
         .iter()
@@ -136,6 +151,8 @@ fn a_broken_entry_is_left_out_and_the_rest_is_given() {
         "/Dest [1 /Fit]",
         "/Dest []",
         "/Dest 12",
+        "/Dest /Missing",
+        "/Dest (missing)",
         "/A << /S /URI /URI (x) >>",
         "/A << /S /GoToR /F (b.pdf) /D [4 0 R /Fit] >>",
         "",
