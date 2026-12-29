@@ -1,3 +1,7 @@
+mod workspace;
+
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Output};
 
 use xtask::{Command, CommandError};
@@ -11,6 +15,29 @@ fn xtask(args: &[&str]) -> Output {
 
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+/// A new Git repository that holds a root package and `files`, which may replace its own.
+fn repository(name: &str, files: &[(&str, &[u8])]) -> PathBuf {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    if root.exists() {
+        fs::remove_dir_all(&root).expect("the old repository goes away");
+    }
+    let manifest = "[package]\nname = \"scratch\"\nedition = \"2024\"\n\n[workspace]\n";
+    let base = [("Cargo.toml", manifest.as_bytes()), ("src/lib.rs", b"")];
+    for (path, bytes) in base.iter().chain(files) {
+        let path = root.join(path);
+        let folder = path.parent().expect("the file is in the repository");
+        fs::create_dir_all(folder).expect("the folder is made");
+        fs::write(path, bytes).expect("the file is written");
+    }
+    git(&root, &["init", "--quiet"]);
+    root
+}
+
+fn git(root: &Path, args: &[&str]) {
+    let status = Process::new("git").args(args).current_dir(root).status();
+    assert!(status.expect("git starts").success());
 }
 
 #[test]

@@ -1,5 +1,6 @@
 use std::ffi::OsString;
 use std::fmt;
+use std::process::ExitCode;
 
 /// A task that `cargo xtask` can run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,6 +13,12 @@ pub enum Command {
 pub enum CommandError {
     Missing,
     Unknown(String),
+}
+
+/// Why a task could not be run.
+#[derive(Debug)]
+pub enum RunError {
+    Command(CommandError),
 }
 
 impl Command {
@@ -43,15 +50,23 @@ impl fmt::Display for CommandError {
     }
 }
 
+impl fmt::Display for RunError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Command(error) => error.fmt(f),
+        }
+    }
+}
+
 fn known() -> String {
     Command::ALL.map(Command::name).join(", ")
 }
 
 /// Runs the task named by the first of `args`, which exclude the program name.
-pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<(), CommandError> {
+pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<ExitCode, RunError> {
     let first = args.next().map(|arg| arg.to_string_lossy().into_owned());
-    match Command::parse(first.as_deref())? {
+    match Command::parse(first.as_deref()).map_err(RunError::Command)? {
         Command::Help => println!("known commands: {}", known()),
     }
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
