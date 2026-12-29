@@ -97,6 +97,5 @@ fn writing(card: &QuestionCard) -> Option<Writing> {
         quotes: card.quotes.clone(),
         replaces: Some(card.id),
         start: Draft::from_content(&card.content),
-        proposal: None,
     })
 }

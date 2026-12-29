@@ -17,26 +17,27 @@ pub(crate) struct Writing {
     pub(crate) quotes: Vec<Quote>,
     pub(crate) replaces: Option<QuestionId>,
     pub(crate) start: Draft,
-    /// The proposal that is changed before it is kept.
-    pub(crate) proposal: Option<NewQuestion>,
 }
 
 /// Writes one question beside its passage and sends it.
 #[component]
 pub(crate) fn QuestionForm(
     writing: Writing,
+    /// The proposal that is changed before it is kept.
+    #[props(default)]
+    proposal: Option<NewQuestion>,
     done: EventHandler<QuestionCard>,
     cancel: EventHandler<()>,
 ) -> Element {
     let draft = use_signal(|| writing.start.clone());
     let passage = writing.quotes.clone();
     let editing = writing.replaces.is_some();
-    let (heading, submit) = match (editing, writing.proposal.is_some()) {
+    let (heading, submit) = match (editing, proposal.is_some()) {
         (true, _) => ("Change the question", "Save"),
         (false, true) => ("Change the proposal", "Keep"),
         (false, false) => ("New question", "Save"),
     };
-    let sending = use_sending(writing, draft, done);
+    let sending = use_sending(writing, proposal, draft, done);
     rsx! {
         form {
             class: "question-form",
@@ -54,12 +55,12 @@ pub(crate) fn QuestionForm(
             for quote in passage {
                 blockquote { "{quote.text}" }
             }
-            Fields { draft }
+            fieldset { class: "writing", disabled: (sending.busy)(), Fields { draft } }
             if editing {
                 p { "Saving starts the progress of this question again." }
             }
-            if let Some(why) = (sending.failed)() {
-                p { class: "failed", role: "alert", {why} }
+            if let Some(failed) = (sending.failed)() {
+                Said { failed }
             }
             div { class: "actions",
                 button { class: "main", r#type: "submit", disabled: (sending.busy)(), {submit} }
@@ -69,23 +70,54 @@ pub(crate) fn QuestionForm(
     }
 }
 
+/// Why a draft was not saved.
+#[derive(Clone, PartialEq)]
+enum Failed {
+    Missing(&'static str),
+    Refused(String),
+}
+
+/// A refusal takes the focus, because the field that had it was closed while
+/// the draft was on its way.
+#[component]
+fn Said(failed: Failed) -> Element {
+    let refused = matches!(failed, Failed::Refused(_));
+    let why = match failed {
+        Failed::Missing(why) => why.to_owned(),
+        Failed::Refused(why) => why,
+    };
+    rsx! {
+        p {
+            class: "failed",
+            role: "alert",
+            tabindex: "-1",
+            onmounted: move |mounted| async move {
+                if refused {
+                    drop(mounted.set_focus(true).await);
+                }
+            },
+            {why}
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Sending {
     send: Callback<()>,
     busy: Signal<bool>,
-    failed: Signal<Option<String>>,
+    failed: Signal<Option<Failed>>,
 }
 
 /// Sends the draft, under the same id for as long as it does not change.
 fn use_sending(
     writing: Writing,
+    proposal: Option<NewQuestion>,
     draft: Signal<Draft>,
     done: EventHandler<QuestionCard>,
 ) -> Sending {
     let backend = use_context::<Rc<dyn Backend>>();
-    let sent = writing.proposal.clone();
     let mut intent = use_signal(move || {
-        let sent = sent.map(|sent| Intent::sent(sent.id, sent.content));
+        let sent = proposal.map(|sent| Intent::sent(sent.id, sent.content));
         sent.unwrap_or_default()
     });
     let seed = use_hook(|| new_id::<()>().uuid().as_u128() as usize);
@@ -97,7 +129,7 @@ fn use_sending(
         }
         let content = match draft().content(seed) {
             Ok(content) => content,
-            Err(missing) => return failed.set(Some(missing.to_owned())),
+            Err(missing) => return failed.set(Some(Failed::Missing(missing))),
         };
         let question = NewQuestion {
             id: intent.write().id_for(&content),
@@ -116,7 +148,7 @@ fn use_sending(
             busy.set(false);
             match saved {
                 Ok(card) => done.call(card),
-                Err(why) => failed.set(Some(refusal(&why))),
+                Err(why) => failed.set(Some(Failed::Refused(refusal(&why)))),
             }
         });
     });

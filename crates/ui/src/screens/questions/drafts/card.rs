@@ -11,23 +11,22 @@ use crate::screens::questions::item::Action;
 /// One proposal: to be kept, changed or removed.
 #[component]
 pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element {
-    let mut changing = use_signal(|| false);
     let mut focus = asking.focus;
     let mut proposing = asking.proposing;
     let id = proposal.question.id;
-    if changing() {
+    if proposal.changing {
         return rsx! {
             li { class: "question",
                 QuestionForm {
-                    writing: writing(proposal.question),
+                    writing: writing(&proposal.question),
+                    proposal: proposal.question,
                     done: move |card: contract::QuestionCard| {
                         focus.set(Some((id, "Kept")));
                         proposing.write().kept(id, card.content);
-                        changing.set(false);
                     },
                     cancel: move |()| {
                         focus.set(Some((id, "Change")));
-                        changing.set(false);
+                        proposing.write().change(id, false);
                     },
                 }
             }
@@ -57,7 +56,7 @@ pub(crate) fn Card(proposal: Proposal, book: BookId, asking: Asking) -> Element 
                 }
                 div { class: "actions",
                     Action { id, name: "Keep", text: name.clone(), busy, focus, press: move |()| asking.keep.call(id) }
-                    Action { id, name: "Change", text: name.clone(), busy, focus, press: move |()| changing.set(!busy) }
+                    Action { id, name: "Change", text: name.clone(), busy, focus, press: move |()| proposing.write().change(id, true) }
                     Action { id, name: "Remove", text: name, busy, focus, press: move |()| asking.remove(id) }
                 }
             }
@@ -77,12 +76,13 @@ fn Proposed(text: Shown) -> Element {
     }
 }
 
-fn writing(question: NewQuestion) -> Writing {
+fn writing(question: &NewQuestion) -> Writing {
+    let passage = question.quotes.first();
+    let passage = passage.map_or("", |quote| quote.text.as_str());
     Writing {
         book: question.book,
-        start: Draft::from_content(&question.content),
+        start: Draft::from_proposal(&question.content, passage),
         quotes: question.quotes.clone(),
         replaces: None,
-        proposal: Some(question),
     }
 }

@@ -63,6 +63,20 @@ async (page) => {
     await field('Question').fill('What is this about?');
     await field('Answer').fill('units');
     await step();
+    let lose;
+    const slow = new Promise((resolve) => (lose = resolve));
+    await app.route('**/v1/questions', async (route) => {
+      await slow;
+      await route.abort();
+    });
+    await field('Answer').press('Enter');
+    await app.locator('button[type=submit]:disabled').waitFor();
+    ensure(await field('Question').isDisabled(), 'words typed while saving would be lost');
+    lose();
+    await app.waitForFunction(() => document.activeElement.getAttribute('role') === 'alert');
+    ensure((await field('Question').inputValue()) === 'What is this about?', 'the question is gone');
+    await app.unroute('**/v1/questions');
+    await step();
     await save();
 
     await choose(8);

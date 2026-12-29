@@ -30,6 +30,15 @@ async (page) => {
       text,
       { timeout: 5000 },
     );
+  const shoot = async (name) => {
+    for (const scheme of ['dark', 'light']) {
+      await app.emulateMedia({ colorScheme: scheme });
+      for (const [width, height] of [[390, 844], [1280, 800]]) {
+        await app.setViewportSize({ width, height });
+        await app.screenshot({ path: `${videos}/${name}-${width}-${scheme}.png` });
+      }
+    }
+  };
   const open = async (at) => {
     await app.goto(`${at}#/books`);
     await app.locator('input[type=file]').setInputFiles(pdf);
@@ -82,6 +91,11 @@ async (page) => {
     await button('Cancel').press('Enter');
     await focused('Change');
     await first.getByRole('button', { name: /^Change: / }).press('Enter');
+    await app.getByRole('radio', { name: 'Blank a word' }).check();
+    ensure((await app.locator('.gap-words button').count()) > 0, 'no words to blank');
+    await button('Propose questions').press('Enter');
+    await see('Finish the change you started first.');
+    ensure((await cards.count()) >= 2, 'the proposals were replaced');
     await app.getByRole('radio', { name: 'Write a question' }).check();
     await field('Question').fill('Changed by the learner?');
     await field('Answer').fill('by hand');
@@ -113,13 +127,7 @@ async (page) => {
     await second.getByText('Kept.').waitFor();
     await step();
 
-    for (const scheme of ['dark', 'light']) {
-      await app.emulateMedia({ colorScheme: scheme });
-      await app.screenshot({ path: `${videos}/kept-1280-${scheme}.png` });
-      await app.setViewportSize({ width: 390, height: 844 });
-      await app.screenshot({ path: `${videos}/kept-390-${scheme}.png` });
-      await app.setViewportSize({ width: 1280, height: 800 });
-    }
+    await shoot('kept');
 
     await second.getByRole('link', { name: 'See the questions of this book' }).press('Enter');
     await app.locator('.proposals').waitFor({ state: 'detached' });
@@ -132,6 +140,7 @@ async (page) => {
 
     await choose(40, 80);
     await propose();
+    await shoot('waiting');
     await button('Stop waiting').press('Enter');
     await focused('Propose questions');
     ensure((await app.locator('.proposals').count()) === 0, 'still waiting');
@@ -150,7 +159,7 @@ async (page) => {
     await choose(5, 12);
     const picked = await app.locator('.passage blockquote').innerText();
     await see('For the passage below, not the words picked now.');
-    await app.screenshot({ path: `${videos}/other-1280.png` });
+    await shoot('other');
     await answered();
     const asked = await app.locator('.asked').innerText();
     ensure(asked !== picked, 'the reply moved to the other passage');
@@ -162,14 +171,14 @@ async (page) => {
     await answered();
     await see('No good question found in this passage.');
     await focused('Propose questions');
-    await app.screenshot({ path: `${videos}/none-1280.png` });
+    await shoot('none');
     await step();
 
     await open(bare);
     await choose(40, 20);
     await see('No model on this computer.');
     ensure((await button('Propose questions').count()) === 0, 'a button without a model');
-    await app.screenshot({ path: `${videos}/bare-1280.png` });
+    await shoot('bare');
     await step();
     ensure(
       errors.every((e) => e.includes('ERR_FAILED')),
