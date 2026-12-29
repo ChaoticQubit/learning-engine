@@ -1,0 +1,126 @@
+use contract::QuestionKind;
+use feature_drafts::{Dropped, sift};
+use quiz::QuizError;
+use serde_json::{Value, json};
+
+use crate::scripted::{PASSAGE, Scripted, drafts, good, quote, reply, typed, wish};
+
+fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
+    let json = reply(questions).expect("a reply");
+    let sifted = sift(PASSAGE, &wish(5), &json).expect("the asked shape");
+    sifted.into_iter().map(Result::err).collect()
+}
+
+fn with(field: &str, value: Value) -> Value {
+    let mut question = good();
+    question[field] = value;
+    question
+}
+
+#[test]
+fn a_proof_the_passage_does_not_hold_drops_the_draft() {
+    for proof in [
+        "the enormous fly-wheel of science",
+        "the enormous flywheels of society",
+        "habit is the engine of society",
+    ] {
+        let dropped = why(&[with("proof", json!(proof))]);
+        assert_eq!(dropped, [Some(Dropped::ProofMissing)], "{proof}");
+    }
+    for proof in [
+        "the enormous fly-wheel of society,",
+        "\"its most precious conservative agent.\"",
+    ] {
+        assert_eq!(why(&[with("proof", json!(proof))]), [None], "{proof}");
+    }
+    for proof in ["", "Habit is", "society"] {
+        let dropped = why(&[with("proof", json!(proof))]);
+        assert_eq!(dropped, [Some(Dropped::ProofTooShort)], "{proof}");
+    }
+}
+
+#[test]
+fn a_question_that_points_at_the_text_is_dropped() {
+    for question in [
+        "According to the passage, what is the fly-wheel?",
+        "What does the passage call the fly-wheel?",
+        "What does the author call the fly-wheel?",
+        "What, in the text, is the fly-wheel?",
+        "What is the fly-wheel in this passage?",
+        "In the author's view, what is the fly-wheel?",
+    ] {
+        let dropped = why(&[with("question", json!(question))]);
+        assert_eq!(dropped, [Some(Dropped::PointsAtText)], "{question}");
+    }
+}
+
+#[test]
+fn an_answer_that_stands_in_its_question_is_dropped() {
+    let typed = typed("Is habit the fly-wheel of society?", "Habit");
+    let blank = json!({
+        "proof": "the enormous fly-wheel of society",
+        "kind": "blank",
+        "question": "Habit is the ___, and habit never sleeps.",
+        "answer": "habit",
+        "wrong": [],
+    });
+    let expected = Some(Dropped::AnswerInQuestion);
+    assert_eq!(why(&[typed, blank]), [expected.clone(), expected]);
+}
+
+#[test]
+fn the_same_question_twice_is_kept_once() {
+    let again = with(
+        "question",
+        json!("what does James call the fly-wheel of society"),
+    );
+    assert_eq!(why(&[good(), again]), [None, Some(Dropped::Repeated)]);
+}
+
+#[test]
+fn a_blank_needs_exactly_one_gap() {
+    for question in ["Habit keeps us in bounds.", "___ keeps us in ___."] {
+        let mut blank = with("question", json!(question));
+        blank["kind"] = json!("blank");
+        blank["answer"] = json!("ordinance");
+        assert_eq!(why(&[blank]), [Some(Dropped::NoGap)], "{question}");
+    }
+}
+
+#[test]
+fn what_the_quiz_refuses_is_dropped() {
+    let long = with("answer", json!("a".repeat(201)));
+    let mut alone = with("wrong", json!([]));
+    alone["kind"] = json!("choice");
+    let refused = why(&[long, alone]);
+    assert_eq!(
+        refused,
+        [
+            Some(Dropped::Refused(QuizError::TooLong("accepted", 200))),
+            Some(Dropped::Refused(QuizError::Count {
+                field: "options",
+                min: 2,
+                max: 8
+            })),
+        ]
+    );
+}
+
+#[test]
+fn a_kind_nobody_wanted_is_dropped_and_another_shape_is_no_reply() {
+    let wanted = contract::Wanted::new(vec![QuestionKind::Blank], 1).expect("one blank");
+    let json = reply(&[good()]).expect("a reply");
+    let sifted = sift(PASSAGE, &wanted, &json).expect("the asked shape");
+    assert_eq!(sifted, [Err(Dropped::NotAsked)]);
+    assert_eq!(sift(PASSAGE, &wanted, "{}"), None);
+    assert_eq!(sift(PASSAGE, &wanted, "not json"), None);
+}
+
+#[tokio::test]
+async fn an_invented_quote_never_comes_back_and_is_tried_once_more() {
+    let invented = with("proof", json!("habit is the engine of all science"));
+    let model = Scripted::saying([reply(std::slice::from_ref(&invented)), reply(&[invented])]);
+    let made = drafts(&model).propose(&quote(PASSAGE), wish(1)).await;
+    assert_eq!(made, Ok(Vec::new()));
+    assert_eq!(model.calls(), 2);
+}
