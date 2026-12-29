@@ -65,6 +65,7 @@ fn history(question: u128) -> impl Iterator<Item = Answer> {
         grader: Grader::Exact,
         taken_ms: 900,
         at: Timestamp::from_millis(turn as i64 * 3 * DAY),
+        reading: None,
     })
 }
 

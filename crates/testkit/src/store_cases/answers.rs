@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use contract::{Grade, Memory, QuestionId};
+use contract::{Grade, Memory, QuestionId, Reading, Ruling};
 use gateway_store::{Answer, Grader, QuestionState, Store, StoreError};
 
 use super::case::{Case, Outcome, Why, at, cases, equal, memory, mine, other, refused};
@@ -52,6 +52,10 @@ async fn an_answer_saves_the_log_and_the_memory(store: Arc<dyn Store>) -> Outcom
         concept: Some(samples::id(4)),
         grade: Grade::Again,
         grader: Grader::Model,
+        reading: Some(Reading {
+            ruling: Ruling::Partly,
+            reason: "You named one of the two.".to_owned(),
+        }),
         ..samples::answer(1, question.id)
     };
     record(&*store, &answer, Some(memory(50)?)).await?;
@@ -105,6 +109,12 @@ fn changed_answers(answer: &Answer, question: QuestionId) -> Vec<Answer> {
         with(|a| a.grader = Grader::Learner),
         with(|a| a.taken_ms = 2),
         with(|a| a.at = at(77)),
+        with(|a| {
+            a.reading = Some(Reading {
+                ruling: Ruling::Right,
+                reason: "other".to_owned(),
+            });
+        }),
     ]
 }
 

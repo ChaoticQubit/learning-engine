@@ -23,6 +23,32 @@ pub enum Grade {
     Unsure,
 }
 
+/// What a model said of an answer in own words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Ruling {
+    Right,
+    Partly,
+    Wrong,
+}
+
+impl Ruling {
+    /// For the plan of repeats, partly counts as not known.
+    pub fn grade(self) -> Grade {
+        match self {
+            Self::Right => Grade::Good,
+            Self::Partly | Self::Wrong => Grade::Again,
+        }
+    }
+}
+
+/// A ruling and the one sentence that says why, as plain text.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reading {
+    pub ruling: Ruling,
+    pub reason: String,
+}
+
 /// What became of one page of a capture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

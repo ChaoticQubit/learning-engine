@@ -38,5 +38,5 @@ pub use quote::{CharRange, PageIndex, Quote, QuoteError, Rect};
 pub use scope::Scope;
 pub use score::BookScore;
 pub use session::{Judgement, Reply, StudyCard, StudyCards, Verdict};
-pub use study::{Grade, Memory, MemoryError, Origin, PageState, QualityIssue};
+pub use study::{Grade, Memory, MemoryError, Origin, PageState, QualityIssue, Reading, Ruling};
 pub use time::Timestamp;

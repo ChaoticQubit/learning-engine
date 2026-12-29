@@ -65,6 +65,7 @@ impl Study {
             grader: Grader::Exact,
             taken_ms: reply.taken_ms,
             at: asked.time_of_next(now),
+            reading: None,
         };
         self.settle(scope, asked, offered).await
     }
@@ -90,6 +91,7 @@ impl Study {
             grader: Grader::Learner,
             taken_ms: said.taken_ms,
             at: asked.time_of_next(now),
+            reading: None,
         };
         self.settle(scope, asked, offered).await
     }
