@@ -1,12 +1,22 @@
 mod adding;
 #[cfg(target_arch = "wasm32")]
+mod address;
+#[cfg(target_arch = "wasm32")]
 mod app;
 mod backend;
+#[cfg(target_arch = "wasm32")]
+mod book_row;
+#[cfg(target_arch = "wasm32")]
+mod books;
 mod error;
 mod event;
 #[cfg(target_arch = "wasm32")]
+mod heading;
+#[cfg(target_arch = "wasm32")]
 mod http;
 mod keys;
+#[cfg(target_arch = "wasm32")]
+mod load;
 mod nearest;
 mod new_id;
 mod outgoing;
@@ -16,6 +26,12 @@ mod response;
 mod routes;
 mod selection;
 mod session;
+#[cfg(target_arch = "wasm32")]
+mod shell;
+#[cfg(target_arch = "wasm32")]
+mod today;
+#[cfg(target_arch = "wasm32")]
+mod today_top;
 
 pub use adding::{added_note, title_from_file};
 #[cfg(target_arch = "wasm32")]
