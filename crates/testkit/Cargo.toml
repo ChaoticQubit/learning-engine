@@ -1,0 +1,18 @@
+[package]
+name = "testkit"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+async-trait = "0.1"
+contract = { path = "../contract" }
+gateway-store = { path = "../gateway-store" }
+
+[lints]
+workspace = true
