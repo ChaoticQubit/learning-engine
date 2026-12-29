@@ -1,37 +1,9 @@
-use contract::{
-    AnswerId, Ask, Code, Grade, Help, Judgement, QuestionId, Reply, StudyCard, StudyCards,
-    Timestamp, Verdict,
-};
+use contract::{AnswerId, Ask, Grade, Help, Judgement, Reply, StudyCard, StudyCards};
 
-use crate::error::BackendError;
 use crate::event::{Event, Given};
 use crate::outgoing::Outgoing;
-
-/// What is being sent, and the verdict it answers if that was `Unsure`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Pending {
-    pub outgoing: Outgoing,
-    pub unsure: Option<Verdict>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Phase {
-    Asking,
-    Sending(Pending),
-    Failed(Pending, BackendError),
-    /// Waiting for the learner's own judgement.
-    Unsure(Verdict),
-    Shown(Verdict),
-    Done,
-}
-
-/// How one card ended. `grade` is `None` for a card that does not count.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Outcome {
-    pub question: QuestionId,
-    pub grade: Option<Grade>,
-    pub due: Option<Timestamp>,
-}
+use crate::pending::{Back, Pending, answered, reply_text, was_not_saved};
+use crate::phase::{Outcome, Phase};
 
 /// One round of studying.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +12,10 @@ pub struct Session {
     left_out: u32,
     outcomes: Vec<Outcome>,
     phase: Phase,
+    /// The last reply of the card being asked.
+    said: Option<Reply>,
+    /// The verdict shown is the learner's own judgement.
+    judged: bool,
 }
 
 impl Session {
@@ -49,6 +25,8 @@ impl Session {
             left_out: cards.left_out,
             outcomes: Vec::new(),
             phase: Phase::Asking,
+            said: None,
+            judged: false,
         };
         session.phase = session.next_phase();
         session
@@ -59,11 +37,7 @@ impl Session {
     pub fn step(mut self, event: Event) -> Self {
         match event {
             Event::Next | Event::Skip => self.leave(&event),
-            other => {
-                if let Some(phase) = self.after(other) {
-                    self.phase = phase;
-                }
-            }
+            other => self.go(other),
         }
         self
     }
@@ -91,6 +65,51 @@ impl Session {
 
     pub fn total(&self) -> usize {
         self.cards.len()
+    }
+
+    /// The words the learner gave for the card being asked, if any.
+    pub fn said(&self) -> Option<&str> {
+        let reply = self.said.as_ref()?;
+        let text = match &self.card()?.ask {
+            Ask::Choice { options, .. } => options.get(reply.text.parse::<usize>().ok()?)?,
+            Ask::Cloze { .. } | Ask::Typed { .. } => &reply.text,
+        };
+        (!text.is_empty()).then_some(text.as_str())
+    }
+
+    /// Whether the learner may say "I was right": the program marked words of
+    /// their own as wrong, given without help.
+    pub fn can_overrule(&self) -> bool {
+        let Phase::Shown(verdict) = &self.phase else {
+            return false;
+        };
+        let own_words = self
+            .card()
+            .is_some_and(|card| !matches!(card.ask, Ask::Choice { .. }));
+        let unaided = self
+            .said
+            .as_ref()
+            .is_some_and(|reply| reply.help == Help::None);
+        verdict.grade == Grade::Again
+            && !self.judged
+            && own_words
+            && unaided
+            && self.said().is_some()
+    }
+
+    /// Whether what failed can be taken back.
+    pub fn can_amend(&self) -> bool {
+        match &self.phase {
+            Phase::Failed(pending, why) => {
+                matches!(pending.back, Some(Back::Shown(_))) || was_not_saved(why)
+            }
+            _ => false,
+        }
+    }
+
+    /// The finished cards, each with how it ended.
+    pub fn results(&self) -> impl Iterator<Item = (&StudyCard, &Outcome)> {
+        self.cards.iter().zip(&self.outcomes)
     }
 
     pub fn left_out(&self) -> u32 {
@@ -128,7 +147,32 @@ impl Session {
             grade: ended.0,
             due: ended.1,
         });
+        self.said = None;
+        self.judged = false;
         self.phase = self.next_phase();
+    }
+
+    fn go(&mut self, event: Event) {
+        let replies = matches!(event, Event::Reply { .. });
+        let Some(phase) = self.after(event) else {
+            return;
+        };
+        match (&self.phase, &phase) {
+            (Phase::Sending(sent), Phase::Shown(_)) => {
+                self.judged |= matches!(sent.back, Some(Back::Unsure(_)));
+            }
+            (
+                _,
+                Phase::Sending(Pending {
+                    outgoing: Outgoing::Reply(reply),
+                    ..
+                }),
+            ) if replies => {
+                self.said = Some(reply.clone());
+            }
+            _ => {}
+        }
+        self.phase = phase;
     }
 
     fn after(&self, event: Event) -> Option<Phase> {
@@ -143,27 +187,40 @@ impl Session {
                 },
             ) => self.replying(id, given, (help, taken_ms)),
             (Phase::Unsure(verdict), Event::Judge { id, knew, taken_ms }) => {
-                let question = self.card()?.question;
-                let said = Judgement {
-                    id,
-                    question,
-                    knew,
-                    taken_ms,
-                };
-                Some(Phase::Sending(Pending {
-                    outgoing: Outgoing::Judgement(said),
-                    unsure: Some(verdict.clone()),
-                }))
+                let back = Back::Unsure(verdict.clone());
+                self.judging(id, (knew, taken_ms), back)
+            }
+            (Phase::Shown(verdict), Event::Overrule { id, taken_ms }) => {
+                let back = Back::Shown(verdict.clone());
+                let may = self.can_overrule();
+                may.then(|| self.judging(id, (true, taken_ms), back))?
             }
             (Phase::Sending(pending), Event::Answered { id, result }) => {
                 (pending.outgoing.id() == id).then(|| answered(pending, result))
             }
             (Phase::Failed(pending, _), Event::Retry) => Some(Phase::Sending(pending.clone())),
-            (Phase::Failed(pending, why), Event::Amend) if was_not_saved(why) => {
-                Some(pending.unsure.clone().map_or(Phase::Asking, Phase::Unsure))
+            (Phase::Failed(pending, _), Event::Amend) if self.can_amend() => {
+                Some(match pending.back.clone() {
+                    None => Phase::Asking,
+                    Some(Back::Unsure(verdict)) => Phase::Unsure(verdict),
+                    Some(Back::Shown(verdict)) => Phase::Shown(verdict),
+                })
             }
             _ => None,
         }
+    }
+
+    fn judging(&self, id: AnswerId, (knew, taken_ms): (bool, u32), back: Back) -> Option<Phase> {
+        let said = Judgement {
+            id,
+            question: self.card()?.question,
+            knew,
+            taken_ms,
+        };
+        Some(Phase::Sending(Pending {
+            outgoing: Outgoing::Judgement(said),
+            back: Some(back),
+        }))
     }
 
     fn replying(&self, id: AnswerId, given: Given, (help, taken_ms): (Help, u32)) -> Option<Phase> {
@@ -177,44 +234,7 @@ impl Session {
         };
         Some(Phase::Sending(Pending {
             outgoing: Outgoing::Reply(reply),
-            unsure: None,
+            back: None,
         }))
     }
-}
-
-/// The reply as the program reads it; `None` if it does not fit the question.
-/// A choice is sent as the index of its option, "I do not know" as blank.
-fn reply_text(ask: &Ask, given: Given) -> Option<String> {
-    match (ask, given) {
-        (_, Given::Unknown) => Some(String::new()),
-        (Ask::Choice { options, .. }, Given::Option(index)) => {
-            (index < options.len()).then(|| index.to_string())
-        }
-        (Ask::Choice { .. }, Given::Text(_)) | (_, Given::Option(_)) => None,
-        (_, Given::Text(text)) => (!text.trim().is_empty()).then_some(text),
-    }
-}
-
-fn answered(pending: &Pending, result: Result<Verdict, BackendError>) -> Phase {
-    match result {
-        Ok(verdict) if verdict.grade == Grade::Unsure => Phase::Unsure(verdict),
-        Ok(verdict) => Phase::Shown(verdict),
-        Err(why) => Phase::Failed(pending.clone(), why),
-    }
-}
-
-/// Whether the program said so clearly that it kept nothing.
-fn was_not_saved(why: &BackendError) -> bool {
-    let BackendError::Answered(body) = why else {
-        return false;
-    };
-    matches!(
-        body.code,
-        Code::NotFound
-            | Code::Refused
-            | Code::TooLarge
-            | Code::BadRequest
-            | Code::WrongContentType
-            | Code::NotAllowed
-    )
 }

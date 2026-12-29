@@ -11,7 +11,7 @@ fn question(number: u128) -> QuestionId {
     QuestionId::from_uuid(Uuid::from_u128(number))
 }
 
-fn id(number: u128) -> AnswerId {
+pub(crate) fn id(number: u128) -> AnswerId {
     AnswerId::from_uuid(Uuid::from_u128(number))
 }
 
@@ -53,7 +53,7 @@ pub(crate) fn text(number: u128, words: &str) -> Event {
     says(number, Given::Text(words.to_owned()))
 }
 
-fn judges(number: u128, knew: bool) -> Event {
+pub(crate) fn judges(number: u128, knew: bool) -> Event {
     Event::Judge {
         id: id(number),
         knew,

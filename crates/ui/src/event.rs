@@ -1,6 +1,7 @@
 use contract::{AnswerId, Help, Verdict};
 
 use crate::error::BackendError;
+use crate::keys::Action;
 
 /// What the learner gave as a reply.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,4 +38,29 @@ pub enum Event {
     /// Leave the card without counting it.
     Skip,
     Next,
+    /// "I was right", said of a wrong mark.
+    Overrule {
+        id: AnswerId,
+        taken_ms: u32,
+    },
+}
+
+impl Event {
+    /// What `action` asks a session to do. `id`, `help` and `taken_ms` go with
+    /// what is sent.
+    pub fn of(action: Action, id: AnswerId, help: Help, taken_ms: u32) -> Self {
+        let reply = |given| Self::Reply {
+            id,
+            given,
+            help,
+            taken_ms,
+        };
+        match action {
+            Action::Choose(index) => reply(Given::Option(index)),
+            Action::Unknown => reply(Given::Unknown),
+            Action::Judge(knew) => Self::Judge { id, knew, taken_ms },
+            Action::Skip => Self::Skip,
+            Action::Next => Self::Next,
+        }
+    }
 }
