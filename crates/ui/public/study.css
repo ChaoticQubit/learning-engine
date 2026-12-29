@@ -52,6 +52,7 @@
 
 .answer .field {
   display: grid;
+  gap: var(--gap-small);
 }
 
 .options button {

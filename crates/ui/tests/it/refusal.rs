@@ -18,6 +18,15 @@ fn a_refused_file_is_explained_in_plain_words() {
 }
 
 #[test]
+fn a_book_that_is_too_large_is_told_both_limits() {
+    let said = said(Code::TooLarge);
+    assert!(
+        said.contains("500 MB") && said.contains("5000 pages"),
+        "{said}"
+    );
+}
+
+#[test]
 fn any_other_answer_keeps_what_the_program_said() {
     assert_eq!(said(Code::Internal), "The program's words.");
 }

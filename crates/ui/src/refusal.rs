@@ -8,7 +8,7 @@ pub fn refusal(why: &BackendError) -> String {
         return "The program is not running. Start it, then try again.".to_owned();
     };
     let words = match body.code {
-        Code::TooLarge => "This file is too large. A book may have up to 500 MB.",
+        Code::TooLarge => "This file is too large. A book may have up to 500 MB and 5000 pages.",
         Code::Locked => "This PDF is locked with a password. Remove the password, then add it.",
         Code::BadFile => "This file is damaged, or it is not a PDF.",
         Code::NotReadable => "This could not be read.",

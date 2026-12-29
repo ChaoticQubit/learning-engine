@@ -5,6 +5,7 @@
 
 .question-form .field {
   display: grid;
+  gap: var(--gap-small);
 }
 
 .question-form h2 {
