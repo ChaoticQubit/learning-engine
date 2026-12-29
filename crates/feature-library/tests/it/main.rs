@@ -7,6 +7,7 @@ mod quote;
 mod reopen;
 mod roles;
 mod section_list;
+mod shelf;
 mod start;
 mod text;
 mod time;
