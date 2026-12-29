@@ -1,3 +1,5 @@
+mod content;
+mod question;
 mod session;
 
 use std::collections::HashSet;
