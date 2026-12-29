@@ -1,4 +1,4 @@
-use contract::Ask;
+use contract::{Ask, ClozeContent};
 use serde::{Deserialize, Serialize};
 
 use crate::answers::Answers;
@@ -7,12 +7,10 @@ use crate::format::{Format, Match, within_limit};
 
 /// A text with one gap to fill, kept as what stands before and after the gap.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "UncheckedCloze")]
+#[serde(try_from = "ClozeContent")]
 pub struct Cloze {
-    before: String,
-    after: String,
     #[serde(flatten)]
-    answers: Answers,
+    pub(crate) content: ClozeContent,
 }
 
 impl Cloze {
@@ -23,49 +21,47 @@ impl Cloze {
         accepted: Vec<String>,
         wrong: Vec<String>,
     ) -> Result<Self, QuizError> {
-        within_limit("before", &before)?;
-        within_limit("after", &after)?;
-        if before.trim().is_empty() && after.trim().is_empty() {
-            return Err(QuizError::NoContext);
-        }
-        Ok(Self {
+        Self::try_from(ClozeContent {
             before,
             after,
-            answers: Answers::new(accepted, wrong)?,
+            accepted,
+            wrong,
         })
+    }
+
+    fn answers(&self) -> Answers<'_> {
+        Answers::new(&self.content.accepted, &self.content.wrong)
     }
 }
 
 impl Format for Cloze {
     fn ask(&self) -> Ask {
         Ask::Cloze {
-            before: self.before.clone(),
-            after: self.after.clone(),
+            before: self.content.before.clone(),
+            after: self.content.after.clone(),
         }
     }
 
     fn solution(&self) -> &str {
-        self.answers.solution()
+        self.answers().solution()
     }
 
     fn check(&self, reply: &str) -> Match {
-        self.answers.check(reply, Match::Wrong)
+        self.answers().check(reply, Match::Wrong)
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct UncheckedCloze {
-    before: String,
-    after: String,
-    accepted: Vec<String>,
-    wrong: Vec<String>,
-}
-
-impl TryFrom<UncheckedCloze> for Cloze {
+impl TryFrom<ClozeContent> for Cloze {
     type Error = QuizError;
 
-    fn try_from(raw: UncheckedCloze) -> Result<Self, QuizError> {
-        Self::new(raw.before, raw.after, raw.accepted, raw.wrong)
+    fn try_from(content: ClozeContent) -> Result<Self, QuizError> {
+        within_limit("before", &content.before)?;
+        within_limit("after", &content.after)?;
+        if content.before.trim().is_empty() && content.after.trim().is_empty() {
+            return Err(QuizError::NoContext);
+        }
+        let cloze = Self { content };
+        cloze.answers().validate()?;
+        Ok(cloze)
     }
 }

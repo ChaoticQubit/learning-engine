@@ -1,20 +1,11 @@
 use async_trait::async_trait;
 use contract::{
-    AnswerId, BookId, ConceptId, Grade, Memory, Origin, QuestionId, Quote, Scope, Timestamp,
+    AnswerId, BookId, ConceptId, Grade, Memory, Origin, QuestionId, QuestionState, Quote, Scope,
+    Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::{NewJob, StoreError};
-
-/// Whether a question is being asked. Only `Active` ones are.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum QuestionState {
-    Draft,
-    Active,
-    Suspended,
-    Rejected,
-}
 
 /// A question to study. `content` is JSON text in the shape that `format`
 /// names, and a store looks inside neither. All but `state` is its content.
