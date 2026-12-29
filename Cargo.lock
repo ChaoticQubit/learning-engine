@@ -1417,6 +1417,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdf-process"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "gateway-pdf",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

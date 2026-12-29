@@ -1,0 +1,26 @@
+[package]
+name = "pdf-process"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+autobins = false
+
+[lib]
+test = false
+doctest = false
+
+[[bin]]
+name = "pdf-process-child"
+path = "tests/child/program.rs"
+test = false
+doc = false
+
+[dependencies]
+contract = { path = "../contract" }
+gateway-pdf = { path = "../gateway-pdf" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true
