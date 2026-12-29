@@ -103,7 +103,7 @@ fn sides(lines: &[TextLine], stroke: &Upright, letter: f32) -> [Vec<(usize, f32)
 /// How far to the right of the stroke the place `u` of a line lies, for the
 /// lines whose rows the stroke passes. Negative where the line is to the left.
 fn gap(line: &TextLine, stroke: &Upright, u: f32, letter: f32) -> Option<f32> {
-    let [x, y] = line.point(u, -0.5 * line.letter);
+    let [x, y] = line.point(u, -number::MIDDLE_OF_LETTERS * line.letter);
     let past = number::PAST_ENDS * letter;
     let passed = y >= stroke.top - past && y <= stroke.foot + past;
     passed.then(|| x - stroke.column(y))

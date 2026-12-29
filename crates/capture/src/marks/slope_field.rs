@@ -53,7 +53,7 @@ fn around(window: &Window<'_>, slopes: &[Slope], at: [f32; 2]) -> f32 {
                 let x = (s.at[0] - at[0]) / (reach[0] * wider);
                 let y = (s.at[1] - at[1]) / (reach[1] * wider);
                 let far = x * x + y * y;
-                (far < 6.0).then(|| (s.slope, s.weight * (-0.5 * far).exp()))
+                (far < number::FARTHEST).then(|| (s.slope, s.weight * (-0.5 * far).exp()))
             })
             .collect();
         let total: f32 = near.iter().map(|x| x.1).sum();

@@ -51,7 +51,7 @@ pub(crate) fn measure_all(ink: &Ink, lines: &[TextLine], read: &[ReadLine]) -> V
 /// The usual paper of the page, from the middle of each line.
 fn white(ink: &Ink, lines: &[TextLine]) -> f32 {
     let middles = lines.iter().map(|line| {
-        let [x, y] = line.point(line.length * 0.5, -0.5 * line.letter);
+        let [x, y] = line.point(line.length * 0.5, -number::MIDDLE_OF_LETTERS * line.letter);
         ink.paper[ink.pixel(x, y)][1]
     });
     middle(middles.collect())

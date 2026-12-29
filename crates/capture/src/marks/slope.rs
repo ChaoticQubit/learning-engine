@@ -27,7 +27,7 @@ impl Window<'_> {
         }
         let step = number::STEP_ALONG_LINE * self.boxes * self.shrink;
         let steps = ((length / step) as usize).max(1);
-        let inset = 0.7 * self.half_width();
+        let inset = number::INSET * self.half_width();
         (0..=steps)
             .map(|k| {
                 let t = k as f32 / steps as f32;
