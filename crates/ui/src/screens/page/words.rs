@@ -8,6 +8,7 @@ use crate::screens::page::leaf::Loaded;
 use crate::screens::page::mark::Mark;
 use crate::screens::page::object_url::use_object_url;
 use crate::screens::page::pointer::{Pointer, scroll_to_text};
+use crate::screens::page::sought::SoughtMarks;
 use crate::screens::page::turning::use_keys;
 
 const HELP: &str = "Words of the page. Arrows move by a word, Shift and arrows change \
@@ -23,7 +24,10 @@ pub(crate) fn Words(
     label: String,
     picking: Signal<Picking>,
     boxes: Vec<Rect>,
+    /// Where the passage of the question stands that the learner came from.
+    sought: Vec<Rect>,
 ) -> Element {
+    let mut drawn = use_signal(|| false);
     let url = use_object_url(&loaded.picture);
     let keys = use_keys(Rc::clone(&loaded), (book, page, count), picking);
     let focus = keys.clone();
@@ -48,9 +52,15 @@ pub(crate) fn Words(
                     src: url,
                     alt: label,
                     draggable: "false",
-                    onload: move |_| scroll_to_text(&shown.view),
+                    onload: move |_| {
+                        scroll_to_text(&shown.view);
+                        drawn.set(true);
+                    },
                 }
                 Marks { loaded, picking, boxes }
+                if drawn() {
+                    SoughtMarks { places: sought }
+                }
             }
         }
     }

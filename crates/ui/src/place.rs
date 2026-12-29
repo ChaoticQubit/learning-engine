@@ -1,4 +1,4 @@
-use contract::BookId;
+use contract::{BookId, QuestionId};
 use uuid::Uuid;
 
 /// Where the learner is. It is kept after the `#` of the address, so that a
@@ -18,6 +18,13 @@ pub enum Place {
     Questions {
         book: BookId,
     },
+    /// A page with the passage of a question marked on it. The words stay out
+    /// of the address.
+    Passage {
+        book: BookId,
+        page: u32,
+        question: QuestionId,
+    },
 }
 
 impl Place {
@@ -28,6 +35,9 @@ impl Place {
             ["books"] => Self::Books,
             ["study"] => Self::Study,
             ["book", book, "page", page] => page_of(book, page).unwrap_or_default(),
+            ["book", book, "page", page, "question", question] => {
+                passage_of(book, page, question).unwrap_or_default()
+            }
             ["book", book, "questions"] => {
                 book_of(book).map_or_else(Self::default, |book| Self::Questions { book })
             }
@@ -44,6 +54,15 @@ impl Place {
             Self::Page { book, page } => {
                 format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))
             }
+            Self::Passage {
+                book,
+                page,
+                question,
+            } => format!(
+                "{}/question/{}",
+                Self::Page { book, page }.address(),
+                question.uuid()
+            ),
         }
     }
 }
@@ -56,4 +75,16 @@ fn page_of(book: &str, page: &str) -> Option<Place> {
     let page = page.parse::<u32>().ok()?.checked_sub(1)?;
     let book = book_of(book)?;
     Some(Place::Page { book, page })
+}
+
+fn passage_of(book: &str, page: &str, question: &str) -> Option<Place> {
+    let question = QuestionId::from_uuid(Uuid::parse_str(question).ok()?);
+    match page_of(book, page)? {
+        Place::Page { book, page } => Some(Place::Passage {
+            book,
+            page,
+            question,
+        }),
+        _ => None,
+    }
 }
