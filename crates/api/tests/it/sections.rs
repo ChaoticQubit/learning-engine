@@ -7,7 +7,7 @@ use crate::App;
 
 const JSON: &str = "application/json";
 
-async fn outlined_book(app: &App) -> String {
+pub(crate) async fn outlined_book(app: &App) -> String {
     let lines = ["Cover", "Water boils", "Ice melts"];
     let titles = [("Cover", 0), ("Chapter 1 Water", 1), ("Index", 2)];
     let pdf = testkit::pdf::outlined(&lines, &titles);
@@ -17,7 +17,7 @@ async fn outlined_book(app: &App) -> String {
 }
 
 /// A question on the first word of `page`.
-async fn ask(app: &App, book: &str, page: u32) {
+pub(crate) async fn ask(app: &App, book: &str, page: u32) {
     let range = json!({"start": 0, "end": 1}).to_string();
     let path = format!("{book}/pages/{page}/quote");
     let quote = app.post(&path, JSON, range).await.json();
@@ -30,7 +30,7 @@ async fn ask(app: &App, book: &str, page: u32) {
     assert_eq!(added.status, StatusCode::OK, "{}", added.json());
 }
 
-async fn sections(app: &App, book: &str) -> Vec<Section> {
+pub(crate) async fn sections(app: &App, book: &str) -> Vec<Section> {
     let answer = app.get(&format!("{book}/sections")).await;
     assert_eq!(answer.status, StatusCode::OK);
     serde_json::from_value(answer.json()).expect("the sections")

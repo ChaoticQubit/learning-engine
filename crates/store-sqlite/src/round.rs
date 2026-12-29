@@ -25,14 +25,12 @@ pub const PICKED: &str = "WITH
             AND (q.quote_page, q.quote_start) < (spans.to_page, spans.to_start)
     )";
 
-/// How many of `PICKED` are active and how many of those are due at `?5`.
-const COUNT: &str = "SELECT count(*) AS total,
-        count(*) FILTER (WHERE q.due IS NULL OR q.due <= ?5) AS due
-    FROM picked CROSS JOIN questions q ON q.rowid = picked.place
-    WHERE q.state = 'active'";
-
-/// The ids of the first `?6` of `PICKED` in the order of a round at `?5`.
-const FIRST: &str = "SELECT q.id AS id
+/// The ids of the first `?6` of `PICKED` in the order of a round at `?5`,
+/// each row with how many of them are active and how many of those are due. It
+/// gives one row at least, so that a limit of 0 has the counts too.
+const FIRST: &str = "SELECT q.id AS id,
+        count(*) OVER () AS total,
+        count(*) FILTER (WHERE q.due IS NULL OR q.due <= ?5) OVER () AS due
     FROM picked CROSS JOIN questions q ON q.rowid = picked.place
     WHERE q.state = 'active'
     ORDER BY
@@ -46,7 +44,7 @@ const FIRST: &str = "SELECT q.id AS id
                 AND a.grade <> 'unsure'
         ) END DESC,
         q.due, q.id
-    LIMIT ?6";
+    LIMIT max(?6, 1)";
 
 /// What is due in all of the learner's questions.
 const ALL_DUE: &str = "SELECT count(*) AS total, count(*) AS due FROM questions
@@ -68,12 +66,13 @@ pub(crate) fn draw(
     }
     let (tenant, learner) = owner(scope);
     let (wholes, spans) = lists(chosen);
-    let now = now.as_millis();
-    let values = params![tenant, learner, wholes, spans, now];
-    let (total, due) = counts(connection, &format!("{PICKED} {COUNT}"), values)?;
-    let values = params![tenant, learner, wholes, spans, now, limit];
-    let first = format!("{PICKED} {FIRST}");
-    let ids = all(connection, &first, values, |row| id(row, "id"))?;
+    let values = params![tenant, learner, wholes, spans, now.as_millis(), limit];
+    let found = all(connection, &format!("{PICKED} {FIRST}"), values, |row| {
+        Ok((id(row, "id")?, counted(row)?))
+    })?;
+    let (total, due) = found.first().map_or((0, 0), |&(_, counts)| counts);
+    let most = usize::try_from(limit).unwrap_or(usize::MAX);
+    let ids = found.into_iter().take(most).map(|(id, _)| id);
     let mut questions: Vec<Question> = Vec::with_capacity(ids.len());
     for id in ids {
         let found = find(connection, scope, id)?;
@@ -94,7 +93,8 @@ fn everything_due(
 ) -> Result<Drawn, StoreError> {
     let (tenant, learner) = owner(scope);
     let values = params![tenant, learner, now.as_millis()];
-    let (total, waiting) = counts(connection, ALL_DUE, values)?;
+    let count = one(connection, ALL_DUE, values, counted)?;
+    let (total, waiting) = count.ok_or_else(|| damaged("a count"))?;
     Ok(Drawn {
         questions: due(connection, scope, now, limit)?,
         total,
@@ -102,13 +102,8 @@ fn everything_due(
     })
 }
 
-fn counts(
-    connection: &Connection,
-    sql: &str,
-    values: impl rusqlite::Params,
-) -> Result<(u32, u32), StoreError> {
-    let read = |row: &Row<'_>| Ok((column(row, "total")?, column(row, "due")?));
-    one(connection, sql, values, read)?.ok_or_else(|| damaged("a count"))
+fn counted(row: &Row<'_>) -> Result<(u32, u32), StoreError> {
+    Ok((column(row, "total")?, column(row, "due")?))
 }
 
 /// The whole books and the spans as the JSON that `PICKED` reads.

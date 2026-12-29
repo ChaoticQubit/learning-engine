@@ -77,6 +77,10 @@ impl Books {
         Ok(self.library.labels(scope, book).await?)
     }
 
+    pub(crate) fn library(&self) -> Arc<Library> {
+        self.library.clone()
+    }
+
     /// The sections of the book in reading order, each with the number of its
     /// questions and of those that are due.
     pub async fn sections(&self, scope: &Scope, book: BookId) -> Result<Vec<Section>, EngineError> {
