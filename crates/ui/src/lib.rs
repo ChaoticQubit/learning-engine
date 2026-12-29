@@ -14,6 +14,7 @@ mod nearest;
 mod new_id;
 mod outgoing;
 mod page_key;
+mod page_name;
 mod page_size;
 mod pending;
 mod phase;
@@ -41,6 +42,7 @@ pub use keys::{Action, Focus, Press, action};
 pub use new_id::new_id;
 pub use outgoing::{Outgoing, send};
 pub use page_key::{PageKey, page_key};
+pub use page_name::{Found, find_page, page_name};
 pub use page_size::{page_number, picture_side, text_scroll};
 pub use pending::{Back, Pending};
 pub use phase::{Outcome, Phase};
@@ -57,7 +59,7 @@ pub use questions::wish::Wish;
 pub use refusal::refusal;
 pub use response::{check, parse};
 pub use routes::{
-    accept, answers, book, books, drafts, judgements, model, new_question, page, picture,
+    accept, answers, book, books, drafts, judgements, labels, model, new_question, page, picture,
     questions, quote, reject, replace, restore, score, study_cards,
 };
 pub use score_shown::{ScoreShown, ScoreWords, score_shown};

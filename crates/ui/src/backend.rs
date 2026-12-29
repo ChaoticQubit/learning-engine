@@ -14,6 +14,8 @@ pub trait Backend {
     async fn add_book(&self, title: &str, pdf: Vec<u8>) -> Result<AddedBook, BackendError>;
     async fn books(&self) -> Result<Vec<BookCard>, BackendError>;
     async fn book(&self, book: BookId) -> Result<BookView, BackendError>;
+    /// The number printed on each page of a book, in page order.
+    async fn labels(&self, book: BookId) -> Result<Vec<Option<String>>, BackendError>;
     async fn score(&self, book: BookId) -> Result<BookScore, BackendError>;
     async fn page(&self, book: BookId, page: PageIndex) -> Result<PageView, BackendError>;
 

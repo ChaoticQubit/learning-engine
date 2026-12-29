@@ -45,12 +45,13 @@ fn rows_tell_page_kind_and_state_and_leave_rejected_ones_out() {
         card(gap(), QuestionState::Active, Some(4)),
         card(asked(), QuestionState::Suspended, None),
     ];
-    let shown: Vec<Row> = rows(&cards, &[]);
+    let labels = ["i", "ii", "1", "2", "3"].map(|label| Some(label.to_owned()));
+    let shown: Vec<Row> = rows(&cards, &[], &labels);
 
     assert_eq!(shown.len(), 2);
     assert_eq!(shown[0].card.id, cards[1].id);
     assert_eq!(shown[0].text, "The ____ turns.");
-    assert_eq!(shown[0].details, "Page 5 · Blanked word · Asked");
+    assert_eq!(shown[0].details, "Page 3 · Blanked word · Asked");
     assert_eq!(shown[1].text, "Why?");
     assert_eq!(shown[1].details, "Written answer · Paused");
 }
@@ -63,7 +64,7 @@ fn a_removal_stays_listed_with_its_way_back_and_a_replaced_version_does_not() {
         card(gap(), QuestionState::Active, None),
     ];
     let removed = [cards[0].id, cards[2].id];
-    let shown = rows(&cards, &removed);
+    let shown = rows(&cards, &removed, &[]);
 
     let listed: Vec<_> = shown.iter().map(|row| (row.card.id, row.removed)).collect();
     assert_eq!(listed, [(cards[0].id, true), (cards[2].id, true)]);
@@ -73,7 +74,7 @@ fn a_removal_stays_listed_with_its_way_back_and_a_replaced_version_does_not() {
 fn questions_come_in_the_order_of_their_pages() {
     let asked_on = |page| card(asked(), QuestionState::Active, page);
     let cards = [asked_on(Some(9)), asked_on(None), asked_on(Some(2))];
-    let shown = rows(&cards, &[]);
+    let shown = rows(&cards, &[], &[]);
 
     let ids: Vec<_> = shown.iter().map(|row| row.card.id).collect();
     assert_eq!(ids, [cards[2].id, cards[0].id, cards[1].id]);

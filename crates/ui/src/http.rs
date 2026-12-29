@@ -39,6 +39,10 @@ impl Backend for HttpBackend {
         get(&routes::book(book)).await
     }
 
+    async fn labels(&self, book: BookId) -> Result<Vec<Option<String>>, BackendError> {
+        get(&routes::labels(book)).await
+    }
+
     async fn score(&self, book: BookId) -> Result<BookScore, BackendError> {
         get(&routes::score(book)).await
     }

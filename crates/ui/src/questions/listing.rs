@@ -1,5 +1,7 @@
 use contract::{Content, QuestionCard, QuestionId, QuestionState};
 
+use crate::page_name::page_name;
+
 /// One question as the list of a book shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
@@ -13,10 +15,10 @@ pub struct Row {
 
 /// The questions to list, in the order of the book. A rejected one is gone, unless the learner removed
 /// it here: the old version of a changed question is rejected too.
-pub fn rows(cards: &[QuestionCard], removed: &[QuestionId]) -> Vec<Row> {
+pub fn rows(cards: &[QuestionCard], removed: &[QuestionId], labels: &[Option<String>]) -> Vec<Row> {
     let row = |card: &QuestionCard| {
         let removed = removed.contains(&card.id);
-        (removed || card.state != QuestionState::Rejected).then(|| row(card, removed))
+        (removed || card.state != QuestionState::Rejected).then(|| row(card, removed, labels))
     };
     let mut shown: Vec<Row> = cards.iter().filter_map(row).collect();
     shown.sort_by_key(|row| place(&row.card));
@@ -31,9 +33,9 @@ fn place(card: &QuestionCard) -> (u32, u32) {
     })
 }
 
-fn row(card: &QuestionCard, removed: bool) -> Row {
-    let page = card.quotes.first().map(|quote| quote.page.get() + 1);
-    let page = page.map(|page| format!("Page {page} · "));
+fn row(card: &QuestionCard, removed: bool, labels: &[Option<String>]) -> Row {
+    let page = card.quotes.first();
+    let page = page.map(|quote| format!("{} · ", page_name(quote.page.get(), labels)));
     let (kind, text) = asked(&card.content);
     let state = state(card.state);
     Row {

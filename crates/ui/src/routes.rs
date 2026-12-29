@@ -15,6 +15,10 @@ pub fn book(book: BookId) -> String {
     format!("/v1/books/{}", book.uuid())
 }
 
+pub fn labels(of: BookId) -> String {
+    format!("{}/labels", book(of))
+}
+
 pub fn score(of: BookId) -> String {
     format!("{}/score", book(of))
 }

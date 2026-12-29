@@ -16,6 +16,7 @@ fn the_routes_of_books_and_pages() {
     let page = PageIndex::new(0);
     assert_eq!(ui::books(None), "/v1/books");
     assert_eq!(ui::book(book()), format!("/v1/books/{ID}"));
+    assert_eq!(ui::labels(book()), format!("/v1/books/{ID}/labels"));
     let first = format!("/v1/books/{ID}/pages/0");
     assert_eq!(ui::page(book(), page), first);
     assert_eq!(
