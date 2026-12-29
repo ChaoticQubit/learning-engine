@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use contract::{BookId, BookQuestions, NewQuestion, QuestionCard, QuestionId, Scope};
+use contract::{BookId, BookQuestions, Code, NewQuestion, QuestionCard, QuestionId, Scope};
 use feature_questions::QuestionsError;
 use gateway_store::Store;
 
-use crate::{Code, EngineError};
+use crate::EngineError;
 
 /// The questions of each learner.
 #[derive(Clone)]

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use contract::{AddedBook, BookCard, BookId, CharRange, PageIndex, PageView, Quote, Scope};
+use contract::{AddedBook, BookCard, BookId, CharRange, Code, PageIndex, PageView, Quote, Scope};
 use feature_library::{Library, LibraryError, OpenBook, quote};
 use gateway_pdf::{LongestSide, PdfReader};
 use gateway_store::Store;
@@ -8,7 +8,7 @@ use tokio::runtime::Handle;
 
 use crate::png::png;
 use crate::shelf::Shelf;
-use crate::{Clock, Code, EngineError};
+use crate::{Clock, EngineError};
 
 /// The books of each learner and their pages.
 #[derive(Clone)]

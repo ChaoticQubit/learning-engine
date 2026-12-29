@@ -5,10 +5,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use contract::{
-    BookId, Content, Grade, Help, Judgement, NewQuestion, QuestionId, QuestionState, Reply, Scope,
-    Timestamp, TypedContent,
+    BookId, Code, Content, Grade, Help, Judgement, NewQuestion, QuestionId, QuestionState, Reply,
+    Scope, Timestamp, TypedContent,
 };
-use engine::{Clock, Code, Engine, Parts};
+use engine::{Clock, Engine, Parts};
 use gateway_pdf::PdfReader;
 use pdf_local::LocalPdf;
 use store_sqlite::SqliteStore;
@@ -176,22 +176,5 @@ async fn an_error_holds_no_path_of_this_machine() {
             !error.message.contains(&*dir.path().to_string_lossy()),
             "{error}"
         );
-    }
-}
-
-#[test]
-fn a_code_is_written_in_kebab_case() {
-    let codes = [
-        (Code::NotFound, "not-found"),
-        (Code::Refused, "refused"),
-        (Code::TooLarge, "too-large"),
-        (Code::BadFile, "bad-file"),
-        (Code::Locked, "locked"),
-        (Code::NotReadable, "not-readable"),
-        (Code::Unavailable, "unavailable"),
-        (Code::Internal, "internal"),
-    ];
-    for (code, name) in codes {
-        assert_eq!(code.name(), name);
     }
 }

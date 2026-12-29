@@ -3,8 +3,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use contract::{BookId, CharRange, PageIndex, Scope};
-use engine::{Code, Engine};
+use contract::{BookId, CharRange, Code, PageIndex, Scope};
+use engine::Engine;
 use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 use pdf_local::LocalPdf;
 use tempfile::TempDir;

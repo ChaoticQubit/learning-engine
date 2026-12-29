@@ -29,7 +29,8 @@ impl Shelf {
     ) -> Result<OpenBook, EngineError> {
         let slot = self.slot(key);
         let found = slot.get_or_try_init(|| opening).await.cloned();
-        self.tidy(key);
+        drop(slot);
+        self.tidy();
         found
     }
 
@@ -41,10 +42,11 @@ impl Shelf {
         slot
     }
 
-    /// Drops a `key` that did not open, then the books used longest ago.
-    fn tidy(&self, key: Key) {
+    /// Drops what holds no book and nobody waits for, also when the one who
+    /// asked gave up, then the books used longest ago.
+    fn tidy(&self) {
         let mut slots = self.lock();
-        slots.retain(|(other, slot)| *other != key || slot.initialized());
+        slots.retain(|(_, slot)| slot.initialized() || Arc::strong_count(slot) > 1);
         let open = slots.iter().filter(|(_, slot)| slot.initialized()).count();
         let mut too_many = open.saturating_sub(MOST_OPEN);
         slots.retain(|(_, slot)| {
