@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use contract::PageIndex;
-use gateway_pdf::{PdfDocument, PdfError, PdfReader};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader};
 use gateway_store::{ContentHash, PageText};
 use sha2::{Digest, Sha256};
 
@@ -22,15 +22,22 @@ const MOST_REOPENINGS: u32 = 6;
 pub struct ReadBook {
     pub(crate) pdf: Arc<[u8]>,
     pub(crate) hash: ContentHash,
-    pub(crate) pages: Vec<PageText>,
+    pub(crate) pages: Pages,
+}
+
+/// The text of every page. A page that could not be read has none and is
+/// counted in `unread`.
+pub(crate) struct Pages {
+    pub(crate) texts: Vec<PageText>,
     pub(crate) has_text: bool,
+    pub(crate) unread: u32,
 }
 
 impl fmt::Debug for ReadBook {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ReadBook")
             .field("hash", &self.hash)
-            .field("pages", &self.pages.len())
+            .field("pages", &self.pages.texts.len())
             .finish_non_exhaustive()
     }
 }
@@ -46,23 +53,13 @@ pub(crate) fn read_book(
     let end = Instant::now() + time;
     let read = pages_of(reader, &pdf, end);
     in_time(end)?;
-    let (pages, has_text) = read?;
+    let pages = read?;
     let hash = ContentHash::from_bytes(Sha256::digest(&pdf).into());
-    Ok(ReadBook {
-        pdf,
-        hash,
-        pages,
-        has_text,
-    })
+    Ok(ReadBook { pdf, hash, pages })
 }
 
-/// The text of every page, and whether any page has a word. A page that cannot
-/// be read has no text: one bad page must not cost the whole book.
-fn pages_of(
-    reader: &dyn PdfReader,
-    pdf: &Arc<[u8]>,
-    end: Instant,
-) -> Result<(Vec<PageText>, bool), LibraryError> {
+/// One bad page must not cost the whole book.
+fn pages_of(reader: &dyn PdfReader, pdf: &Arc<[u8]>, end: Instant) -> Result<Pages, LibraryError> {
     let mut book = Reading::open(reader, pdf, end)?;
     let count = book.document.page_count();
     if count == 0 {
@@ -71,15 +68,22 @@ fn pages_of(
     if count > MOST_PAGES {
         return Err(LibraryError::TooManyPages);
     }
-    let mut has_text = false;
-    let mut pages = Vec::new();
+    let mut pages = Pages {
+        texts: Vec::new(),
+        has_text: false,
+        unread: 0,
+    };
     for page in (0..count).map(PageIndex::new) {
         in_time(end)?;
-        let (text, has_words) = book.text(page)?;
-        has_text |= has_words;
-        pages.push(PageText { page, text });
+        let words = book.words(page)?;
+        pages.unread += u32::from(words.is_none());
+        pages.has_text |= words
+            .as_ref()
+            .is_some_and(|words| !words.words().is_empty());
+        let text = words.map_or_else(String::new, |words| words.text().to_owned());
+        pages.texts.push(PageText { page, text });
     }
-    Ok((pages, has_text))
+    Ok(pages)
 }
 
 /// Past `end` a book is refused, whatever else its reading says.
@@ -115,9 +119,9 @@ impl<'a> Reading<'a> {
         })
     }
 
-    /// The text of `page`, and whether it has a word. A document may be lost
-    /// for a reason that is not the page, so the page is read once more.
-    fn text(&mut self, page: PageIndex) -> Result<(String, bool), LibraryError> {
+    /// The words of `page`, if it can be read. A document may be lost for a
+    /// reason that is not the page, so the page is then read once more.
+    fn words(&mut self, page: PageIndex) -> Result<Option<PageWords>, LibraryError> {
         let mut words = self.document.words(page);
         if matches!(words, Err(PdfError::Lost)) {
             self.reopen()?;
@@ -126,10 +130,7 @@ impl<'a> Reading<'a> {
                 self.reopen()?;
             }
         }
-        Ok(match words {
-            Ok(words) => (words.text().to_owned(), !words.words().is_empty()),
-            Err(_) => (String::new(), false),
-        })
+        Ok(words.ok())
     }
 
     /// A lost document gives nothing more, so it is replaced by a new one.

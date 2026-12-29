@@ -57,15 +57,17 @@ impl Library {
         read: ReadBook,
     ) -> Result<AddedBook, LibraryError> {
         check_title(title)?;
-        let (pages, has_text) = (read.pages.len(), read.has_text);
+        let pages = &read.pages;
+        let (count, has_text, pages_unread) = (pages.texts.len(), pages.has_text, pages.unread);
         let book = match self.with_hash(scope, read.hash).await? {
             Some(old) => old,
             None => self.shelve(scope, now, title, read).await?,
         };
         Ok(AddedBook {
             book: card(book),
-            pages: u32::try_from(pages).map_err(|_| LibraryError::TooManyPages)?,
+            pages: u32::try_from(count).map_err(|_| LibraryError::TooManyPages)?,
             has_text,
+            pages_unread,
         })
     }
 
@@ -106,7 +108,11 @@ impl Library {
             added: now,
         };
         self.files.put_file(scope, &book.hash, read.pdf).await?;
-        match self.books.add_book(scope, &book, &read.pages, &[]).await {
+        match self
+            .books
+            .add_book(scope, &book, &read.pages.texts, &[])
+            .await
+        {
             Ok(()) => Ok(book),
             Err(StoreError::Duplicate) => {
                 let first = self.with_hash(scope, book.hash).await?;

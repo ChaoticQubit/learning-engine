@@ -19,3 +19,8 @@ pub fn refusal<T: DeserializeOwned + Debug>(json: &str) -> String {
         .expect_err("must be refused")
         .to_string()
 }
+
+/// What `json` reads as. Panics when it is refused.
+pub fn read<T: DeserializeOwned>(json: &str) -> T {
+    serde_json::from_str(json).expect("parses")
+}

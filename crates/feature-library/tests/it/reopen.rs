@@ -76,7 +76,7 @@ fn a_good_page_on_which_the_document_is_lost_once_keeps_its_text() {
 
     let added = add(&library, 1, "Book", "a\x0cgood\x0cb").expect("added");
 
-    assert_eq!(opened.load(Ordering::SeqCst), 2);
+    assert_eq!((added.pages_unread, opened.load(Ordering::SeqCst)), (0, 2));
     let second = run(store.page(&scope(1), added.book.id, PageIndex::new(1)));
     assert_eq!(second.expect("a page").text, STUMBLE);
 }
@@ -89,6 +89,7 @@ fn the_pages_after_a_lost_document_are_read_from_a_new_one() {
     let added = add(&library, 1, "Book", file).expect("added");
 
     assert_eq!((added.pages, added.has_text), (7, true));
+    assert_eq!(added.pages_unread, 3);
     assert_eq!(opened.load(Ordering::SeqCst), 7);
     let texts = (0..7).map(|at| {
         let page = run(store.page(&scope(1), added.book.id, PageIndex::new(at)));
@@ -117,7 +118,7 @@ fn pages_that_fail_are_kept_without_text_however_many_there_are() {
 
     let added = add(&library, 1, "Book", &pages.join("\x0c")).expect("added");
 
-    assert_eq!(added.pages, 30);
+    assert_eq!((added.pages, added.pages_unread), (30, 20));
     assert_eq!(opened.load(Ordering::SeqCst), 1);
     let last = run(store.page(&scope(1), added.book.id, PageIndex::new(29)));
     assert_eq!(last.expect("a page").text, "a");

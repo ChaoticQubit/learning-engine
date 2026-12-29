@@ -36,8 +36,16 @@ pub fn added_note(added: &AddedBook, known: &[BookCard]) -> String {
     if known.iter().any(|book| book.id == added.book.id) {
         return format!("“{title}” was already in your books.");
     }
-    if added.has_text {
-        return format!("“{title}” was added.");
+    let said = if added.has_text {
+        format!("“{title}” was added.")
+    } else {
+        format!(
+            "“{title}” was added, but this book has no text, so there are no words to pick from."
+        )
+    };
+    match added.pages_unread {
+        0 => said,
+        1 => format!("{said} 1 page could not be read."),
+        unread => format!("{said} {unread} pages could not be read."),
     }
-    format!("“{title}” was added, but this book has no text, so there are no words to pick from.")
 }

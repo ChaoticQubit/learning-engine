@@ -95,7 +95,9 @@ fn a_file_that_needs_too_much_memory_is_refused() {
 fn a_page_that_never_ends_is_an_error_within_its_limit() {
     let data = TempDir::new().expect("a folder");
     let server = Server::start(data.path());
-    let endless = book(&in_time(|| add(&server, "Endless", &never_ends())));
+    let added = in_time(|| add(&server, "Endless", &never_ends()));
+    let endless = book(&added);
+    assert_eq!(added.json()["pages_unread"], 1);
 
     let picture = in_time(|| server.get(&format!("{endless}/pages/0/picture?side=100")));
     assert_eq!(picture.status, 422);
