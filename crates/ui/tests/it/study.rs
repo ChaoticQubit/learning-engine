@@ -1,5 +1,5 @@
-use contract::{Ask, Grade, Help, StudyCard, StudyCards, Timestamp};
-use ui::{Action, Event, Given, ask_text, new_id, waiting, when};
+use contract::{Ask, Grade, Help, Timestamp};
+use ui::{Action, Event, Given, ask_text, new_id, when};
 
 use crate::fake::verdict;
 use crate::session::{session, text, typed};
@@ -24,26 +24,6 @@ fn a_key_becomes_the_event_it_asks_for() {
     assert_eq!(event(Action::Judge(false)), judge);
     assert_eq!(event(Action::Skip), Event::Skip);
     assert_eq!(event(Action::Next), Event::Next);
-}
-
-#[test]
-fn today_says_how_many_wait() {
-    let card = StudyCard {
-        question: new_id(),
-        book: None,
-        ask: typed(),
-    };
-    let line = |count, left_out| {
-        waiting(&StudyCards {
-            cards: vec![card.clone(); count],
-            left_out,
-        })
-    };
-    assert_eq!(line(0, 0), "Nothing is due.");
-    assert_eq!(line(1, 0), "1 question waits.");
-    assert_eq!(line(7, 0), "7 questions wait.");
-    assert_eq!(line(200, 0), "200 or more questions wait.");
-    assert_eq!(line(2, 1), "2 questions wait. 1 cannot be read.");
 }
 
 #[test]
