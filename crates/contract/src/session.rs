@@ -35,6 +35,13 @@ pub struct Reply {
     pub taken_ms: u32,
 }
 
+/// Asks the model to rule on a saved reply, which the address names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JudgeRequest {
+    pub question: QuestionId,
+}
+
 /// What the learner says when the app was unsure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]

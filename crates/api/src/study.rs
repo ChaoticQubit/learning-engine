@@ -1,7 +1,7 @@
 use axum::Json;
 use axum::extract::{Extension, State};
 use axum::routing::{MethodRouter, get};
-use contract::{BookId, Judgement, Reply, Scope, StudyCards, Verdict};
+use contract::{AnswerId, BookId, JudgeRequest, Judgement, Reply, Scope, StudyCards, Verdict};
 use engine::Engine;
 use serde::Deserialize;
 
@@ -46,4 +46,16 @@ pub(crate) async fn judge(
     JsonBody(said): JsonBody<Judgement>,
 ) -> Result<Json<Verdict>, ApiError> {
     Ok(Json(engine.study().judge(&scope, &said).await?))
+}
+
+/// The reply is saved already, so a request that is given up loses nothing.
+pub(crate) async fn ask_judge(
+    State(engine): State<Engine>,
+    Extension(scope): Extension<Scope>,
+    Ids(answer): Ids<AnswerId>,
+    JsonBody(asked): JsonBody<JudgeRequest>,
+) -> Result<Json<Verdict>, ApiError> {
+    let study = engine.study();
+    let verdict = study.ask_judge(&scope, asked.question, answer).await?;
+    Ok(Json(verdict))
 }
