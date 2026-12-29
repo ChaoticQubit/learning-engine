@@ -5,8 +5,8 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Item, ItemMod, ItemUse, Meta, UseTree};
 
-use super::problem::Problem;
 use super::source::SourceFile;
+use crate::problem::Problem;
 
 const FACADE_FILES: [&str; 2] = ["lib.rs", "mod.rs"];
 

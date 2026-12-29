@@ -1,5 +1,5 @@
-use super::problem::Problem;
 use super::source::SourceFile;
+use crate::problem::Problem;
 
 const SOURCE_WARNING_LINES: usize = 300;
 const SOURCE_LIMIT_LINES: usize = 400;

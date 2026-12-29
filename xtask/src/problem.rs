@@ -18,7 +18,7 @@ pub struct Problem {
 }
 
 impl Problem {
-    pub(super) fn error(rule: &'static str, path: &str, line: usize, message: String) -> Self {
+    pub(crate) fn error(rule: &'static str, path: &str, line: usize, message: String) -> Self {
         Self {
             path: path.to_owned(),
             line,
@@ -28,7 +28,7 @@ impl Problem {
         }
     }
 
-    pub(super) fn into_warning(mut self) -> Self {
+    pub(crate) fn into_warning(mut self) -> Self {
         self.severity = Severity::Warning;
         self
     }

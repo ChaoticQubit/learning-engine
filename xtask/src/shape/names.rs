@@ -1,4 +1,4 @@
-use super::problem::Problem;
+use crate::problem::Problem;
 
 const REFUSED_NAMES: [&str; 6] = [
     "utils",
