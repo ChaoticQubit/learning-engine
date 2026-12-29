@@ -1,0 +1,20 @@
+[package]
+name = "video-ffmpeg"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+contract = { path = "../contract" }
+gateway-video = { path = "../gateway-video" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
