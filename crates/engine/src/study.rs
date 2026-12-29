@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use contract::{Judgement, Reply, Scope, StudyCards, Verdict};
+use contract::{Code, Judgement, Reply, Scope, StudyCards, Verdict};
 use feature_study::StudyError;
 use gateway_store::Store;
 
-use crate::{Clock, Code, EngineError};
+use crate::{Clock, EngineError};
 
 /// What is due and how the answers went.
 #[derive(Clone)]

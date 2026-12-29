@@ -1,36 +1,8 @@
 use std::fmt;
 
+use contract::Code;
 use gateway_pdf::PdfError;
 use gateway_store::StoreError;
-
-/// What kind of failure a screen is told about.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Code {
-    NotFound,
-    Refused,
-    TooLarge,
-    BadFile,
-    Locked,
-    NotReadable,
-    Unavailable,
-    Internal,
-}
-
-impl Code {
-    /// The fixed word a screen reads.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::NotFound => "not-found",
-            Self::Refused => "refused",
-            Self::TooLarge => "too-large",
-            Self::BadFile => "bad-file",
-            Self::Locked => "locked",
-            Self::NotReadable => "not-readable",
-            Self::Unavailable => "unavailable",
-            Self::Internal => "internal",
-        }
-    }
-}
 
 /// Why a call did nothing. The message holds no book text, path or SQL.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,7 +26,7 @@ impl EngineError {
 
 impl fmt::Display for EngineError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.code.name(), self.message)
+        write!(f, "{:?}: {}", self.code, self.message)
     }
 }
 

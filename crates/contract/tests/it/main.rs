@@ -1,4 +1,5 @@
 mod content;
+mod error;
 mod question;
 mod session;
 
