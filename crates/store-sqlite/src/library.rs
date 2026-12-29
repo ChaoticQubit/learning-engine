@@ -7,6 +7,7 @@ use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
 use crate::jobs::add_jobs;
+use crate::labels;
 use crate::open::{READ, WRITE};
 use crate::record::{all, blob, column, exists, id, known, of_learner, one, owner, require, run};
 
@@ -59,6 +60,25 @@ impl LibraryStore for SqliteStore {
             })?
             .ok_or(StoreError::NotFound)?;
         Ok(PageText { page, text })
+    }
+
+    async fn labels(&self, scope: &Scope, book: BookId) -> Result<Vec<Option<String>>, StoreError> {
+        self.step(READ, |connection| labels::read(connection, scope, book))
+    }
+
+    async fn set_labels(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        labels: &[Option<String>],
+    ) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| {
+            labels::keep(connection, scope, book, labels)
+        })
+    }
+
+    async fn unlabelled(&self) -> Result<Vec<(Scope, BookId)>, StoreError> {
+        self.step(READ, labels::waiting)
     }
 }
 
@@ -114,7 +134,11 @@ fn shelve(
     Ok(())
 }
 
-fn find(connection: &Connection, scope: &Scope, book: BookId) -> Result<Option<Book>, StoreError> {
+pub(crate) fn find(
+    connection: &Connection,
+    scope: &Scope,
+    book: BookId,
+) -> Result<Option<Book>, StoreError> {
     let sql = "SELECT * FROM books
                WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
     of_learner(connection, sql, scope, blob(book), book_from)

@@ -4,6 +4,7 @@ mod case;
 mod claims;
 mod files;
 mod jobs;
+mod labels;
 mod library;
 mod study;
 
