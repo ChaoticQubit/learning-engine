@@ -279,6 +279,6 @@ input[type="file"]::file-selector-button {
   flex-basis: 100%;
 }
 
-.more > .actions {
+details.more > .actions {
   margin-top: var(--space-3);
 }
