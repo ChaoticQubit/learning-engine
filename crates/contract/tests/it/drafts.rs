@@ -1,5 +1,6 @@
 use contract::{
-    CharRange, DraftQuestions, DraftsRequest, PageIndex, QuestionKind, Wanted, WantedError,
+    CharRange, DraftQuestions, DraftsRequest, ModelState, PageIndex, QuestionKind, Wanted,
+    WantedError,
 };
 use pinned::{pinned, refusal};
 
@@ -47,4 +48,9 @@ fn a_wish_names_one_to_five_questions_of_some_kind() {
     assert!(message.contains("1 to 5"));
     refusal::<Wanted>(r#"{"kinds":["essay"],"count":1}"#);
     refusal::<Wanted>(r#"{"kinds":["typed"],"count":1,"more":true}"#);
+}
+
+#[test]
+fn whether_a_model_is_there_is_pinned() {
+    pinned(ModelState { ready: true }, r#"{"ready":true}"#);
 }

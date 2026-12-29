@@ -47,6 +47,12 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     let database = folder.database();
     let engine = Engine::open_with(&database, pdf_process::reader()?);
     let engine = engine.map_err(|why| format!("cannot open the data: {why}"))?;
+    let engine = match options.ollama {
+        Some(model) => engine
+            .with_ollama(model)
+            .map_err(|why| format!("cannot use the model: {why}"))?,
+        None => engine,
+    };
     let port = options.port;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await;
     let listener = listener.map_err(|why| format!("cannot listen on port {port}: {why}"))?;
