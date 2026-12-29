@@ -17,6 +17,7 @@ mod refusal;
 mod response;
 mod routes;
 mod ruling;
+mod scenery;
 mod score_shown;
 mod selection;
 mod session;

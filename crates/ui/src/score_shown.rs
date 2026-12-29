@@ -15,6 +15,8 @@ pub enum ScoreShown {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScoreWords {
     pub points: String,
+    /// The same number as a share of the book that stays for a month.
+    pub lasts: String,
     pub answered: String,
     pub due: String,
     pub unreadable: Option<String>,
@@ -39,6 +41,7 @@ fn words(points: u8, score: &BookScore) -> ScoreWords {
     };
     ScoreWords {
         points: format!("{points} out of 100"),
+        lasts: format!("{points}% will last a month"),
         answered: format!(
             "{} of {} {questions} answered",
             score.answered, score.questions
