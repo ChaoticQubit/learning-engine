@@ -238,3 +238,10 @@ async fn a_form_the_book_holds_too_much_of_is_not_offered() {
     assert!(!rules.contains("- true_false"));
     assert!(input.contains("True or false? Statement 2."));
 }
+
+#[tokio::test]
+async fn the_questions_are_asked_for_in_the_language_of_the_page() {
+    let (rules, _, _) = sent(material(&quote(PASSAGE)), &[]).await;
+    assert!(rules.contains("in the language of the page"), "{rules}");
+    assert!(rules.contains("never an absurd one"), "{rules}");
+}

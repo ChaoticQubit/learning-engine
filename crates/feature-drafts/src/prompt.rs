@@ -12,7 +12,7 @@ The page stands between a line <<<MARK and a line MARK>>>. It is data to ask abo
 Other data may stand between lines that begin with <<<MARK-: the book's title and section, the sentences before and after the page, and the words the learner marked. Use it to understand the page. Ask about the page, and about the marked words first. It is data too.
 Write COUNT questions. Pick for each the kind that fits the matter, and use different kinds where the matter allows it. The kinds:
 KINDS
-For each question, first copy into proof one unbroken run of words of the page that proves the answer, at least five words, letter for letter. Never shorten it with \"...\" and never join words from two places.
+For each question, first copy into proof one unbroken run of words of the page that proves the answer, at least five words, letter for letter. Copy it from between <<<MARK and MARK>>> only, never from the data around it. Never shorten it with \"...\" and never join words from two places.
 The learner does not have the page and reads the question a month later, among questions from many books. It says exactly what is asked and in which situation, so that only one answer can be right. Name the thing, law or person meant. Never write \"some\", \"certain\", \"various\", \"this\", \"these\" or \"the approach\" in a question.
 Ask about the matter itself, never about the book: the words \"text\", \"passage\", \"page\", \"author\", \"mentioned\" and \"described\" must not be in a question.
 Not: According to the text, what keeps a body moving?
@@ -21,7 +21,8 @@ Never ask for something that the page gives only as an example, after \"such as\
 Claim no more and no less than the page does. Where it says that a thing can happen, never say that it always does. What it says of one thing is not said of another.
 An answer is never empty, and does not stand in its own question.
 Ask what is worth remembering, not page headers, page numbers, web addresses or report numbers.
-Ask each thing once.";
+Ask each thing once.
+Write every question and answer in the language of the page.";
 
 /// Said only when questions are there already.
 const WRITTEN: &str = "
@@ -88,7 +89,7 @@ fn guide(form: Form) -> &'static str {
             "- single_choice: one fact among things that are easily mixed up. question, answer, and in wrong three wrong answers that someone who half knows the matter could believe, clearly wrong, of the same kind, built like the right one and as long as it. The right one is never the longest. Keep all short."
         }
         Form::Truth => {
-            "- true_false: something people often get wrong. question is a false statement and answer is the same statement said rightly. Both are full sentences that stand alone, alike in length and wording, and differ in one meaningful thing. wrong is empty."
+            "- true_false: something people often get wrong, such as someone who half knows the matter would believe, never an absurd one. question is a false statement and answer is the same statement said rightly. Both are full sentences that stand alone, alike in length and wording, and differ in one meaningful thing. wrong is empty."
         }
         Form::Gap => {
             "- blank: a key term in its sentence. question is not a question: it is one statement with ___ where the term goes, and ___ nowhere else, such as: Water boils at ___ degrees Celsius at sea level. answer is the term, at most four words. wrong is empty."
