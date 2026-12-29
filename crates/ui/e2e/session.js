@@ -57,9 +57,19 @@ async (page, given) => {
       }),
     );
   // Buttons stand apart, so that a finger meant for one does not press another.
+  // One that is scrolled out of its own box is not there to be pressed.
   const touching = () =>
     app.evaluate(() => {
-      const all = [...document.querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0);
+      const cut = (button) => {
+        const { top, bottom } = button.getBoundingClientRect();
+        for (let box = button.parentElement; box && box !== document.body; box = box.parentElement) {
+          if (getComputedStyle(box).overflowY === 'visible') continue;
+          const edge = box.getBoundingClientRect();
+          if (bottom <= edge.top || top >= edge.bottom) return true;
+        }
+        return false;
+      };
+      const all = [...document.querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0 && !cut(b));
       const boxes = all.map((button) => [button.textContent, button.getBoundingClientRect()]);
       return boxes.flatMap(([name, a], at) =>
         boxes.slice(at + 1).flatMap(([other, b]) => {

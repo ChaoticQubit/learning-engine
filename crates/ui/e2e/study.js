@@ -1,6 +1,6 @@
 // Run on a program with an empty data folder. Settings for compose.sh:
 // { base, pdf, videos }. `pdf` has running text in the upper half of page
-// `number`. The program must take a judgement after a wrong mark.
+// `number`. The program has no model: what the AI says is put in its place.
 async (kit) => {
   const { app, ensure, button, heading } = kit;
   const { base, pdf, videos, number = 30 } = kit.settings;
@@ -13,6 +13,10 @@ async (kit) => {
     { ...typed('How many base units are there?', '7'), wrong: ['8'] },
     { format: 'choice', prompt: 'Which is derived?', options: ['the metre', 'the newton'], right: 1 },
     { format: 'cloze', before: 'The unit ', after: ' is the neutral element.', accepted: ['one'], wrong: [] },
+    typed('Why is the radian a derived unit?', 'it is a ratio of two lengths'),
+    typed('Why is the mole a base unit?', 'it counts entities of a stated kind'),
+    typed('Why is the newton named?', 'it honours a physicist'),
+    typed('Why are units written upright?', 'to tell them from quantities'),
   ];
   const prompts = {};
   const reply = async (words) => {
@@ -53,7 +57,87 @@ async (kit) => {
     await button('Save').press('Enter');
     await see('The new question is saved.');
   };
+  const announced = async (text) => {
+    const said = await app.locator('.announce').innerText();
+    ensure(said === text, `announced "${said}", not "${text}"`);
+  };
+  const solution = 'the answer of the book';
+  const ruled = (ruling, reason) => ({
+    status: 200,
+    json: {
+      grade: ruling === 'right' ? 'good' : 'again',
+      reading: { ruling, reason },
+      solution,
+      quotes: [],
+      book: null,
+      due: null,
+      needs_rewrite: false,
+    },
+  });
+  const theAI = async (answer) => {
+    await app.unroute('**/judge');
+    await app.route('**/judge', (route) => route.fulfill(answer));
+  };
+  const read = async (prompt, words, title) => {
+    await reply(words);
+    await heading(title);
+    await asked(prompt);
+    await see(words);
+  };
   const answers = {
+    'Why is the radian a derived unit?': async (prompt) => {
+      await theAI(ruled('right', 'You named the ratio of lengths.'));
+      await read(prompt, 'one length over another', 'Right');
+      await see('You named the ratio of lengths.');
+      await announced('Right. You named the ratio of lengths.');
+      ensure((await button('I was right').count()) === 0, 'a right answer was to overrule');
+      await step();
+      await app.screenshot({ path: `${videos}/right-1280.png` });
+      await button('I was wrong').press('Enter');
+      await heading('Not right');
+      ensure((await button('I was right').count()) === 0, 'the last word was taken back');
+    },
+    'Why is the mole a base unit?': async (prompt) => {
+      await theAI(ruled('partly', 'You left out that the kind is stated.'));
+      await read(prompt, 'it counts things', 'Partly right');
+      await announced('Partly right. You left out that the kind is stated.');
+      await button('I was right').waitFor();
+      await button('I was wrong').waitFor();
+      await step();
+      await app.screenshot({ path: `${videos}/partly-1280.png` });
+    },
+    'Why is the newton named?': async (prompt) => {
+      await theAI(ruled('wrong', 'You said nothing of a person.'));
+      await read(prompt, 'it is a force', 'Not right');
+      ensure((await button('I was wrong').count()) === 0, 'a wrong answer was to concede');
+      await step();
+      await button('I was right').press('Enter');
+      await heading('Right');
+    },
+    'Why are units written upright?': async (prompt) => {
+      let release;
+      const held = new Promise((done) => (release = done));
+      await app.unroute('**/judge');
+      await app.route('**/judge', async (route) => {
+        await held;
+        await route.fulfill({ status: 503, json: { code: 'unavailable', message: 'the model took too long' } });
+      });
+      await reply('so that nobody mixes them up');
+      await see('The AI reads your answer...');
+      await asked(prompt);
+      await announced('The AI reads your answer.');
+      await step();
+      await app.screenshot({ path: `${videos}/reading-1280.png` });
+      release();
+      await see('The model took too long.');
+      await button('Compare it yourself').waitFor();
+      await step();
+      await app.screenshot({ path: `${videos}/slow-1280.png` });
+      await theAI(ruled('right', 'You named what they are told from.'));
+      await button('Try again').press('Enter');
+      await heading('Right');
+      await app.unroute('**/judge');
+    },
     'How many base units are there?': async () => {
       await slipping();
       await reply('8');
@@ -81,7 +165,12 @@ async (kit) => {
       await heading('Right');
     },
     'What is counted here?': async () => {
+      await app.unroute('**/judge');
       await reply('something else entirely');
+      await see('No model is set up.');
+      await button('Try again').waitFor();
+      await step();
+      await button('Compare it yourself').press('Enter');
       await heading('Were you right?');
       await asked('What is counted here?');
       await source();
@@ -110,6 +199,7 @@ async (kit) => {
     },
   };
   kit.expect(/(failed|console) \/v1\/study\/answers.*ERR_FAILED/);
+  kit.expect(/(status|console) \/v1\/study\/answers\/.+\/judge .*503/);
   await app.goto(`${base}#/books`);
   await app.locator('input[type=file]').setInputFiles(pdf);
   await button('Add book').click();
@@ -142,23 +232,24 @@ async (kit) => {
   }, contents);
 
   await app.getByRole('link', { name: 'Today', exact: true }).press('Enter');
-  await see('6 questions wait.');
+  await see('10 questions wait.');
   await step();
   await app.getByRole('link', { name: 'Study', exact: true }).press('Enter');
-  for (let turn = 1; turn <= 6; turn++) {
-    await see(`Question ${turn} of 6`);
+  for (let turn = 1; turn <= 10; turn++) {
+    await see(`Question ${turn} of 10`);
     const prompt = await app.locator('#question').innerText();
-    await answers[prompt]();
+    await answers[prompt](prompt);
     prompts[turn] = prompt;
     if (turn === 1) await app.screenshot({ path: `${videos}/verdict-1280.png` });
     await goOn();
   }
   await heading('Done for now');
+  await see('Partly right, ');
   await app.screenshot({ path: `${videos}/done-1280.png`, fullPage: true });
   const summary = await app.locator('.study').innerText();
   await step();
   await app.getByRole('link', { name: 'Back to Today' }).press('Enter');
-  await see('2 questions wait.');
+  await see('4 questions wait.');
   await step();
 
   await app.setViewportSize({ width: 390, height: 844 });

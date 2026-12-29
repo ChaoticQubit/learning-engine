@@ -1,4 +1,4 @@
-// Run on a program with an empty data folder. Settings: { base, pdf }. `pdf` has
+// Run on a program with an empty data folder and no model. Settings: { base, pdf }. `pdf` has
 // running text on page 30. The questions are made through the program itself.
 // The wrong one is due ten minutes later, to the next whole minute, by the
 // clock of the program, so the script waits eleven.
@@ -31,6 +31,9 @@ async (kit) => {
     },
     'What is counted here?': async () => {
       await reply('particles of a gas');
+      await see('No model is set up.');
+      await stage('no-ai');
+      await button('Compare it yourself').click();
       await heading('Were you right?');
       await stage('unsure');
       await app.getByRole('button', { name: 'I knew it' }).click();
@@ -44,6 +47,7 @@ async (kit) => {
       await heading('Right');
     },
   };
+  kit.expect(/(status|console) \/v1\/study\/answers\/.+\/judge .*503/);
   await app.goto(`${settings.base}/#/books`);
   await kit.addBook(settings.pdf, 'The SI');
   await kit.seed('The SI', 30, contents);
