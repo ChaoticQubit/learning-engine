@@ -15,10 +15,12 @@ pub fn check(status: u16, body: &[u8]) -> Result<(), BackendError> {
 
 /// Reads the body of a successful answer.
 pub fn parse<T: DeserializeOwned>(body: &[u8]) -> Result<T, BackendError> {
-    serde_json::from_slice(body).map_err(|_| {
-        let message = "the answer of the program cannot be read".to_owned();
-        BackendError::Answered(unknown(message))
-    })
+    serde_json::from_slice(body).map_err(|_| unreadable())
+}
+
+pub(crate) fn unreadable() -> BackendError {
+    let message = "the answer of the program cannot be read".to_owned();
+    BackendError::Answered(unknown(message))
 }
 
 fn unknown(message: String) -> ErrorBody {

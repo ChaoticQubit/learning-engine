@@ -58,6 +58,7 @@ pub use phase::{Outcome, Phase};
 pub use picking::Picking;
 pub use place::Place;
 pub use questions::draft::{Draft, Kind};
+pub use questions::draft_lines::{DraftLines, MOST_LINE};
 pub use questions::gap::words_of;
 pub use questions::intent::Intent;
 pub use questions::listing::{Row, rows};
