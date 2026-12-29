@@ -1,4 +1,5 @@
-use capture::{CaptureError, Frame, PageWords, ReadLine, find_marks, flatten};
+use capture::{CaptureError, Frame, PageWords, ReadLine, ReadWord, find_marks, flatten};
+use contract::Picture;
 
 use crate::page::{HEIGHT, Page, Stroke, WIDTH, underline, words};
 use crate::underline::{COUNT, underlined};
@@ -56,4 +57,29 @@ fn a_line_as_tall_as_half_the_picture_is_passed_over() {
         flatten(&frame, false).expect("within the limits").picture,
         picture
     );
+}
+
+#[test]
+fn a_picture_narrower_than_a_block_of_paper_is_read() {
+    let picture = Picture::new(40, 600, vec![200; 40 * 600 * 4]).expect("the pixels fill it");
+    let corners = [[2.0, 100.0], [38.0, 100.0], [38.0, 170.0], [2.0, 170.0]];
+    let word = ReadWord {
+        corners,
+        page_word: Some(0),
+    };
+    let lines = [ReadLine {
+        corners,
+        words: vec![word; 3],
+    }];
+    let frame = Frame {
+        picture: &picture,
+        lines: &lines,
+    };
+    let page = PageWords {
+        count: 1,
+        furniture: &[],
+    };
+    assert_eq!(find_marks(&[frame], &page).expect("within the limits"), []);
+    let flat = flatten(&frame, false).expect("within the limits");
+    assert_eq!(flat.picture.width(), 40);
 }
