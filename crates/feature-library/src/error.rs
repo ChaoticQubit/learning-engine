@@ -16,6 +16,9 @@ pub enum LibraryError {
     TooSlow,
     NoWords,
     PassageTooLong(u32),
+    /// A section named by its number is not in the list of its book.
+    SectionGone,
+    TooMuchChosen,
     Pdf(PdfError),
     Store(StoreError),
 }
@@ -32,6 +35,8 @@ impl fmt::Display for LibraryError {
             Self::TooSlow => f.write_str("reading this book takes too long"),
             Self::NoWords => f.write_str("the range has no word"),
             Self::PassageTooLong(most) => write!(f, "the passage is over {most} characters"),
+            Self::SectionGone => f.write_str("the sections of this book have changed"),
+            Self::TooMuchChosen => f.write_str("more than 1,000 books and sections are chosen"),
             Self::Pdf(why) => why.fmt(f),
             Self::Store(why) => why.fmt(f),
         }

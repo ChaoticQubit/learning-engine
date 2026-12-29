@@ -168,6 +168,7 @@ impl From<LibraryError> for EngineError {
             LibraryError::Store(why) => return why.into(),
             LibraryError::Pdf(why) => return why.into(),
             LibraryError::FileTooLarge => Code::TooLarge,
+            LibraryError::SectionGone => Code::OutOfDate,
             LibraryError::NoPages => Code::BadFile,
             LibraryError::BlankTitle
             | LibraryError::TitleTooLong
@@ -175,7 +176,8 @@ impl From<LibraryError> for EngineError {
             | LibraryError::TooMuchText
             | LibraryError::TooSlow
             | LibraryError::NoWords
-            | LibraryError::PassageTooLong(_) => Code::Refused,
+            | LibraryError::PassageTooLong(_)
+            | LibraryError::TooMuchChosen => Code::Refused,
             _ => return Self::internal(),
         };
         Self::new(code, why.to_string())
