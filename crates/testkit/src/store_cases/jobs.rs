@@ -134,8 +134,9 @@ async fn a_job_id_with_other_content_is_a_duplicate(store: Arc<dyn Store>) -> Ou
     for changed in other_contents(&first) {
         let added = add(&*store, &[changed]).await;
         refused(added, &StoreError::Duplicate, "other content")?;
+        only_queued(&*store, &first).await?;
     }
-    only_queued(&*store, &first).await
+    Ok(())
 }
 
 async fn add_jobs_saves_all_or_nothing(store: Arc<dyn Store>) -> Outcome {

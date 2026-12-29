@@ -98,9 +98,10 @@ async fn a_question_id_with_other_content_is_a_duplicate(store: Arc<dyn Store>) 
     for changed in changed_questions(&question)? {
         let answer = add(&*store, &changed).await;
         refused(answer, &StoreError::Duplicate, "other content")?;
+        let read = saved(&*store, question.id).await?;
+        equal(read, Some(question.clone()), "question")?;
     }
-    let read = saved(&*store, question.id).await?;
-    equal(read, Some(question), "question")
+    Ok(())
 }
 
 async fn the_first_of_a_question_twice_counts(store: Arc<dyn Store>) -> Outcome {

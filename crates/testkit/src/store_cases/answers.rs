@@ -116,9 +116,11 @@ async fn an_answer_id_with_other_content_is_a_duplicate(store: Arc<dyn Store>) -
     for changed in changed_answers(&answer, second.id) {
         let recorded = record(&*store, &changed, Some(memory(90)?)).await;
         refused(recorded, &StoreError::Duplicate, "other content")?;
+        remembers(&*store, second.id, &[], None).await?;
+        let log = std::slice::from_ref(&answer);
+        remembers(&*store, question.id, log, Some(memory(50)?)).await?;
     }
-    remembers(&*store, second.id, &[], None).await?;
-    remembers(&*store, question.id, &[answer], Some(memory(50)?)).await
+    Ok(())
 }
 
 async fn another_learners_answer_id_cannot_be_used(store: Arc<dyn Store>) -> Outcome {

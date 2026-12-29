@@ -72,8 +72,13 @@ async fn adding_the_same_book_again_changes_nothing(store: Arc<dyn Store>) -> Ou
     store
         .add_book(&mine(), &book, &[second, first], &[])
         .await?;
+    only_shelved(&*store, &book).await
+}
+
+/// Checks that my only book is this one, with its pages.
+async fn only_shelved(store: &dyn Store, book: &Book) -> Outcome {
     equal(store.books(&mine()).await?, vec![book.clone()], "books")?;
-    holds_the_pages(&*store, &mine(), book.id).await
+    holds_the_pages(store, &mine(), book.id).await
 }
 
 fn changed_books(book: &Book) -> Vec<(Book, Vec<PageText>)> {
@@ -107,11 +112,11 @@ async fn a_book_id_with_other_content_is_a_duplicate(store: Arc<dyn Store>) -> O
     for (changed, pages) in changed_books(&book) {
         let answer = store.add_book(&mine(), &changed, &pages, &[]).await;
         refused(answer, &StoreError::Duplicate, "other content")?;
+        only_shelved(&*store, &book).await?;
+        let added = store.page(&mine(), book.id, PageIndex::new(2)).await;
+        refused(added, &StoreError::NotFound, "a page of a refused call")?;
     }
-    equal(store.books(&mine()).await?, vec![book.clone()], "books")?;
-    holds_the_pages(&*store, &mine(), book.id).await?;
-    let added = store.page(&mine(), book.id, PageIndex::new(2)).await;
-    refused(added, &StoreError::NotFound, "a page of a refused call")
+    Ok(())
 }
 
 async fn the_same_page_twice_counts_once(store: Arc<dyn Store>) -> Outcome {
