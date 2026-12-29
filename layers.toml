@@ -27,7 +27,7 @@ may_use = ["contract", "text"]
 dev_may_use = ["testkit", "pinned"]
 
 [group.adapter]
-crates = ["model-http", "ocr-local", "pdf-local", "pdf-process", "video-ffmpeg", "store-sqlite", "embed-local"]
+crates = ["model-http", "ocr-apple", "ocr-local", "pdf-local", "pdf-process", "video-ffmpeg", "store-sqlite", "embed-local"]
 may_use = ["contract", "gateway"]
 dev_may_use = ["testkit", "pinned"]
 
@@ -73,6 +73,7 @@ crates = ["xtask"]
 reqwest = "model-http"
 rusqlite = "store-sqlite"
 sqlite-vec = "store-sqlite"
+objc2-vision = "ocr-apple"
 oar-ocr = "ocr-local"
 pdf_oxide = "pdf-local"
 hayro = "pdf-local"
