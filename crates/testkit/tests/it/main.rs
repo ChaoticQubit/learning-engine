@@ -1,17 +1,6 @@
-use std::future::Future;
-use std::pin::pin;
-use std::task::{Context, Poll, Waker};
-
 use contract::{PageIndex, Timestamp};
 use gateway_store::{JobState, JobStore, LibraryStore, StoreError, StudyStore, Wanted};
-use testkit::{MemoryStore, samples};
-
-fn run<F: Future>(future: F) -> F::Output {
-    match pin!(future).poll(&mut Context::from_waker(Waker::noop())) {
-        Poll::Ready(output) => output,
-        Poll::Pending => panic!("a store in memory never waits"),
-    }
-}
+use testkit::{MemoryStore, run, samples};
 
 fn at(millis: i64) -> Timestamp {
     Timestamp::from_millis(millis)
@@ -84,4 +73,10 @@ fn makes_one_id_for_each_number() {
     let id = samples::id::<contract::kind::Book>(u128::MAX - 1);
 
     assert_eq!(id.uuid().as_u128(), u128::MAX - 1);
+}
+
+#[test]
+#[should_panic(expected = "waits for something")]
+fn run_refuses_a_future_that_waits() {
+    run(std::future::pending::<()>());
 }
