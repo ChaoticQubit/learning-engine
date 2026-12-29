@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 contract = { path = "../contract" }
 gateway-video = { path = "../gateway-video" }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
 [dev-dependencies]
 tempfile = "3"

@@ -3,6 +3,7 @@ mod clips;
 mod fake;
 #[cfg(unix)]
 mod fake_frames;
+mod memory;
 mod real_refusals;
 mod real_times;
 

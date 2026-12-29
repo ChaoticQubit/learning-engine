@@ -105,7 +105,10 @@ fn a_caller_can_make_the_limits_smaller_but_not_larger() {
         PLAIN.replace("=2.000000", "=3601"),
     ] {
         let clip = Clip::new(MP4, &facts, "");
-        let wide = clip.open_within(limits(u32::MAX, u64::MAX));
+        let wide = clip.open_within(Limits {
+            memory: u64::MAX,
+            ..limits(u32::MAX, u64::MAX)
+        });
 
         assert_eq!(wide.err(), Some(VideoError::TooLarge));
     }

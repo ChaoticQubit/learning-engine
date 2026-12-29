@@ -1,25 +1,30 @@
 use std::io::{self, Read};
 use std::path::Path;
-use std::process::{Child, ChildStdout, Command, Stdio};
+use std::process::{ChildStdout, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use gateway_video::VideoError;
 
+use crate::Limits;
+use crate::memory::{self, Program, Verdict, lock};
+
 /// A program that was started, whose output is read in parts of one size. It is
-/// ended when this is dropped.
+/// ended when it takes too long or too much memory, and when this is dropped.
 pub(crate) struct Running {
-    child: Child,
+    program: Program,
     parts: Receiver<io::Result<Vec<u8>>>,
     wait: Duration,
+    verdict: Verdict,
 }
 
 impl Running {
     pub(crate) fn start(
         mut command: Command,
         size: usize,
-        wait: Duration,
+        limits: Limits,
     ) -> Result<Self, VideoError> {
         if !Path::new(command.get_program()).is_absolute() {
             return Err(VideoError::NoProgram);
@@ -28,9 +33,17 @@ impl Running {
         command.stdin(Stdio::null()).stderr(Stdio::null());
         let child = command.stdout(Stdio::piped()).spawn();
         let mut child = child.map_err(|why| not_started(&why))?;
-        let (sender, parts) = sync_channel(0);
         let output = child.stdout.take();
-        let running = Self { child, parts, wait };
+        let program = Arc::new(Mutex::new(child));
+        let verdict = memory::watch(&program, limits.memory);
+        let verdict = verdict.inspect_err(|_| memory::end(&program))?;
+        let (sender, parts) = sync_channel(0);
+        let running = Self {
+            program,
+            parts,
+            wait: limits.wait,
+            verdict,
+        };
         let output = output.ok_or(VideoError::Failed)?;
         let reader = thread::Builder::new().spawn(move || pass_on(output, size, &sender));
         reader.map_err(|_| VideoError::Failed)?;
@@ -39,7 +52,9 @@ impl Running {
 
     /// The next part, the last of which may be shorter. `None` is the end.
     pub(crate) fn next(&mut self) -> Result<Option<Vec<u8>>, VideoError> {
-        match self.parts.recv_timeout(self.wait) {
+        let part = self.parts.recv_timeout(self.wait);
+        self.allowed()?;
+        match part {
             Ok(part) => part.map(Some).map_err(|_| VideoError::Failed),
             Err(RecvTimeoutError::Disconnected) => Ok(None),
             Err(RecvTimeoutError::Timeout) => Err(VideoError::TooSlow),
@@ -50,7 +65,9 @@ impl Running {
     pub(crate) fn succeeded(&mut self) -> Result<bool, VideoError> {
         let end = Instant::now() + self.wait;
         while Instant::now() < end {
-            match self.child.try_wait() {
+            let status = lock(&self.program).try_wait();
+            self.allowed()?;
+            match status {
                 Ok(Some(status)) => return Ok(status.success()),
                 Ok(None) => thread::sleep(Duration::from_millis(2)),
                 Err(_) => return Err(VideoError::Failed),
@@ -58,12 +75,15 @@ impl Running {
         }
         Err(VideoError::TooSlow)
     }
+
+    fn allowed(&self) -> Result<(), VideoError> {
+        self.verdict.get().map_or(Ok(()), |&why| Err(why))
+    }
 }
 
 impl Drop for Running {
     fn drop(&mut self) {
-        drop(self.child.kill());
-        drop(self.child.wait());
+        memory::end(&self.program);
     }
 }
 

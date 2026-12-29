@@ -51,7 +51,7 @@ impl Video for FfmpegVideo {
         let mut command = arguments::decode(&self.ffmpeg, &self.source(), part, &output);
         command.arg("pipe:1");
         let size = width as usize * height as usize;
-        let running = Running::start(command, size, self.limits.wait);
+        let running = Running::start(command, size, self.limits);
         let most = self.limits.length.as_nanos() * u128::from(rate) / 1_000_000_000 + 1;
         Box::new(SampledFrames::new(running, (width, height), rate, most))
     }
@@ -105,7 +105,7 @@ impl FfmpegVideo {
         let mut command = arguments::decode(&self.ffmpeg, &self.source(), part, &output);
         command.args(["-frames:v", "1", "pipe:1"]);
         let size = width as usize * height as usize * Colour::BYTES_PER_PIXEL as usize;
-        only_part(Running::start(command, size, self.limits.wait)?)
+        only_part(Running::start(command, size, self.limits)?)
     }
 }
 
