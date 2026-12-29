@@ -31,7 +31,7 @@ pub(crate) fn use_quote(
 
 /// The chosen words as the program reads them.
 #[component]
-pub(crate) fn Passage(found: Found, retry: EventHandler<()>) -> Element {
+pub(crate) fn Passage(found: Found, picked: bool, retry: EventHandler<()>) -> Element {
     rsx! {
         div { class: "passage", role: "status",
             match found {
@@ -39,6 +39,7 @@ pub(crate) fn Passage(found: Found, retry: EventHandler<()>) -> Element {
                     blockquote { "{quote.text}" }
                 },
                 Some(Err(why)) => rsx! { Failed { why, retry } },
+                None if picked => rsx! {},
                 None => rsx! {
                     p { "Drag across the words. On a touch screen, tap a word, then drag from it." }
                 },
