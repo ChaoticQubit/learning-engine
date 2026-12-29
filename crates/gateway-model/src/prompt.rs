@@ -12,6 +12,7 @@ pub struct Prompt {
     shape: Shape,
     most_tokens: u32,
     quick: bool,
+    close: bool,
 }
 
 impl Prompt {
@@ -41,6 +42,7 @@ impl Prompt {
             shape,
             most_tokens,
             quick: false,
+            close: false,
         })
     }
 
@@ -55,6 +57,19 @@ impl Prompt {
 
     pub fn is_quick(&self) -> bool {
         self.quick
+    }
+
+    /// Asks for a reply that keeps close to the input, as where words of it
+    /// are to be copied. A provider with no such choice takes no notice.
+    pub fn closely(self) -> Self {
+        Self {
+            close: true,
+            ..self
+        }
+    }
+
+    pub fn is_close(&self) -> bool {
+        self.close
     }
 
     pub fn rules(&self) -> &str {

@@ -4,6 +4,10 @@ use serde_json::{Value, json};
 use crate::reply::{Said, count, is_empty};
 use crate::schema::schema;
 
+/// Low enough that a local model copies words as they stand, which it often
+/// does not at its own default of 1.
+const CLOSE_TEMPERATURE: f64 = 0.5;
+
 pub(crate) fn request(prompt: &Prompt, model: &str) -> Value {
     let mut request = json!({
         "model": model,
@@ -17,6 +21,9 @@ pub(crate) fn request(prompt: &Prompt, model: &str) -> Value {
     });
     if prompt.is_quick() {
         request["think"] = json!(false);
+    }
+    if prompt.is_close() {
+        request["options"]["temperature"] = json!(CLOSE_TEMPERATURE);
     }
     request
 }
