@@ -9,6 +9,7 @@ mod no_mark;
 mod page;
 mod refusals;
 mod refusals_of_marks;
+mod spans;
 mod still;
 mod underline;
 mod weak;

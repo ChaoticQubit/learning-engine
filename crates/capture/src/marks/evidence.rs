@@ -35,15 +35,15 @@ pub(crate) fn underline_evidence(lines: &[ReadLine], measures: &[Measure]) -> Ve
         even: (base + gain * usual).clamp(low, high),
         print: median(measures.iter().map(|m| m.colours.print[0]).collect()).unwrap_or(0.0),
     };
-    let word_of = |line: usize, word: usize| {
+    let span_of = |line: usize, word: usize| {
         let read = lines.get(line).and_then(|l| l.words.get(word));
-        read.and_then(|w| w.page_word)
+        read.and_then(|w| w.page_words)
     };
-    let said = measures.iter().filter_map(|m| {
+    let said = measures.iter().flat_map(|m| {
         let (line, at) = m.place;
-        let word = word_of(line, at)?;
-        let onward = match word_of(line, at + 1) {
-            Some(next) if next == word + 1 => page.gap(m),
+        let span = span_of(line, at)?.words();
+        let onward = match span_of(line, at + 1) {
+            Some(next) if next.words().start == span.end => page.gap(m),
             Some(_) => None,
             None => Some(0.0),
         };
@@ -51,13 +51,15 @@ pub(crate) fn underline_evidence(lines: &[ReadLine], measures: &[Measure]) -> Ve
             true => onward.map(|g| g.min(number::NO_MARK)),
             false => onward,
         };
-        Some(Said {
+        let under = page.word(m);
+        let last = span.end - 1;
+        Some(span.map(move |word| Said {
             word,
-            under: page.word(m),
-            onward,
-        })
+            under,
+            onward: onward.filter(|_| word == last),
+        }))
     });
-    said.collect()
+    said.flatten().collect()
 }
 
 impl Page<'_> {

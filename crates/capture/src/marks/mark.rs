@@ -9,7 +9,7 @@ use super::limits::check;
 use super::margin::{MarginLines, margin_lines};
 use super::measure::measure_all;
 use super::numbers::paper;
-use super::reading::{Corners, Frame, PageWords, Point, letter_of};
+use super::reading::{Corners, Frame, PageSpan, PageWords, Point, letter_of};
 use super::underline::underlines;
 use super::words::{Run, Words};
 use crate::CaptureError;
@@ -79,18 +79,20 @@ impl Outline {
             words: Vec::new(),
             stroke: None,
         };
+        let mut most = 0;
         for (frame, shown) in frames.iter().enumerate() {
             let read = shown.lines.iter().flat_map(|line| &line.words);
-            let mut inside: Vec<(u32, Corners)> = read
-                .filter_map(|w| Some((w.page_word?, w.corners)))
-                .filter(|&(word, _)| marked.contains(word))
+            let mut inside: Vec<(PageSpan, Corners)> = read
+                .filter_map(|w| Some((w.page_words?, w.corners)))
+                .filter(|(span, _)| span.words().any(|word| marked.contains(word)))
                 .collect();
-            inside.sort_by_key(|x| x.0);
-            if inside.len() > best.words.len() {
-                let words = inside.into_iter().map(|x| x.1).collect();
+            inside.sort_by_key(|x| x.0.words().start);
+            let shows = inside.iter().map(|x| x.0.words().len()).sum();
+            if shows > most {
+                most = shows;
                 best = Self {
                     frame,
-                    words,
+                    words: inside.into_iter().map(|x| x.1).collect(),
                     stroke: None,
                 };
             }

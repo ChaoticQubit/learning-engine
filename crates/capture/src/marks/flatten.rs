@@ -55,7 +55,7 @@ fn measured(lines: &[ReadLine], tallest: f32) -> Vec<&ReadLine> {
         .filter(|line| !line.words.is_empty() && box_height(line) <= tallest);
     let of_page: Vec<&ReadLine> = read
         .clone()
-        .filter(|line| line.words.iter().any(|word| word.page_word.is_some()))
+        .filter(|line| line.words.iter().any(|word| word.page_words.is_some()))
         .collect();
     if of_page.is_empty() {
         read.collect()

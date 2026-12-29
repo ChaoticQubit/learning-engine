@@ -1,4 +1,4 @@
-use capture::{Corners, ReadLine, ReadWord};
+use capture::{Corners, PageSpan, ReadLine, ReadWord};
 use contract::Picture;
 
 pub(crate) const WIDTH: u32 = 900;
@@ -90,7 +90,7 @@ impl Page {
         }
         ReadWord {
             corners: self.corners(line, left, right),
-            page_word: Some((line * WORDS + word) as u32),
+            page_words: PageSpan::one((line * WORDS + word) as u32),
         }
     }
 

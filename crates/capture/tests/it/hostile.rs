@@ -1,4 +1,4 @@
-use capture::{CaptureError, Frame, PageWords, ReadLine, ReadWord, find_marks, flatten};
+use capture::{CaptureError, Frame, PageSpan, PageWords, ReadLine, ReadWord, find_marks, flatten};
 use contract::Picture;
 
 use crate::page::{HEIGHT, Page, Stroke, WIDTH, underline, words};
@@ -38,7 +38,7 @@ fn a_line_as_tall_as_half_the_picture_is_passed_over() {
     let foot = HEIGHT as f32 / 2.0;
     tall.corners = [[0.0, 0.0], [800.0, 0.0], [800.0, foot], [0.0, foot]];
     for word in &mut tall.words {
-        word.page_word = None;
+        word.page_words = None;
         word.corners = tall.corners;
     }
     page.lines.push(tall);
@@ -65,7 +65,7 @@ fn a_picture_narrower_than_a_block_of_paper_is_read() {
     let corners = [[2.0, 100.0], [38.0, 100.0], [38.0, 170.0], [2.0, 170.0]];
     let word = ReadWord {
         corners,
-        page_word: Some(0),
+        page_words: PageSpan::one(0),
     };
     let lines = [ReadLine {
         corners,
