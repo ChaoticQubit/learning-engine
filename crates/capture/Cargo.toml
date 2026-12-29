@@ -11,6 +11,7 @@ doctest = false
 
 [dependencies]
 contract = { path = "../contract" }
+text = { path = "../text" }
 
 [lints]
 workspace = true

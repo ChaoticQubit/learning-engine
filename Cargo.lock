@@ -324,6 +324,7 @@ name = "capture"
 version = "0.0.0"
 dependencies = [
  "contract",
+ "text",
 ]
 
 [[package]]
