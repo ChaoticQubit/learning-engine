@@ -58,7 +58,7 @@ async fn a_book_saved_without_labels_gets_them_from_its_kept_file() {
     store.add_book(&scope(1), &book, &pages, &[]).await.unwrap();
     let books = engine(&store).books();
 
-    let failed = books.label_old_books().await.expect("labelled");
+    let failed = books.fill_old_books().await.expect("labelled");
 
     assert!(failed.is_empty(), "{failed:?}");
     assert_eq!(books.labels(&scope(1), book.id).await.unwrap(), printed());
