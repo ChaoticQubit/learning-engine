@@ -105,3 +105,24 @@ fn an_edit_starts_from_what_is_saved_and_gives_it_back() {
         assert_eq!(Draft::from_content(&content).content(2), Ok(content));
     }
 }
+
+#[test]
+fn a_blanked_phrase_stays_whole_until_another_word_is_picked() {
+    let saved = Content::Cloze(ClozeContent {
+        before: "Habit is the ".to_owned(),
+        after: " of society.".to_owned(),
+        accepted: words(&["enormous fly-wheel"]),
+        wrong: Vec::new(),
+    });
+    let mut draft = Draft::from_content(&saved);
+    assert_eq!(draft.content(0), Ok(saved));
+    let blanked: Vec<bool> = (0..7).map(|word| draft.blanks(word)).collect();
+    assert_eq!(blanked, [false, false, false, true, true, false, false]);
+
+    draft.blank = Some(4);
+    assert!(draft.blanks(4) && !draft.blanks(3));
+    let Ok(Content::Cloze(changed)) = draft.content(0) else {
+        panic!("not a cloze");
+    };
+    assert_eq!(changed.accepted, words(&["fly-wheel"]));
+}
