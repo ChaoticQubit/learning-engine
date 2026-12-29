@@ -61,6 +61,10 @@ fn answer(
     };
     for question in questions {
         match question {
+            Question::Label(page) => {
+                let label = document.label(page).map_err(Refusal::from);
+                frame::write_value(&mut output, &label)?;
+            }
             Question::Words(page) => words(document.as_ref(), page, &mut output)?,
             Question::Picture(page, side) => picture(document.as_ref(), page, side, &mut output)?,
         }

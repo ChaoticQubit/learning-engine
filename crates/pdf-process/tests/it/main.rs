@@ -1,3 +1,4 @@
+mod labels;
 mod lifetime;
 
 use std::path::PathBuf;

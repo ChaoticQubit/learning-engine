@@ -43,6 +43,14 @@ impl PdfDocument for Document {
         100
     }
 
+    fn label(&self, page: PageIndex) -> Result<Option<String>, PdfError> {
+        match page.get() {
+            0 => Ok(Some(self.text.clone())),
+            1 => Ok(None),
+            _ => Err(PdfError::Damaged),
+        }
+    }
+
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError> {
         match page.get() {
             0 => one_word(&self.text),

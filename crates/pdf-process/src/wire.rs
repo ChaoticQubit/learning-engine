@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
 pub(crate) enum Question {
+    Label(PageIndex),
     Words(PageIndex),
     Picture(PageIndex, u32),
 }
