@@ -6,17 +6,19 @@ use crate::page_name::place_name;
 use crate::place::Place;
 use crate::screens::icon::{Icon, Picture};
 use crate::screens::page::go_to::GoTo;
-use crate::screens::page::reader::{Asked, Reader};
+use crate::screens::page::reader::Reader;
 use crate::screens::page::sight::BAR;
+use crate::screens::page::word_bar::ask_here;
 
 /// What stays on the screen while a book is read: the way back, the page that
-/// is read and the one button that asks for questions about it.
+/// is read and the one button that asks for questions about it or the words
+/// picked.
 #[component]
 pub(crate) fn ReaderBar(labels: Rc<[Option<String>]>, jump: EventHandler<u32>) -> Element {
     let reader = use_context::<Reader>();
     let mut typing = use_signal(|| false);
     let at = (reader.at)();
-    let loaded = reader.held.read().get(&at).cloned().and_then(Result::ok);
+    let loaded = matches!(reader.held.read().get(&at), Some(Ok(_)));
     let open = reader
         .asked
         .read()
@@ -50,12 +52,8 @@ pub(crate) fn ReaderBar(labels: Rc<[Option<String>]>, jump: EventHandler<u32>) -
                 id: "ask-page",
                 class: if open { "make" } else { "make main" },
                 r#type: "button",
-                aria_disabled: loaded.is_none(),
-                onclick: move |_| {
-                    if let Some(loaded) = loaded.clone() {
-                        reader.ask(Asked { page: at, range: None, write: false, turn: 0, loaded });
-                    }
-                },
+                aria_disabled: !loaded,
+                onclick: move |_| ask_here(reader, at),
                 "Make questions"
             }
         }

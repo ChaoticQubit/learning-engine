@@ -40,6 +40,17 @@ pub(crate) fn WordBar(page: u32, loaded: Rc<Loaded>) -> Element {
     }
 }
 
+/// Asks for questions about the picked words, or about all of the page `at`
+/// when there are none.
+pub(crate) fn ask_here(reader: Reader, at: u32) {
+    let picked = *reader.picked.peek();
+    let on = picked.filter(|(_, picking)| picking.settled().is_some());
+    let page = on.map_or(at, |(page, _)| page);
+    if let Some(loaded) = reader.loaded(page) {
+        ask(reader, page, loaded, false);
+    }
+}
+
 /// Asks the panel for questions about the picked words of `page`, and lets
 /// them go, so that the bar does not stand over the next ones.
 fn ask(reader: Reader, page: u32, loaded: Rc<Loaded>, write: bool) {
