@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use contract::{LongestSide, PageIndex, PageView, PageWord, Picture};
+use contract::{LongestSide, PageIndex, PageSize, PageView, PageWord, Picture};
 use gateway_pdf::PdfDocument;
 
 use crate::LibraryError;
@@ -20,6 +20,10 @@ impl OpenBook {
 
     pub fn page_count(&self) -> u32 {
         self.document.page_count()
+    }
+
+    pub fn sizes(&self) -> Result<Vec<PageSize>, LibraryError> {
+        Ok(self.document.sizes()?)
     }
 
     pub fn page(&self, index: PageIndex) -> Result<PageView, LibraryError> {

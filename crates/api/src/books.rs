@@ -1,6 +1,6 @@
 use axum::Json;
 use axum::extract::{Extension, State};
-use contract::{AddedBook, BookCard, BookId, BookView, Scope, Section};
+use contract::{AddedBook, BookCard, BookId, BookView, PageSize, Scope, Section};
 use engine::Engine;
 use serde::Deserialize;
 
@@ -28,6 +28,13 @@ pub(crate) async fn list(
     Extension(scope): Extension<Scope>,
 ) -> Result<Json<Vec<BookCard>>, ApiError> {
     Ok(Json(engine.books().list(&scope).await?))
+}
+
+pub(crate) async fn sizes(
+    State(engine): State<Engine>,
+    OwnBook(scope, book): OwnBook,
+) -> Result<Json<Vec<PageSize>>, ApiError> {
+    Ok(Json(engine.books().sizes(&scope, book).await?))
 }
 
 pub(crate) async fn view(
