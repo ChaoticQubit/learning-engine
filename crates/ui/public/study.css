@@ -73,7 +73,6 @@
 
 .answer,
 .options,
-.compare,
 .source,
 .results {
   width: 100%;
@@ -147,39 +146,108 @@ kbd {
   transform: translateY(var(--lip));
 }
 
-.good {
-  width: fit-content;
+.answered .opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 3.25rem;
   padding: var(--gap-small) var(--space-3);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+  animation: tile var(--pop) var(--spring);
+}
+
+.answered .yes {
   background: var(--lit);
   color: var(--lit-ink);
   font-weight: var(--strong);
 }
 
-.bad {
-  color: var(--bad);
+.answered .no {
+  background: var(--out);
+  color: var(--out-ink);
 }
 
-.reason {
+.answered .part {
+  background: var(--part);
+  color: var(--part-ink);
+}
+
+.answered .given {
+  background: var(--here);
+  color: var(--ink);
+}
+
+.opt .icon {
+  flex: none;
+}
+
+.said {
+  font-size: var(--size-small);
+}
+
+@keyframes tile {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.walk .panel h2 {
+  width: fit-content;
   margin: 0;
-  font-size: var(--size-large);
-  overflow-wrap: anywhere;
+  font-size: var(--size-head);
 }
 
-.compare dt {
+.walk .panel h2.good,
+.walk .panel h2.partly,
+.walk .panel h2.bad {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-small);
+}
+
+.good {
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+.partly {
+  background: var(--part);
+  color: var(--part-ink);
+}
+
+.bad {
+  background: var(--out);
+  color: var(--out-ink);
+}
+
+.back {
+  margin: var(--space-1) 0 0;
   color: var(--quiet);
 }
 
-.compare dd {
-  margin: 0 0 var(--gap-small);
-  font-size: var(--size-large);
+.reason,
+.waiting {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
 .source blockquote {
   margin: 0;
-  padding-left: var(--gap);
-  border-left: 3px solid var(--glow);
+  padding: var(--space-3) var(--gap);
+  border-radius: var(--radius-small);
+  background: var(--ground);
+  text-decoration: underline 2px var(--glow);
+  text-underline-offset: 0.2em;
 }
 
 .results li {
@@ -244,6 +312,14 @@ kbd {
 
   .options {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answered .rest {
+    display: none;
+  }
+
+  .verdict > button {
+    width: 100%;
   }
 
   kbd {

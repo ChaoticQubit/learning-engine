@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use contract::{Ask, Grade, Ruling, StudyCards, Verdict};
+use contract::{Ask, StudyCards, Verdict};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
@@ -9,6 +9,7 @@ use crate::new_id::new_id;
 use crate::outgoing::{Outgoing, send};
 use crate::phase::Phase;
 use crate::screens::load::{Waiting, use_load};
+use crate::screens::study::answered::Answered;
 use crate::screens::study::asking::Asking;
 use crate::screens::study::attempt::{Attempt, use_attempt};
 use crate::screens::study::beside::Beside;
@@ -22,6 +23,7 @@ use crate::screens::study::verdict::Shown;
 use crate::screens::study::walk_strip::WalkStrip;
 use crate::session::Session;
 use crate::study::ask_text::ask_text;
+use crate::study::result::Tone;
 
 /// The most questions one round asks.
 const ROUND: u32 = 20;
@@ -91,16 +93,11 @@ fn announced(phase: &Phase) -> String {
 
 /// The mark, and after it why when the AI gave one.
 fn marked(verdict: &Verdict) -> String {
-    let Some(reading) = &verdict.reading else {
-        let right = verdict.grade == Grade::Good;
-        return if right { "Right." } else { "Not right." }.to_owned();
-    };
-    let mark = match reading.ruling {
-        Ruling::Right => "Right.",
-        Ruling::Partly => "Partly right.",
-        Ruling::Wrong => "Not right.",
-    };
-    format!("{mark} {}", reading.reason)
+    let mark = Tone::of(verdict).title();
+    match &verdict.reading {
+        Some(reading) => format!("{mark}. {}", reading.reason),
+        None => format!("{mark}."),
+    }
 }
 
 fn is_ruling(outgoing: &Outgoing) -> bool {
@@ -157,10 +154,11 @@ fn Card(session: Signal<Session>, step: Callback<Event>, attempt: Attempt) -> El
         }
         match phase {
             Phase::Asking => rsx! { Asking { session, step, attempt } },
-            Phase::Sending(pending) if is_ruling(&pending.outgoing) => rsx! {
-                AiReading { said: session.read().said().map(str::to_owned) }
+            Phase::Sending(pending) if is_ruling(&pending.outgoing) => rsx! { AiReading { session } },
+            Phase::Sending(_) => rsx! {
+                Answered { session }
+                Waiting { what: "the result" }
             },
-            Phase::Sending(_) => rsx! { Waiting { what: "the result" } },
             Phase::Failed(pending, why) => rsx! {
                 SendFailed { session, step, pending, why }
             },

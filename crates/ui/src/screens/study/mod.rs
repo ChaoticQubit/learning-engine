@@ -1,8 +1,8 @@
+mod answered;
 pub(crate) mod asking;
 pub(crate) mod attempt;
 mod beside;
 mod choices;
-pub(crate) mod compare;
 pub(crate) mod done;
 pub(crate) mod failed;
 pub(crate) mod focus;
@@ -10,6 +10,7 @@ pub(crate) mod keyboard;
 mod labels;
 pub(crate) mod last_word;
 mod more;
+mod passage;
 pub(crate) mod reading;
 pub(crate) mod studying;
 pub(crate) mod today;
