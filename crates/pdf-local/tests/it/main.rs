@@ -1,3 +1,4 @@
+mod doubled;
 mod pdf_file;
 mod words;
 

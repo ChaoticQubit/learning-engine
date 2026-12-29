@@ -22,7 +22,7 @@ fn text_of(content: &str) -> String {
 }
 
 /// Each case is what one line of the page shows, and the text read from it.
-fn reads(cases: &[(&str, &str)]) {
+pub(crate) fn reads(cases: &[(&str, &str)]) {
     for (shown, text) in cases {
         let content = format!("BT /F1 12 Tf 20 60 Td {shown} ET");
         assert_eq!(text_of(&content), *text, "{shown}");
