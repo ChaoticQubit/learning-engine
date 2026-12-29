@@ -25,7 +25,7 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
         .zip(verdict.book)
         .filter(|_| verdict.needs_rewrite && verdict.grade == Grade::Again);
     rsx! {
-        h1 { class, {title} }
+        h1 { class, aria_describedby: "question", {title} }
         Compare { said, verdict }
         if let Some((question, book)) = worn {
             Rewrite { book, question, saved: rewritten }

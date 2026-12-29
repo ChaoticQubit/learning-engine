@@ -3,7 +3,9 @@ use dioxus::prelude::*;
 
 use crate::place::Place;
 
-/// What the learner said over the solution, and the passage both come from.
+/// What the learner said over the solution, and the passage both come from. The
+/// link names its opener, because only then the new window gets the key of this
+/// one, and it leads nowhere but into the app.
 #[component]
 pub(crate) fn Compare(said: Option<String>, verdict: Verdict) -> Element {
     rsx! {
@@ -23,6 +25,7 @@ pub(crate) fn Compare(said: Option<String>, verdict: Verdict) -> Element {
                         a {
                             href: Place::Page { book, page: quote.page.get() }.address(),
                             target: "_blank",
+                            rel: "opener",
                             "Page {quote.page.get() + 1} of the book"
                         }
                     }

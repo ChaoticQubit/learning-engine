@@ -17,6 +17,7 @@ use crate::screens::study::keyboard::asked_by;
 use crate::screens::study::unsure::Unsure;
 use crate::screens::study::verdict::Shown;
 use crate::session::Session;
+use crate::study::ask_text::ask_text;
 
 /// The most questions one round asks.
 const ROUND: u32 = 20;
@@ -104,7 +105,12 @@ fn use_step(mut session: Signal<Session>) -> Callback<Event> {
 #[component]
 fn Card(session: Signal<Session>, step: Callback<Event>, attempt: Attempt) -> Element {
     let phase = session.read().phase().clone();
+    let asked = session.read().card().map(|card| ask_text(&card.ask));
+    let is_over = !matches!(phase, Phase::Asking | Phase::Done);
     rsx! {
+        if let Some(asked) = asked.filter(|_| is_over) {
+            p { id: "question", class: "asked", {asked} }
+        }
         match phase {
             Phase::Asking => rsx! { Asking { session, step, attempt } },
             Phase::Sending(_) => rsx! { Waiting { what: "the result" } },
