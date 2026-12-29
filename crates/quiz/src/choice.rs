@@ -1,6 +1,8 @@
+use std::collections::HashSet;
+
 use contract::{Ask, ChoiceContent};
 use serde::{Deserialize, Serialize};
-use text::{Closeness, Phrase};
+use text::composed;
 
 use crate::error::QuizError;
 use crate::format::{Format, Match, count_within, filled};
@@ -58,18 +60,8 @@ impl Format for Choice {
 }
 
 fn holds_a_repeat(options: &[String]) -> bool {
-    let phrases: Vec<Phrase> = options.iter().map(|option| Phrase::new(option)).collect();
-    let mut rest = phrases.as_slice();
-    while let Some((first, others)) = rest.split_first() {
-        if others
-            .iter()
-            .any(|other| first.compare(other) == Closeness::Same)
-        {
-            return true;
-        }
-        rest = others;
-    }
-    false
+    let mut seen = HashSet::new();
+    !options.iter().all(|option| seen.insert(composed(option)))
 }
 
 impl TryFrom<ChoiceContent> for Choice {

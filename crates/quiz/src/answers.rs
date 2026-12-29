@@ -32,8 +32,8 @@ impl<'a> Answers<'a> {
         &self.accepted[0]
     }
 
-    /// `different` is the judgement on a reply that is close to no answer. A slip
-    /// in a known wrong answer is still wrong when no accepted one is near.
+    /// Only a reply that is the same as an answer is judged by that alone.
+    /// `different` is the judgement on a reply near no accepted answer.
     pub(crate) fn check(self, reply: &str, different: Match) -> Match {
         let reply = Phrase::new(reply);
         let of = |texts: &[String]| {
@@ -41,11 +41,10 @@ impl<'a> Answers<'a> {
             closest(phrases.iter(), &reply)
         };
         match (of(self.accepted), of(self.wrong)) {
+            (_, Closeness::Same) => Match::Wrong,
+            (Closeness::Same, _) => Match::Right,
             _ if reply.is_empty() => Match::Wrong,
-            (_, Closeness::Same) | (Closeness::Different, Closeness::Typo) => Match::Wrong,
-            (Closeness::Different, Closeness::Different) => different,
-            (right, wrong) if wrong <= right => Match::Unclear,
-            (Closeness::Same | Closeness::Typo, _) => Match::Right,
+            (Closeness::Different, _) => different,
             _ => Match::Unclear,
         }
     }
