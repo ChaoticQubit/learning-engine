@@ -69,7 +69,7 @@ async (page, given) => {
         }
         return false;
       };
-      const all = [...document.querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0 && !cut(b));
+      const all = [...document.querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0 && b.checkVisibility() && !cut(b));
       const boxes = all.map((button) => [button.textContent, button.getBoundingClientRect()]);
       return boxes.flatMap(([name, a], at) =>
         boxes.slice(at + 1).flatMap(([other, b]) => {
