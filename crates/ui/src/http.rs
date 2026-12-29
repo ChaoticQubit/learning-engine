@@ -1,8 +1,9 @@
 use async_trait::async_trait;
 use contract::{
-    AddedBook, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
-    DraftQuestions, DraftsRequest, ErrorBody, Judgement, KEY_HEADER, KEY_SCHEME, ModelState,
-    NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply, StudyCards, Verdict,
+    AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
+    DraftQuestions, DraftsRequest, ErrorBody, JudgeRequest, Judgement, KEY_HEADER, KEY_SCHEME,
+    ModelState, NewQuestion, PageIndex, PageView, QuestionCard, QuestionId, Quote, Reply,
+    StudyCards, Verdict,
 };
 use gloo_net::Error;
 use gloo_net::http::Request;
@@ -104,6 +105,15 @@ impl Backend for HttpBackend {
 
     async fn answer(&self, reply: &Reply) -> Result<Verdict, BackendError> {
         post(&routes::answers(), reply).await
+    }
+
+    async fn ask_judge(
+        &self,
+        question: QuestionId,
+        answer: AnswerId,
+    ) -> Result<Verdict, BackendError> {
+        let asked = JudgeRequest { question };
+        post(&routes::answer_ruling(answer), &asked).await
     }
 
     async fn judge(&self, said: &Judgement) -> Result<Verdict, BackendError> {
