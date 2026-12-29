@@ -1,4 +1,5 @@
-use gateway_pdf::{LongestSide, PdfError, Picture};
+use contract::{LongestSide, Picture};
+use gateway_pdf::PdfError;
 use hayro::hayro_interpret::{InterpreterSettings, TransformExt};
 use hayro::hayro_syntax::page::Page;
 use hayro::kurbo::Affine;

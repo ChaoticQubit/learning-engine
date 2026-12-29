@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use contract::{CharRange, PageIndex, Rect};
-use gateway_pdf::{LongestSide, PdfDocument, PdfError, PdfReader};
+use contract::{CharRange, LongestSide, PageIndex, Rect};
+use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 use pdf_process::{Limits, ProcessPdf};
 
 /// Room for a busy computer; only the faults that must end use `SHORT`.

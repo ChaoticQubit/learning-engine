@@ -5,8 +5,8 @@ use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::Duration;
 
-use contract::{CharRange, PageIndex, Rect};
-use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, PdfReader, Picture, Word};
+use contract::{CharRange, LongestSide, PageIndex, Picture, Rect};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader, Word};
 
 /// Set when the program shall stay after its input has ended.
 pub(crate) static STAY: OnceLock<()> = OnceLock::new();

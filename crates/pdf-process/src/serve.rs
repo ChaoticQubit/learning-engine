@@ -4,8 +4,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread::Builder;
 use std::time::Duration;
 
-use contract::PageIndex;
-use gateway_pdf::{LongestSide, PdfDocument, PdfError, PdfReader};
+use contract::{LongestSide, PageIndex};
+use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 
 use crate::frame;
 use crate::wire::{Answer, Question, Refusal, Size, Text};

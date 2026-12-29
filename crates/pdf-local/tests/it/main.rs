@@ -2,7 +2,8 @@ mod doubled;
 mod pdf_file;
 mod words;
 
-use gateway_pdf::{LongestSide, PdfDocument, PdfError, Picture};
+use contract::{LongestSide, Picture};
+use gateway_pdf::{PdfDocument, PdfError};
 
 use pdf_file::{FIRST, Page, document, open, opened, page};
 

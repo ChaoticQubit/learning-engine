@@ -1,10 +1,8 @@
 use std::sync::Arc;
 use std::thread;
 
-use contract::{CharRange, PageIndex, Rect};
-use gateway_pdf::{
-    LongestSide, PageWords, PdfDocument, PdfError, PdfReader, Picture, ValueError, Word,
-};
+use contract::{CharRange, LongestSide, PageIndex, Picture, Rect};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader, ValueError, Word};
 
 const PAGE: &str = "Café naïve 漢字 🧪 end";
 
