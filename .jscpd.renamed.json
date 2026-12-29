@@ -1,0 +1,10 @@
+{
+  "format": ["rust"],
+  "minLines": 8,
+  "minTokens": 80,
+  "ignoreIdentifiers": true,
+  "ignore": ["**/tests/**"],
+  "reporters": ["console"],
+  "exitCode": 1,
+  "failOnEmpty": true
+}

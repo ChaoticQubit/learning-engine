@@ -1,0 +1,8 @@
+{
+  "format": ["rust"],
+  "minLines": 4,
+  "minTokens": 40,
+  "reporters": ["console"],
+  "exitCode": 1,
+  "failOnEmpty": true
+}
