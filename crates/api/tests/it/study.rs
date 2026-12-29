@@ -1,10 +1,14 @@
+use api::router;
 use axum::body::Body;
 use axum::http::{Request, header};
-use contract::{BookQuestions, BookScore, Grade, QuestionCard, QuestionState, StudyCards, Verdict};
+use contract::{
+    BookQuestions, BookScore, Grade, QuestionCard, QuestionState, Ruling, StudyCards, Verdict,
+};
 use serde_json::{Value, json};
+use testkit::ScriptedModel;
 use testkit::samples::id;
 
-use crate::{Answer, App, app_with_book, sent};
+use crate::{Answer, App, ByHeader, app_with_book, sent};
 
 const JSON: &str = "application/json";
 
@@ -191,4 +195,53 @@ async fn the_score_of_a_book_is_served() {
     let gone = app.get(&format!("/v1/books/{}/score", other.uuid())).await;
     assert_eq!(gone.status.as_u16(), 404, "{}", gone.json());
     assert_eq!(gone.json()["code"], "not-found");
+}
+
+fn ask_judge(number: u128) -> (String, String) {
+    let answer: contract::AnswerId = id(number);
+    let question: contract::QuestionId = id(5);
+    let path = format!("/v1/study/answers/{}/judge", answer.uuid());
+    (path, json!({ "question": question }).to_string())
+}
+
+/// Sends a reply the app cannot tell, and asks the judge about it.
+async fn replied_and_ruled(app: &App) -> Answer {
+    let answered = app.post("/v1/study/answers", JSON, reply(6, "Lyon")).await;
+    let _: Verdict = read(&answered);
+    let (path, body) = ask_judge(6);
+    app.post(&path, JSON, body).await
+}
+
+#[tokio::test]
+async fn a_judge_rules_on_a_saved_reply_and_says_why() {
+    let said = json!({"reason": "You named a city.", "verdict": "wrong"}).to_string();
+    let model = std::sync::Arc::new(ScriptedModel::saying([Ok(said)]));
+    let app = App::on(|engine| router(engine.with_judge(model.clone()), ByHeader));
+    let added = app.add_book("t", "a").await;
+    let book = added.book.id.uuid().to_string();
+    let added = app.post("/v1/questions", JSON, typed(5, &book)).await;
+    let _: QuestionCard = read(&added);
+
+    for _ in 0..2 {
+        let ruled: Verdict = read(&replied_and_ruled(&app).await);
+        let reading = ruled.reading.expect("what was said");
+        assert_eq!(ruled.grade, Grade::Again);
+        assert_eq!(
+            (reading.ruling, reading.reason.as_str()),
+            (Ruling::Wrong, "You named a city.")
+        );
+    }
+
+    assert_eq!(model.calls(), 1);
+    let (missing, body) = ask_judge(9);
+    let missing = app.post(&missing, JSON, body).await;
+    assert_eq!(missing.status.as_u16(), 404);
+}
+
+#[tokio::test]
+async fn without_a_model_a_ruling_is_refused_in_words() {
+    let (app, _book) = app_with_question().await;
+    let refused = replied_and_ruled(&app).await;
+    assert_eq!(refused.json()["code"], "no-model", "{}", refused.json());
+    assert_eq!(refused.json()["message"], "no model is set up");
 }
