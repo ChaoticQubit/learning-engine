@@ -15,6 +15,14 @@ pub struct StudyCard {
     pub ask: Ask,
 }
 
+/// The cards of one session.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StudyCards {
+    pub cards: Vec<StudyCard>,
+    /// Due questions that have no card because their content cannot be read.
+    pub left_out: u32,
+}
+
 /// What the learner replied. The screen makes `id`, so that sending the reply
 /// twice counts once.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

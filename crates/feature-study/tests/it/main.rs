@@ -5,10 +5,10 @@ mod refusals;
 use std::sync::Arc;
 
 use contract::{
-    BookId, CharRange, Help, Judgement, PageIndex, QuestionId, Quote, Reply, Scope, Timestamp,
-    Verdict,
+    BookId, CharRange, Help, Judgement, PageIndex, QuestionId, Quote, Reply, Scope, StudyCards,
+    Timestamp, Verdict,
 };
-use feature_study::{Cards, Study, StudyError};
+use feature_study::{Study, StudyError};
 use gateway_store::{Answer, Question, QuestionState, StudyStore};
 use testkit::samples::{id, question, scope};
 use testkit::{MemoryStore, run};
@@ -96,7 +96,7 @@ impl Desk {
         run(self.study.judge(&self.scope, at(minute), said))
     }
 
-    fn cards(&self, minute: i64, limit: u32) -> Result<Cards, StudyError> {
+    fn cards(&self, minute: i64, limit: u32) -> Result<StudyCards, StudyError> {
         run(self.study.cards(&self.scope, at(minute), limit))
     }
 

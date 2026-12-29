@@ -1,6 +1,6 @@
 use contract::{
     AnswerId, Ask, BookId, CharRange, Grade, Help, Judgement, PageIndex, QuestionId, Quote, Reply,
-    StudyCard, Timestamp, Verdict,
+    StudyCard, StudyCards, Timestamp, Verdict,
 };
 use pinned::{A, B, C, pinned, refusal, uuid};
 
@@ -42,6 +42,15 @@ fn a_card_holds_the_question_the_book_and_what_to_ask() {
     let json =
         format!(r#"{{"question":"{A}","book":null,"ask":{{"format":"typed","prompt":"p"}}}}"#);
     pinned(StudyCard { book: None, ..card }, &json);
+}
+
+#[test]
+fn the_cards_of_a_session_say_how_many_were_left_out() {
+    let cards = StudyCards {
+        cards: Vec::new(),
+        left_out: 2,
+    };
+    pinned(cards, r#"{"cards":[],"left_out":2}"#);
 }
 
 #[test]

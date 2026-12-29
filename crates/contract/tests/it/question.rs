@@ -1,6 +1,6 @@
 use contract::{
-    BookId, CharRange, Content, NewQuestion, Origin, PageIndex, QuestionCard, QuestionId,
-    QuestionState, Quote, TypedContent,
+    BookId, BookQuestions, CharRange, Content, NewQuestion, Origin, PageIndex, QuestionCard,
+    QuestionId, QuestionState, Quote, TypedContent,
 };
 use pinned::{A, B, pinned, refusal, uuid};
 
@@ -77,4 +77,13 @@ fn a_question_card_is_pinned_with_and_without_a_book() {
     };
     pinned(card.clone(), &json(&format!(r#""{B}""#)));
     pinned(QuestionCard { book: None, ..card }, &json("null"));
+}
+
+#[test]
+fn the_questions_of_a_book_say_how_many_cannot_be_read() {
+    let listed = BookQuestions {
+        cards: Vec::new(),
+        unreadable: 1,
+    };
+    pinned(listed, r#"{"cards":[],"unreadable":1}"#);
 }
