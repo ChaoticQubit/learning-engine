@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use contract::PageIndex;
+use contract::{LongestSide, PageIndex, Picture};
 
-use crate::{LongestSide, PageWords, PdfError, Picture};
+use crate::{PageWords, PdfError};
 
 /// Opens PDF files.
 /// Not async: a PDF is read on this machine, and the caller
