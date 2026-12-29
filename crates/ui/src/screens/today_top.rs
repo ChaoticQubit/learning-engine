@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::heading::Heading;
+use crate::screens::heading::Heading;
 
 /// The top of Today. It only shows, so that a look can replace it.
 #[component]

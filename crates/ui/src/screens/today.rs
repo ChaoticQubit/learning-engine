@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
-use crate::load::use_load;
 use crate::place::Place;
-use crate::today_top::TodayTop;
+use crate::screens::load::use_load;
+use crate::screens::today_top::TodayTop;
 
 /// The first screen.
 #[component]
