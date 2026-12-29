@@ -29,3 +29,13 @@ fn a_silent_program_is_said_not_to_be_running() {
         "The program is not running. Start it, then try again."
     );
 }
+
+#[test]
+fn a_book_that_takes_too_long_is_said_in_the_program_s_words() {
+    let why = BackendError::Answered(ErrorBody {
+        code: Code::Refused,
+        message: "reading this book takes too long".to_owned(),
+    });
+
+    assert_eq!(refusal(&why), "Reading this book takes too long.");
+}

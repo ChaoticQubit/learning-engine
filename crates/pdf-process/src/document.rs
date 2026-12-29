@@ -1,10 +1,11 @@
 use std::io;
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use contract::PageIndex;
 use gateway_pdf::{LongestSide, PageWords, PdfDocument, PdfError, Picture};
 
+use crate::limits::no_later_than;
 use crate::process::{Pipes, Process};
 use crate::wire::{Answer, Question, Size, Text};
 
@@ -13,14 +14,17 @@ pub(crate) struct ProcessDocument {
     process: Mutex<Option<Process>>,
     pages: u32,
     call: Duration,
+    /// No call waits past this.
+    end: Option<Instant>,
 }
 
 impl ProcessDocument {
-    pub(crate) fn new(process: Process, pages: u32, call: Duration) -> Self {
+    pub(crate) fn new(process: Process, pages: u32, call: Duration, end: Option<Instant>) -> Self {
         Self {
             process: Mutex::new(Some(process)),
             pages,
             call,
+            end,
         }
     }
 
@@ -31,7 +35,7 @@ impl ProcessDocument {
     ) -> Result<T, PdfError> {
         let mut held = self.process.lock().unwrap_or_else(PoisonError::into_inner);
         let mut process = held.take().ok_or(PdfError::Lost)?;
-        let answer = process.within(self.call, talk);
+        let answer = process.within(no_later_than(self.call, self.end), talk);
         let answer = answer.map_err(|_| PdfError::Lost)?;
         *held = Some(process);
         Ok(answer?)

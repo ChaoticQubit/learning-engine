@@ -167,6 +167,27 @@ fn a_program_that_ends_at_once_or_is_not_there_is_an_error() {
 }
 
 #[test]
+fn no_call_waits_past_the_end_given_at_the_open() {
+    let started = Instant::now();
+    let file = Arc::from(&b"a"[..]);
+
+    let document = reader().open_until(file, started + SHORT).expect("opened");
+
+    assert_eq!(text(document.as_ref(), 1), Err(PdfError::Lost));
+    assert!(started.elapsed() < LONG, "{:?}", started.elapsed());
+}
+
+#[test]
+fn an_open_does_not_wait_past_its_end() {
+    let end = Instant::now() + SHORT;
+
+    let opened = reader().open_until(Arc::from(&b"hang"[..]), end);
+
+    assert_eq!(opened.err(), Some(PdfError::Lost));
+    assert!(end.elapsed() < LONG - SHORT, "{:?}", end.elapsed());
+}
+
+#[test]
 fn much_error_output_does_not_block_the_answer() {
     let document = open(&reader(), "a").expect("a document");
 

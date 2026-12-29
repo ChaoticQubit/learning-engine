@@ -141,6 +141,7 @@ impl From<LibraryError> for EngineError {
             LibraryError::NoPages => Code::BadFile,
             LibraryError::BlankTitle
             | LibraryError::TitleTooLong
+            | LibraryError::TooSlow
             | LibraryError::NoWords
             | LibraryError::PassageTooLong => Code::Refused,
             _ => return Self::internal(),
