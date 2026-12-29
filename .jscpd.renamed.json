@@ -6,6 +6,7 @@
   "ignore": ["**/tests/**"],
   "ignorePattern": [
     "(?m)^(pub(\\([a-z]+\\))? )?use [^;]*;",
+    "(?m)^(pub(\\([a-z]+\\))? )?mod \\w+;",
     "(?m)^    (async )?fn \\w+\\([^{;]*[{;]"
   ],
   "reporters": ["console"],
