@@ -7,18 +7,25 @@ use crate::record::{column, damaged, failed, one};
 /// version.
 const STEPS: [&str; 1] = [include_str!("schema.sql")];
 
-/// The version and whether the file has tables, read in one step.
-const STAMP: &str = "SELECT user_version, EXISTS (SELECT 1 FROM sqlite_schema) AS filled
-    FROM pragma_user_version";
+/// The mark of this app in the header of its files. It never changes.
+const APPLICATION: i32 = 0x5B7A_19C4;
+
+/// Whose file it is, its version and whether it has tables, read in one step.
+const STAMP: &str = "SELECT application_id, user_version,
+    EXISTS (SELECT 1 FROM sqlite_schema) AS filled
+    FROM pragma_application_id, pragma_user_version";
 
 /// How many steps the file has, or `TooNew` when it has more than this app
-/// knows. Refuses tables without a version, which are of another program.
+/// knows. Refuses a file that has neither our mark nor is empty.
 pub(crate) fn known_version(connection: &Connection) -> Result<usize, StoreError> {
     let stamp = one(connection, STAMP, [], |row| {
-        Ok((column::<u32>(row, "user_version")?, column(row, "filled")?))
+        let application: i32 = column(row, "application_id")?;
+        let found: u32 = column(row, "user_version")?;
+        Ok((application, found, column(row, "filled")?))
     })?;
-    let (found, filled) = stamp.ok_or_else(|| damaged("the version"))?;
-    if found == 0 && filled {
+    let (application, found, filled) = stamp.ok_or_else(|| damaged("the version"))?;
+    let empty = (application, found, filled) == (0, 0, false);
+    if application != APPLICATION && !empty {
         let why = "the file belongs to another program".to_owned();
         return Err(StoreError::Unavailable(why));
     }
@@ -39,6 +46,9 @@ pub(crate) fn upgrade(connection: &mut Connection) -> Result<(), StoreError> {
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(failed)?;
     let done = known_version(&transaction)?;
+    transaction
+        .pragma_update(None, "application_id", APPLICATION)
+        .map_err(failed)?;
     for (version, step) in (1_u32..).zip(STEPS).skip(done) {
         transaction.execute_batch(step).map_err(failed)?;
         transaction

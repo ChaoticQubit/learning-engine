@@ -175,6 +175,7 @@ fn drained(store: &SqliteStore) -> Vec<JobId> {
 fn leaves_a_file_of_a_newer_version_byte_for_byte() {
     for mode in ["delete", "wal"] {
         let file = file();
+        drop(open(&file.path));
         let newer = raw(&file.path);
         let script = format!(
             "PRAGMA journal_mode = {mode}; CREATE TABLE later(x); PRAGMA user_version = 7;"
@@ -191,6 +192,7 @@ fn leaves_a_file_of_a_newer_version_byte_for_byte() {
 #[test]
 fn leaves_the_log_a_newer_app_did_not_copy_into_its_file() {
     let (live, crashed) = (file(), file());
+    drop(open(&live.path));
     let newer = raw(&live.path);
     let script = "PRAGMA journal_mode = wal; CREATE TABLE later(x); PRAGMA user_version = 7;";
     newer.execute_batch(script).unwrap();
@@ -217,14 +219,20 @@ fn refuses_a_file_that_is_no_database_and_a_missing_folder() {
 
 #[test]
 fn leaves_the_database_of_another_program_byte_for_byte() {
-    let file = file();
-    raw(&file.path)
-        .execute_batch("CREATE TABLE theirs(x)")
-        .unwrap();
-    let before = fs::read(&file.path).unwrap();
-    let why = "the file belongs to another program".to_owned();
-    assert_eq!(refusal(&file.path), StoreError::Unavailable(why));
-    assert_eq!(fs::read(&file.path).unwrap(), before);
+    let theirs = [
+        "CREATE TABLE theirs(x)",
+        "CREATE TABLE theirs(x); PRAGMA user_version = 1",
+        "CREATE TABLE theirs(x); PRAGMA user_version = 7",
+        "PRAGMA application_id = 5",
+    ];
+    for script in theirs {
+        let file = file();
+        raw(&file.path).execute_batch(script).unwrap();
+        let before = fs::read(&file.path).unwrap();
+        let why = "the file belongs to another program".to_owned();
+        assert_eq!(refusal(&file.path), StoreError::Unavailable(why));
+        assert_eq!(fs::read(&file.path).unwrap(), before, "{script}");
+    }
 }
 
 #[test]
