@@ -1321,6 +1321,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "feature-judge"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "gateway-model",
+ "serde",
+ "serde_json",
+ "testkit",
+ "tokio",
+]
+
+[[package]]
 name = "feature-library"
 version = "0.0.0"
 dependencies = [

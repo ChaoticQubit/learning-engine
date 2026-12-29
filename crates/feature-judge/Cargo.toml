@@ -1,0 +1,23 @@
+[package]
+name = "feature-judge"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+contract = { path = "../contract" }
+gateway-model = { path = "../gateway-model" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints]
+workspace = true

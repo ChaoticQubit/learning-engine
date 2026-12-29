@@ -1,5 +1,8 @@
 use std::collections::VecDeque;
+use std::future::{pending, poll_fn};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
+use std::task::Poll;
 
 use async_trait::async_trait;
 use gateway_model::{Completion, Model, ModelError, Prompt, Usage};
@@ -10,6 +13,7 @@ pub struct ScriptedModel {
     replies: Mutex<VecDeque<Result<String, ModelError>>>,
     asked: Mutex<Vec<Prompt>>,
     silent: bool,
+    held: AtomicBool,
 }
 
 impl ScriptedModel {
@@ -27,6 +31,29 @@ impl ScriptedModel {
             silent: true,
             ..Self::saying(replies)
         }
+    }
+
+    /// Like [`Self::saying`], but no call ends before [`Self::release`].
+    pub fn held(replies: impl IntoIterator<Item = Result<String, ModelError>>) -> Self {
+        Self {
+            held: AtomicBool::new(true),
+            ..Self::saying(replies)
+        }
+    }
+
+    pub fn release(&self) {
+        self.held.store(false, Ordering::SeqCst);
+    }
+
+    async fn released(&self) {
+        poll_fn(|context| {
+            if self.held.load(Ordering::SeqCst) {
+                context.waker().wake_by_ref();
+                return Poll::Pending;
+            }
+            Poll::Ready(())
+        })
+        .await;
     }
 
     /// The prompts of the calls so far.
@@ -47,9 +74,10 @@ fn locked<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Model for ScriptedModel {
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
         locked(&self.asked).push(prompt.clone());
+        self.released().await;
         let next = locked(&self.replies).pop_front();
         if next.is_none() && self.silent {
-            std::future::pending::<()>().await;
+            pending::<()>().await;
         }
         let reply = next.expect("no reply was scripted for this call");
         Ok(Completion {
