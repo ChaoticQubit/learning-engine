@@ -7,6 +7,7 @@ use crate::http::HttpBackend;
 use crate::kept_key;
 use crate::place::Place;
 use crate::screens::address::use_place;
+use crate::screens::book::book_screen::BookScreen;
 use crate::screens::books::Books;
 use crate::screens::page::page_screen::PageScreen;
 use crate::screens::questions::list::QuestionList;
@@ -30,6 +31,12 @@ fn App() -> Element {
                 Place::Today => rsx! { Today {} },
                 Place::Books => rsx! { Books {} },
                 Place::Study => rsx! { Study {} },
+                Place::Book { book } => rsx! {
+                    for book in [book] {
+                        BookScreen { key: "{book.uuid()}", book }
+                    }
+                },
+                Place::Pick | Place::Chosen => rsx! {},
                 Place::Questions { book } => rsx! {
                     for book in [book] {
                         QuestionList { key: "{book.uuid()}", book }
