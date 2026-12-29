@@ -1,0 +1,59 @@
+use capture::{CaptureError, Frame, PageWords, ReadLine, find_marks, flatten};
+
+use crate::page::{HEIGHT, Page, Stroke, WIDTH, underline, words};
+use crate::underline::{COUNT, underlined};
+
+fn refused(lines: &[ReadLine]) -> CaptureError {
+    let picture = Page::new().picture();
+    let frame = Frame {
+        picture: &picture,
+        lines,
+    };
+    flatten(&frame, false).expect_err("such lines are refused")
+}
+
+#[test]
+fn a_word_read_far_outside_the_picture_is_refused() {
+    let mut lines = Page::new().lines;
+    lines[2].words[1].corners[1] = [3.0 * WIDTH as f32, 40.0];
+    assert_eq!(refused(&lines), CaptureError::Corner);
+}
+
+#[test]
+fn more_lines_than_a_page_can_hold_are_refused() {
+    let line = ReadLine {
+        words: Vec::new(),
+        ..Page::new().lines[0].clone()
+    };
+    let lines = vec![line; 1_001];
+    assert_eq!(refused(&lines), CaptureError::TooManyLines { lines: 1_001 });
+}
+
+#[test]
+fn a_line_as_tall_as_half_the_picture_is_passed_over() {
+    let mut page = Page::new();
+    underline(&mut page, 3, [1, 4], Stroke::PENCIL);
+    let mut tall = page.lines[0].clone();
+    let foot = HEIGHT as f32 / 2.0;
+    tall.corners = [[0.0, 0.0], [800.0, 0.0], [800.0, foot], [0.0, foot]];
+    for word in &mut tall.words {
+        word.page_word = None;
+        word.corners = tall.corners;
+    }
+    page.lines.push(tall);
+    assert_eq!(underlined(&page), [words(3, [1, 4])]);
+    let picture = page.picture();
+    let frame = Frame {
+        picture: &picture,
+        lines: &page.lines[9..],
+    };
+    let all = PageWords {
+        count: COUNT,
+        furniture: &[],
+    };
+    assert_eq!(find_marks(&[frame], &all).expect("within the limits"), []);
+    assert_eq!(
+        flatten(&frame, false).expect("within the limits").picture,
+        picture
+    );
+}

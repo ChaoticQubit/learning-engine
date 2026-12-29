@@ -1,7 +1,7 @@
 use super::curve_fit::Profile;
 use super::curve_fit::{fit, knots};
 use super::ink::Ink;
-use super::numbers::baseline as number;
+use super::numbers::{baseline as number, limit};
 use super::quantile::middle;
 use super::reading::Point;
 use super::reading::ReadLine;
@@ -34,7 +34,8 @@ fn lay_line(ink: &Ink, source: usize, line: &ReadLine, page: &[(f32, f32)]) -> O
     });
     let boxes = middle(sides.collect());
     let small = length < number::SHORTEST_LINE || boxes < number::SHORTEST_LINE;
-    if small || dx.abs() < dy.abs() {
+    let tall = boxes > ink.height as f32 * limit::BOX_OF_HEIGHT;
+    if small || tall || dx.abs() < dy.abs() {
         return None;
     }
     let along = [dx / length, dy / length];

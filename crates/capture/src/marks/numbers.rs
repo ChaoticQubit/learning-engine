@@ -3,7 +3,11 @@ pub(crate) mod limit {
     pub(crate) const PIXELS: u64 = 12_000_000;
     pub(crate) const SHORTEST_SIDE: u32 = 32;
     pub(crate) const WORDS: usize = 4_000;
-    pub(crate) const CORNER: f32 = 100_000.0;
+    pub(crate) const LINES: usize = 1_000;
+    /// How far outside a picture a corner may lie, in its longest sides.
+    pub(crate) const OUTSIDE: f32 = 0.25;
+    /// A line box taller than this share of the picture is no line of text.
+    pub(crate) const BOX_OF_HEIGHT: f32 = 0.25;
     pub(crate) const FRAMES: usize = 3;
     pub(crate) const PAGE_WORDS: usize = 20_000;
 }
