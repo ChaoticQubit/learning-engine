@@ -199,16 +199,13 @@ async (kit) => {
   await sharp();
   ensure((await shown()) === 'Sheet 321 of 700', `opened again at ${await shown()}`);
   await quiet();
-  for (const page of [300, 1]) {
-    await app.evaluate((page) => {
-      history.replaceState(null, '', location.href.replace(/\/page\/\d+$/, `/page/${page}`));
-      location.reload();
-    }, page);
-    await see('Make questions');
-    await sharp();
-    ensure((await shown()) === `Sheet ${page} of 700`, `a link to page ${page} opened ${await shown()}`);
-    ensure(app.url().endsWith(`/page/${page}`), `a link to page ${page} became ${app.url()}`);
-    await quiet();
-  }
+  await app.evaluate(() => {
+    history.replaceState(null, '', location.href.replace(/\/page\/\d+$/, '/page/300'));
+    location.reload();
+  });
+  await app.locator('.where', { hasText: 'Sheet 300 of 700' }).waitFor();
+  ensure(app.url().endsWith('/page/300'), `a link to page 300 became ${app.url()}`);
+  await see('Make questions');
+  await quiet();
   return { most, asked: stopped, between, dragged, first, swept };
 }

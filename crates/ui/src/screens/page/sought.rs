@@ -9,7 +9,8 @@ use crate::screens::page::reader::Reader;
 use crate::screens::page::sight::Sight;
 
 /// Marks the passage of a question and brings it into the upper third of the
-/// window. `page` is where the address says it starts.
+/// window, unless another page is read by then. `page` is where the address says
+/// it starts.
 pub(crate) async fn seek(
     backend: Rc<dyn Backend>,
     mut reader: Reader,
@@ -22,6 +23,9 @@ pub(crate) async fn seek(
         .find(|(on, _)| *on == page)
         .map(|(_, place)| *place);
     reader.sought.set(places);
+    if *reader.at.peek() != page {
+        return;
+    }
     if let (Some(place), Some(sight)) = (first, Sight::now()) {
         let spot = Position {
             page,
