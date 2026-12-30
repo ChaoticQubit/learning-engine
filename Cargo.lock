@@ -51,6 +51,7 @@ dependencies = [
  "contract",
  "gateway-analytics",
  "testkit",
+ "testkit-analytics",
  "testkit-shared",
  "uuid",
 ]

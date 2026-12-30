@@ -1,13 +1,26 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use contract::{Day, Label, Measure, Period, Shape, Timestamp, Unit};
 use gateway_analytics::Fact;
+use uuid::Uuid;
 
 use crate::splits::SPLITS;
 
+mod days;
+mod lapses;
+mod pace;
 mod questions;
+mod share;
+mod time;
 
-const MEASURES: &[&dyn Measuring] = &[&questions::Questions];
+const MEASURES: &[&dyn Measuring] = &[
+    &time::Time,
+    &questions::Questions,
+    &share::Share,
+    &pace::Pace,
+    &lapses::Lapses,
+    &days::DaysInARow,
+];
 
 /// What one fact adds to its row.
 #[derive(Default)]
@@ -44,11 +57,19 @@ impl Sum {
     pub(crate) fn recall(&mut self, mark: Mark) {
         self.days.extend(mark.day);
     }
+
+    /// `scale` times the total for each fact, to the nearest whole number.
+    pub(crate) fn mean(&self, scale: i64) -> i64 {
+        let whole = self.total.saturating_mul(scale);
+        whole.saturating_add(self.count / 2) / self.count.max(1)
+    }
 }
 
 /// The questions that the answers a card has seen show as known.
 #[derive(Default)]
-pub(crate) struct Earlier {}
+pub(crate) struct Earlier {
+    pub(crate) known: HashSet<Uuid>,
+}
 
 /// Which facts, up to the last day of the period, a measure is given.
 #[derive(Clone, Copy, PartialEq, Eq)]

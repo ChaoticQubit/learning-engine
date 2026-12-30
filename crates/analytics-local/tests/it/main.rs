@@ -1,11 +1,15 @@
+mod measures;
+mod speed;
 mod splits;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use analytics_local::LocalAnalytics;
 use contract::{Card, Cell, Day, Filter, Period, Timestamp, Topic, UtcOffset};
 use gateway_analytics::{Analytics, CardRefused, Fact, NewFact};
 use testkit::run;
+use testkit_analytics::check_engine;
 use testkit_shared::id;
 pub(crate) use testkit_shared::{label, mine, topic};
 
@@ -190,6 +194,38 @@ fn named(name: &str) -> Cell {
 }
 
 #[test]
+fn the_engine_passes_the_shared_set() {
+    assert_eq!(
+        run(check_engine(|| Arc::new(LocalAnalytics::default()))),
+        Ok(())
+    );
+}
+
+#[test]
+fn time_is_the_time_on_questions_solutions_and_pages() {
+    let engine = holding(&hand_made());
+    assert_eq!(rows(&engine, "time", &[]), [[number(250_000)]]);
+    assert_eq!(
+        rows(&engine, "time", &["day"]),
+        [
+            [dated(3, 4), number(95_000)],
+            [dated(3, 5), number(40_000)],
+            [dated(3, 11), number(70_000)],
+            [dated(4, 1), number(15_000)],
+            [dated(4, 2), number(30_000)],
+        ]
+    );
+    assert_eq!(
+        rows(&engine, "time", &["practice"]),
+        [
+            [named("due"), number(165_000)],
+            [named("picked"), number(40_000)],
+            [named("test"), number(45_000)],
+        ]
+    );
+}
+
+#[test]
 fn a_question_counts_on_the_learners_day_with_or_without_a_time() {
     let engine = holding(&hand_made());
     assert_eq!(rows(&engine, "questions", &[]), [[number(7)]]);
@@ -219,4 +255,22 @@ fn a_filter_the_engine_cannot_read_is_refused_and_the_rest_answered() {
         got,
         [Err(CardRefused::UnfitFilter), Ok(vec![vec![number(1)]])]
     );
+}
+
+#[test]
+fn a_filter_takes_the_value_of_any_split() {
+    let engine = holding(&hand_made());
+    let cases = [
+        ("weekday", Cell::Number(0), 4),
+        ("hour", Cell::Number(8), 3),
+        ("length", Cell::Number(15), 2),
+        ("week", dated(3, 6), 4),
+        ("month", dated(4, 30), 2),
+        ("chapter", Cell::Nothing, 2),
+    ];
+    for (split, value, questions) in cases {
+        let filter = Filter::new(label(split), value);
+        let got = answered(&engine, &[card("questions", &[], spring(), &[filter])]);
+        assert_eq!(got, [Ok(vec![vec![number(questions)]])], "{split}");
+    }
 }
