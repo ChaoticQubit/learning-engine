@@ -19,12 +19,15 @@ pub struct Shot {
     pub blank: bool,
 }
 
+/// The first bytes of a drawn film, which begins as an MP4 does.
+pub(super) const HEAD: &str = "\0\0\0\u{8}ftyp\ndrawn\n";
+
 /// The bytes of a video file that [`DrawnVideos`](super::DrawnVideos) reads.
 pub fn film(shots: &[Shot]) -> Vec<u8> {
     let told_apart = shots.iter().all(|shot| shot.page < PAGES);
     assert!(told_apart, "the paper tells {PAGES} pages apart");
     let lines = shots.iter().map(written);
-    format!("drawn\n{}", lines.collect::<String>()).into_bytes()
+    format!("{HEAD}{}", lines.collect::<String>()).into_bytes()
 }
 
 fn written(shot: &Shot) -> String {

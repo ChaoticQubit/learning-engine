@@ -67,7 +67,7 @@ pub(crate) fn remove_copy(folder: &Path, video: CaptureId) {
 }
 
 /// A copy of this name is complete.
-fn copy_of(folder: &Path, video: CaptureId) -> PathBuf {
+pub(crate) fn copy_of(folder: &Path, video: CaptureId) -> PathBuf {
     folder.join(format!("video-{}", video.uuid()))
 }
 
@@ -78,7 +78,7 @@ fn write_closed(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// An empty file that no other user can read.
-fn closed_file(path: &Path) -> io::Result<File> {
+pub(crate) fn closed_file(path: &Path) -> io::Result<File> {
     let file = File::create(path)?;
     #[cfg(unix)]
     file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
