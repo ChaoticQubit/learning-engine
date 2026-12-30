@@ -101,8 +101,8 @@ impl Drawing {
             .collect();
         let inside = first.inside.intersection(&second.inside);
         let possible = doubted(&first, &second, &kept, &at);
-        let mut seen = first.lines.values().chain(second.lines.values());
-        let arrows = seen.any(|heads| !heads.is_empty());
+        let seen = first.lines.values().chain(second.lines.values());
+        let arrows = seen.flatten().any(|head| *head != Head::Plain);
         let inside = inside
             .filter_map(|(inner, outer)| {
                 Some(Inside {
@@ -181,11 +181,12 @@ fn part(first: &DrawingReading, second: &DrawingReading, own: &str) -> Part {
     }
 }
 
+/// A plain line beside an arrow may lead either way.
 fn line(first: usize, second: usize, heads: &BTreeSet<Head>) -> Line {
     let (from, to, way) = match Vec::from_iter(heads)[..] {
-        [] => (first, second, Way::Unmarked),
         [Head::ToSecond] => (first, second, Way::One),
         [Head::ToFirst] => (second, first, Way::One),
+        _ if heads.contains(&Head::Plain) => (first, second, Way::Unmarked),
         _ => (first, second, Way::Both),
     };
     Line { from, to, way }

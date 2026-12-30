@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use super::{GraphReading, PanelReading, SeriesReading};
 use crate::share::{Apart, Share};
 
-/// The part of the axis that a step has to be wider than.
+/// The part of the range of a panel's values that a step has to be wider than.
 const CLEAR: f64 = 0.05;
 
 /// What the two readings give for one point.
@@ -61,8 +61,9 @@ impl Panel {
         &self.steps
     }
 
-    /// Whether `more` is above `less` by more than a twentieth of the axis and
-    /// than twice what the readings of the two are apart.
+    /// Whether `more` is above `less` by more than a twentieth of the range
+    /// of the panel's values and than twice what the readings of the two are
+    /// apart.
     pub fn over(&self, more: Value, less: Value) -> bool {
         let unsure = 2.0 * (more.spread() + less.spread());
         more.middle() - less.middle() > self.clear.max(unsure)
@@ -81,7 +82,7 @@ pub struct Graph {
 impl Graph {
     /// Keeps the points that both readings hold. Panels are matched by their
     /// order, as a model titles them anew each time. The share counts the
-    /// points whose two values are within a twentieth of the axis.
+    /// points whose two values are within a twentieth of the range of the values.
     pub fn agreed(first: GraphReading, second: GraphReading) -> Result<Self, Apart> {
         let pairs = first.panels.iter().zip(&second.panels);
         let panels: Vec<Panel> = pairs.filter_map(|(a, b)| panel(a, b)).collect();

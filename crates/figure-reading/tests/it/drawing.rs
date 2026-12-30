@@ -76,6 +76,24 @@ fn drops_a_line_with_a_head_that_only_one_reading_saw() {
 }
 
 #[test]
+fn takes_an_arrow_beside_a_plain_line_for_no_sure_way() {
+    let mixed = reply(
+        &PARTS,
+        &[
+            ("Pump", "Tank", "to"),
+            ("Tank", "Pump", "none"),
+            ("Tank", "Valve", "to"),
+        ],
+    );
+    let arrow = reply(&PARTS, &[("Pump", "Tank", "to"), ("Tank", "Valve", "to")]);
+    let one = drawing(&mixed, &arrow);
+    assert_eq!(lines(&one), ["Tank -> Valve"]);
+    assert_eq!(one.possible().len(), 1);
+    let both = drawing(&mixed, &mixed);
+    assert_eq!(lines(&both), ["Pump -- Tank", "Tank -> Valve"]);
+}
+
+#[test]
 fn takes_two_arrows_against_each_other_for_both_ways() {
     let two = reply(&PARTS, &[("Pump", "Tank", "to"), ("Tank", "Pump", "to")]);
     assert_eq!(lines(&drawing(&two, &two)), ["Pump <-> Tank"]);

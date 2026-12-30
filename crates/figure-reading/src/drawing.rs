@@ -20,6 +20,8 @@ enum Head {
     ToSecond,
     ToFirst,
     Both,
+    /// A line without any.
+    Plain,
 }
 
 struct Listed {
@@ -107,13 +109,13 @@ impl DrawingReading {
         let forward = from < to;
         let pair = if forward { (from, to) } else { (to, from) };
         let head = match arrow.get("heads")?.as_str()? {
-            "to" if forward => Some(Head::ToSecond),
-            "to" => Some(Head::ToFirst),
-            "both" => Some(Head::Both),
-            "none" => None,
+            "to" if forward => Head::ToSecond,
+            "to" => Head::ToFirst,
+            "both" => Head::Both,
+            "none" => Head::Plain,
             _ => return None,
         };
-        self.lines.entry(pair).or_default().extend(head);
+        self.lines.entry(pair).or_default().insert(head);
         Some(true)
     }
 
