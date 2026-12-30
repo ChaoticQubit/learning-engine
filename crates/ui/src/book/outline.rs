@@ -56,10 +56,13 @@ impl Outline {
     }
 
     /// The sections with questions to stand on a trail: those at the top, or
-    /// those inside a single one that wraps the book.
+    /// those inside a single one that wraps the book and is no chapter.
     pub fn stops(&self) -> Vec<usize> {
         let mut stops = self.practised(None);
         while let &[only] = stops.as_slice() {
+            if self.kind(only) == "chapter" {
+                break;
+            }
             let below = self.practised(Some(only));
             if below.is_empty() {
                 break;

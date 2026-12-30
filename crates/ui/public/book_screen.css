@@ -1,0 +1,151 @@
+.book {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  border: var(--edge) solid var(--raise-edge);
+  box-shadow: 0 var(--lip) 0 var(--raise-edge);
+}
+
+.book:hover {
+  background: var(--raise-hover);
+}
+
+.book:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.book > .cover {
+  grid-row: 1 / span 2;
+}
+
+.book > .score {
+  grid-column: 2;
+}
+
+.book > .score button {
+  position: relative;
+  z-index: 1;
+}
+
+.book > .icon {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+a.book-title {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.book-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+a.book-title:focus-visible {
+  outline: 0;
+}
+
+.book-land .head h1,
+.book-land .head p {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.land.today.book-land .head {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  padding-block: var(--gap-small);
+}
+
+.book-land .plate:empty {
+  display: none;
+}
+
+button.sign {
+  position: absolute;
+  z-index: 3;
+  top: 76%;
+  display: block;
+  max-width: 22%;
+  padding-block: 0;
+  line-height: var(--target);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+button.sign:hover {
+  transform: translateX(-50%);
+}
+
+button.sign[aria-expanded="true"] {
+  background: var(--here);
+}
+
+button.sign.first {
+  left: 38%;
+}
+
+button.sign.second {
+  left: 62%;
+}
+
+button.sign.third {
+  left: 86%;
+}
+
+.book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-5) var(--gap);
+}
+
+.book-actions h2 {
+  margin: 0 auto 0 0;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.book-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 40rem) {
+  .book-actions {
+    justify-content: flex-start;
+  }
+
+  .book-actions h2 {
+    flex-basis: 100%;
+  }
+
+  button.sign {
+    max-width: 22%;
+    padding-inline: var(--gap-small);
+  }
+
+  button.sign.first {
+    left: 37%;
+  }
+
+  button.sign.third {
+    left: 87%;
+  }
+}
