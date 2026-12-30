@@ -81,7 +81,10 @@ impl Figure<'_> {
         let width = self.other();
         match self.draw(width, &[]) {
             Some(picture) => Some(agreed(&one, &place(&picture, width)?)),
-            None => Some(one),
+            None => {
+                let covers = one.into_iter();
+                Some(covers.map(|place| Ok(place?.cover())).collect())
+            }
         }
     }
 
