@@ -3,8 +3,16 @@
 
 mod area;
 mod blocks;
+mod captions;
+mod limits;
 mod lines;
+mod listed;
 pub mod parts;
+mod text;
 mod words;
 
+pub use limits::{
+    LEAST_SIDE, MOST_AROUND_LETTERS, MOST_CAPTION_LETTERS, MOST_CAPTIONS, MOST_FIGURES,
+    MOST_HELD_LETTERS, MOST_LOOSE, MOST_MENTIONS, MOST_NAMED, MOST_SENTENCE_LETTERS,
+};
 pub use words::Kind;
