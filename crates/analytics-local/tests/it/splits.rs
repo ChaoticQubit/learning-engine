@@ -1,6 +1,9 @@
-use contract::{Cell, Period};
+use contract::{Cell, Filter, Period};
 
-use crate::{about, answered, card, dated, day, hand_made, holding, named, number, rows};
+use crate::{
+    about, answered, card, dated, day, fact, hand_made, holding, label, local, named, number, rows,
+    spring, topic,
+};
 
 fn counted(split: &str) -> Vec<Vec<Cell>> {
     rows(&holding(&hand_made()), "questions", &[split])
@@ -70,6 +73,19 @@ fn a_fact_without_the_topic_of_a_split_is_in_a_row_of_nothing() {
             (round(5), 1)
         ])
     );
+}
+
+#[test]
+fn a_filter_by_topic_keeps_the_row_of_that_topic() {
+    let nested = vec![topic("section", 1), topic("section", 2)];
+    let engine = holding(&[fact(1, local(0, 8, 0, 0), nested, "result=right")]);
+    let section = |id| about("section", id);
+    let row = pairs([(section(1), 1)]);
+    assert_eq!(rows(&engine, "questions", &["section"]), row);
+    let within = |id| Filter::new(label("section"), section(id));
+    let cards = [vec![within(1)], vec![within(2)], vec![within(1), within(2)]]
+        .map(|filters| card("questions", &["section"], spring(), &filters));
+    assert_eq!(answered(&engine, &cards), [Ok(row), Ok(vec![]), Ok(vec![])]);
 }
 
 #[test]

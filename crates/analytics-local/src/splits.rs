@@ -21,13 +21,13 @@ pub(crate) enum Key<'a> {
 }
 
 impl Key<'_> {
-    /// Whether a row of this key holds `cell`, which no topic or day is asked
-    /// for here.
+    /// Whether a row of this key holds `cell`, which no day is asked for here.
     pub(crate) fn is(self, cell: &Cell) -> bool {
         match (self, cell) {
             (Self::Nothing, Cell::Nothing) => true,
             (Self::Number(number), Cell::Number(other)) => number == *other,
             (Self::Label(label), Cell::Label(other)) => label == other,
+            (Self::Topic(kind, id), Cell::Topic(other)) => *kind == other.kind && id == other.id,
             _ => false,
         }
     }
