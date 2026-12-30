@@ -10,6 +10,16 @@ fn words_are_cut_at_space_and_punctuation() {
 }
 
 #[test]
+fn the_punctuation_of_every_script_cuts_words() {
+    for between in
+        "\u{60c}\u{61b}\u{61f}\u{6d4}\u{5be}\u{589}\u{387}\u{1362}\u{2192}\u{20ac}\u{30fb}".chars()
+    {
+        let text = format!("خلية{between}نواة");
+        assert_eq!(words(&text), ["خلية", "نواة"], "{between:?}");
+    }
+}
+
+#[test]
 fn a_word_is_taken_once_whatever_its_capitals() {
     assert_eq!(words("Cell cell CELL"), ["Cell"]);
 }
@@ -32,7 +42,7 @@ fn a_script_without_spaces_is_searched_in_pairs() {
 
 #[test]
 fn a_text_without_a_word_has_none() {
-    for text in ["", "  ", "*-()\"\"", "。，"] {
+    for text in ["", "  ", "*-()\"\"", "。，", "\u{61f}", "\u{2764}\u{fe0f}"] {
         assert!(words(text).is_empty(), "{text}");
     }
 }

@@ -1569,6 +1569,7 @@ dependencies = [
  "async-trait",
  "contract",
  "registry",
+ "unicode-normalization",
  "uuid",
 ]
 

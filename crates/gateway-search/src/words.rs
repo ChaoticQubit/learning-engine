@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 use std::ops::RangeInclusive;
 
+use unicode_normalization::char::is_combining_mark;
+
 /// Thai, Lao, Myanmar, Khmer, kana and Chinese letters, whose words stand
 /// without spaces.
 const JOINED: [RangeInclusive<char>; 9] = [
@@ -15,30 +17,24 @@ const JOINED: [RangeInclusive<char>; 9] = [
     '\u{30000}'..='\u{3ffff}',
 ];
 
-/// Punctuation outside ASCII. The joiners U+200B to U+200D stay in words.
-const MARKS: [RangeInclusive<char>; 11] = [
-    '\u{a1}'..='\u{bf}',
-    '\u{d7}'..='\u{d7}',
-    '\u{f7}'..='\u{f7}',
-    '\u{964}'..='\u{965}',
-    '\u{2000}'..='\u{200a}',
-    '\u{200e}'..='\u{206f}',
-    '\u{3000}'..='\u{303f}',
-    '\u{ff01}'..='\u{ff0f}',
-    '\u{ff1a}'..='\u{ff20}',
-    '\u{ff3b}'..='\u{ff40}',
-    '\u{ff5b}'..='\u{ff65}',
-];
+/// The joiners that stay in words.
+const JOINERS: RangeInclusive<char> = '\u{200b}'..='\u{200d}';
+
+/// Letters of a font's own, which some books are set in.
+const PRIVATE: RangeInclusive<char> = '\u{e000}'..='\u{f8ff}';
 
 fn within(ranges: &[RangeInclusive<char>], letter: char) -> bool {
     ranges.iter().any(|range| range.contains(&letter))
 }
 
+/// Whether a word can be this letter alone.
+fn speaks(letter: char) -> bool {
+    letter.is_alphanumeric() || PRIVATE.contains(&letter)
+}
+
+/// All but letters, numbers and what is joined to them, as in the index.
 fn separates(letter: char) -> bool {
-    letter.is_whitespace()
-        || letter.is_control()
-        || letter.is_ascii_punctuation()
-        || (!letter.is_alphanumeric() && within(&MARKS, letter))
+    !(speaks(letter) || is_combining_mark(letter) || JOINERS.contains(&letter))
 }
 
 /// A word, or each pair of neighbours in a run of a script without spaces.
@@ -61,6 +57,7 @@ fn pieces_of(chunk: &str) -> Vec<String> {
 pub fn words(text: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     text.split(separates)
+        .filter(|chunk| chunk.contains(speaks))
         .flat_map(pieces_of)
         .filter(|word| seen.insert(word.to_lowercase()))
         .collect()

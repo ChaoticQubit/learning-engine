@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 async-trait = "0.1"
 contract = { path = "../contract" }
+unicode-normalization = "0.1"
 
 [dev-dependencies]
 registry = { path = "../registry" }
