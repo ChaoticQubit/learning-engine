@@ -37,9 +37,9 @@ async (kit) => {
   await context.unroute('**/videos', cut);
   await button('Send it again').click();
 
-  await app.locator('h1[role=status]').waitFor();
+  await app.locator('[role=status] h1').waitFor();
   await stage('reading');
-  const read = await app.locator('h1[role=status]').innerText();
+  const read = await app.locator('[role=status] h1').innerText();
   await link('Back to the book').click();
   await app.locator('.marks-entry a').waitFor();
   await stage('book-reading');

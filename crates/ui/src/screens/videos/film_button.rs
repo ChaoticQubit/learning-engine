@@ -14,7 +14,7 @@ const HOW: &str = "Film one page after another. Hold still for a moment, with th
 #[component]
 pub(crate) fn FilmButton(
     book: BookId,
-    #[props(default = "Add my pencil marks")] label: &'static str,
+    #[props(default = "Add a video of my marks")] label: &'static str,
     #[props(default = true)] how: bool,
 ) -> Element {
     let uploads = use_context::<Uploads>();

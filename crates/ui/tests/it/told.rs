@@ -1,5 +1,5 @@
 use contract::{CaptureId, VideoProgress, VideoState, VideoStep};
-use ui::{found_words, step_words};
+use ui::{found_words, share, step_words};
 use uuid::Uuid;
 
 pub(crate) fn progress(state: VideoState, step: Option<VideoStep>) -> VideoProgress {
@@ -42,9 +42,36 @@ fn what_does_not_go_on_says_so() {
 }
 
 #[test]
-fn what_was_found_so_far_is_counted() {
+fn what_was_found_is_counted_and_nothing_is_said_of_none() {
     let mut found = progress(VideoState::Reading, None);
-    assert_eq!(found_words(&found), "12 pages and 8 marks found so far");
+    assert_eq!(
+        found_words(&found),
+        Some("12 pages, 8 marks found".to_owned())
+    );
     (found.pages_found, found.marks) = (1, 1);
-    assert_eq!(found_words(&found), "1 page and 1 mark found so far");
+    assert_eq!(found_words(&found), Some("1 page, 1 mark found".to_owned()));
+    (found.pages_found, found.marks) = (4, 0);
+    assert_eq!(found_words(&found), Some("4 pages found".to_owned()));
+    found.pages_found = 0;
+    assert_eq!(found_words(&found), None);
+}
+
+#[test]
+fn the_bar_shows_a_true_share_once_the_count_is_known() {
+    let mut video = progress(VideoState::Reading, Some(VideoStep::ReadingStills));
+    assert_eq!(share(&video), Some((14, 30)));
+    video.step = Some(VideoStep::FindingMarks);
+    video.pages_done = 5;
+    assert_eq!(share(&video), Some((5, 12)));
+}
+
+#[test]
+fn the_bar_is_endless_while_nothing_can_be_counted() {
+    let looking = progress(VideoState::Reading, Some(VideoStep::FindingStillPages));
+    assert_eq!(share(&looking), None);
+    let waiting = progress(VideoState::Waiting, Some(VideoStep::ReadingStills));
+    assert_eq!(share(&waiting), None);
+    let mut empty = progress(VideoState::Reading, Some(VideoStep::ReadingStills));
+    empty.stills = 0;
+    assert_eq!(share(&empty), None);
 }
