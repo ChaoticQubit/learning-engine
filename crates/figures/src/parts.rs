@@ -7,5 +7,6 @@ pub use crate::captions::{Caption, captions};
 pub use crate::islands::islands;
 pub use crate::lines::{Line, lines};
 pub use crate::rules::{tables, without_underlines};
+pub use crate::sentences::{Named, named};
 pub use crate::words::{Kind, Start, start};
 pub use crate::work::{MOST_WORK, Work};

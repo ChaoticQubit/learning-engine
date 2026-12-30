@@ -18,6 +18,7 @@ mod rows;
 mod rules;
 mod running;
 mod scan;
+mod sentences;
 mod sheet;
 mod text;
 mod words;
