@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) enum Question {
     Label(PageIndex),
     Outline,
+    Sizes,
     Words(PageIndex),
     Picture(PageIndex, u32),
 }

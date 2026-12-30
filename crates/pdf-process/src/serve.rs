@@ -4,7 +4,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread::Builder;
 use std::time::Duration;
 
-use contract::{LongestSide, PageIndex};
+use contract::{LongestSide, PageIndex, PageSize};
 use gateway_pdf::{PdfDocument, PdfError, PdfReader};
 
 use crate::frame;
@@ -63,6 +63,7 @@ fn answer(
         match question {
             Question::Label(page) => label(document.as_ref(), page, &mut output)?,
             Question::Outline => outline(document.as_ref(), &mut output)?,
+            Question::Sizes => sizes(document.as_ref(), &mut output)?,
             Question::Words(page) => words(document.as_ref(), page, &mut output)?,
             Question::Picture(page, side) => picture(document.as_ref(), page, side, &mut output)?,
         }
@@ -73,6 +74,11 @@ fn answer(
 fn label(document: &dyn PdfDocument, page: PageIndex, to: &mut impl Write) -> io::Result<()> {
     let label = document.label(page).map_err(Refusal::from);
     frame::write_value(to, &label)
+}
+
+fn sizes(document: &dyn PdfDocument, to: &mut impl Write) -> io::Result<()> {
+    let sizes: Answer<Vec<PageSize>> = document.sizes().map_err(Refusal::from);
+    frame::write_value(to, &sizes)
 }
 
 fn outline(document: &dyn PdfDocument, to: &mut impl Write) -> io::Result<()> {

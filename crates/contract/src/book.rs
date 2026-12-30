@@ -38,6 +38,13 @@ pub struct BookView {
     pub pages: u32,
 }
 
+/// How large a page is shown, in points, after rotation and cropping.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PageSize {
+    pub width: f32,
+    pub height: f32,
+}
+
 /// The text of a page and where its words are, in reading order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PageView {

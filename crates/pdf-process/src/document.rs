@@ -2,7 +2,7 @@ use std::io;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use contract::{LongestSide, PageIndex, Picture};
+use contract::{LongestSide, PageIndex, PageSize, Picture};
 use gateway_pdf::{LONGEST_LABEL, Outline, PageWords, PdfDocument, PdfError, ValueError};
 use serde::de::DeserializeOwned;
 
@@ -70,6 +70,13 @@ impl PdfDocument for ProcessDocument {
                 Ok(Some(label)) if !may_be_shown(&label) => Err(io::ErrorKind::InvalidData.into()),
                 answer => Ok(answer),
             }
+        })
+    }
+
+    fn sizes(&self) -> Result<Vec<PageSize>, PdfError> {
+        self.ask(|pipes| {
+            pipes.ask(&Question::Sizes)?;
+            pipes.value::<Answer<Vec<PageSize>>>()
         })
     }
 

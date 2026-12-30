@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use contract::{LongestSide, PageIndex, Picture};
+use contract::{LongestSide, PageIndex, PageSize, Picture};
 
 use crate::{Outline, PageWords, PdfError};
 
@@ -30,6 +30,12 @@ pub trait PdfDocument: Send + Sync {
     /// the file labels no page here, and for a reader that does not look.
     fn label(&self, _page: PageIndex) -> Result<Option<String>, PdfError> {
         Ok(None)
+    }
+
+    /// The size of every page in page order, without drawing any. Empty for a
+    /// reader that does not look.
+    fn sizes(&self) -> Result<Vec<PageSize>, PdfError> {
+        Ok(Vec::new())
     }
 
     /// The table of contents the file carries. Empty when it has none, and for
