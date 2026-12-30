@@ -187,6 +187,26 @@ fn a_clip_cuts_a_mark_and_hides_what_is_outside_it() {
 }
 
 #[test]
+fn a_clip_cuts_a_letter_and_hides_one_outside_it() {
+    let text = "BT /F1 10 Tf 20 50 Td (A) Tj ET";
+    let cases = [
+        (format!("0 0 10 10 re W n {text}"), vec![]),
+        (format!("0 0 23 100 re W n {text}"), vec![(20, 23)]),
+        (format!("q 0 0 10 10 re W n Q {text}"), vec![(20, 27)]),
+        (
+            format!("q 0 0 10 10 re W n {text} Q {text}"),
+            vec![(20, 27)],
+        ),
+    ];
+    for (content, across) in cases {
+        let marked = of(page(WIDE, &content));
+        let frames = marked.letters().iter().map(|letter| sides(letter.frame));
+        let found: Vec<(i32, i32)> = frames.map(|[left, _, right, _]| (left, right)).collect();
+        assert_eq!(found, across, "{content}");
+    }
+}
+
+#[test]
 fn what_is_outside_the_page_is_left_out_and_what_crosses_its_edge_is_cut() {
     let content = "300 10 10 10 re f -20 90 40 40 re f BT /F1 10 Tf 500 50 Td (A) Tj ET";
     let marked = of(page(WIDE, content));

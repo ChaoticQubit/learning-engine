@@ -35,18 +35,16 @@ impl Drawn {
         stop_past(self.steps, MOST_STEPS);
     }
 
-    pub(crate) fn letter(&mut self) {
+    /// What is seen of a letter with this box. Hidden ones count for the limit.
+    pub(crate) fn letter(&mut self, area: Rect) -> Option<Rect> {
         self.step();
         self.letters += 1;
         stop_past(self.letters, MOST_LETTERS);
+        self.seen(area)
     }
 
     pub(crate) fn mark(&mut self, kind: MarkKind, area: Rect) {
-        let clip = self.clip();
-        if clip.is_zero_area() {
-            return;
-        }
-        if let Some(seen) = within(area, clip) {
+        if let Some(seen) = self.seen(area) {
             stop_past(self.marks.len() + 1, MOST_MARKS);
             self.marks.push((kind, seen));
         }
@@ -68,13 +66,22 @@ impl Drawn {
         self.marks
     }
 
+    /// What of `area` the clip lets through.
+    fn seen(&self, area: Rect) -> Option<Rect> {
+        let clip = self.clip();
+        if clip.is_zero_area() {
+            return None;
+        }
+        within(area, clip)
+    }
+
     fn clip(&self) -> Rect {
         self.clips.last().copied().unwrap_or(self.sheet)
     }
 }
 
 /// What of `area` lies in `bounds`. `None` for one that is outside or not finite.
-pub(crate) fn within(area: Rect, bounds: Rect) -> Option<Rect> {
+fn within(area: Rect, bounds: Rect) -> Option<Rect> {
     let left = area.x0.max(bounds.x0);
     let top = area.y0.max(bounds.y0);
     let right = area.x1.min(bounds.x1);

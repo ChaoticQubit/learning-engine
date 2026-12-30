@@ -4,7 +4,6 @@ use hayro::hayro_interpret::InterpreterCache;
 use hayro::hayro_syntax::page::Page;
 use hayro::kurbo::Rect;
 
-use crate::drawn::within;
 use crate::letters;
 use crate::reading::{Everything, everything};
 
@@ -18,7 +17,7 @@ pub(crate) fn page_marks<'a>(
     let Some(Everything { letters, marks }) = everything(page, cache, sheet) else {
         return Ok(PageMarks::TooMuch);
     };
-    let letters = letters.into_iter().filter_map(|read| letter(read, sheet));
+    let letters = letters.into_iter().filter_map(letter);
     let marks = marks
         .into_iter()
         .filter_map(|(kind, area)| mark(kind, area));
@@ -36,9 +35,9 @@ fn mark(kind: MarkKind, area: Rect) -> Option<Mark> {
     frame(area).map(|frame| Mark { kind, frame })
 }
 
-/// `None` for a letter that is not on the page or whose numbers are not finite.
-fn letter(read: letters::Letter, sheet: Rect) -> Option<Letter> {
-    let frame = frame(within(read.area, sheet)?)?;
+/// `None` for a letter whose numbers are not finite.
+fn letter(read: letters::Letter) -> Option<Letter> {
+    let frame = frame(read.area)?;
     let baseline = Baseline {
         start: (read.origin.x as f32, read.origin.y as f32),
         along: (read.along.x as f32, read.along.y as f32),

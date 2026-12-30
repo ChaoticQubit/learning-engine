@@ -71,11 +71,14 @@ struct Reading {
 impl<'a> Device<'a> for Reading {
     fn draw_glyph_run(&mut self, run: &GlyphRun<'_, 'a>, props: DrawProps<'a>, _: &DrawMode) {
         for glyph in run.glyphs() {
-            if let Some(drawn) = &mut self.drawn {
-                drawn.letter();
+            let letter = Letter::of(glyph, props.transform * glyph.transform());
+            let seen = match &mut self.drawn {
+                Some(drawn) => drawn.letter(letter.area),
+                None => Some(letter.area),
+            };
+            if let Some(area) = seen {
+                self.letters.add(Letter { area, ..letter });
             }
-            let transform = props.transform * glyph.transform();
-            self.letters.add(Letter::of(glyph, transform));
         }
     }
 
