@@ -6,6 +6,7 @@ use std::time::Duration;
 use contract::{Grey, Picture};
 use gateway_video::{Frames, Sampling, Video, VideoError, VideoReader};
 
+use super::shot::HEAD;
 use super::{Shot, picture};
 
 /// The tenths of a second a page takes to turn.
@@ -19,7 +20,7 @@ pub struct DrawnVideos;
 impl VideoReader for DrawnVideos {
     fn open(&self, file: &Path) -> Result<Box<dyn Video>, VideoError> {
         let text = fs::read_to_string(file).map_err(|_| VideoError::Damaged)?;
-        let body = text.strip_prefix("drawn\n").ok_or(VideoError::Damaged)?;
+        let body = text.strip_prefix(HEAD).ok_or(VideoError::Damaged)?;
         let shots: Result<Vec<Shot>, ()> = body.lines().map(str::parse).collect();
         let shots = shots.map_err(|()| VideoError::Damaged)?;
         Ok(Box::new(Drawn(shots.into())))

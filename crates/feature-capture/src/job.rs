@@ -22,10 +22,12 @@ pub fn kind() -> TaskKind {
 /// The job that reads one video, to be saved together with the video. Only one
 /// such job of a video waits or runs at a time.
 pub fn new_job(video: CaptureId, id: JobId, ready: Timestamp) -> NewJob {
-    let input = Input {
-        video,
-        start: Progress::default(),
-    };
+    job_from(video, id, ready, Progress::default())
+}
+
+/// The job that goes on where `start` says an earlier one stopped.
+pub(crate) fn job_from(video: CaptureId, id: JobId, ready: Timestamp, start: Progress) -> NewJob {
+    let input = Input { video, start };
     NewJob {
         id,
         key: format!("{KIND}:{}", video.uuid()),

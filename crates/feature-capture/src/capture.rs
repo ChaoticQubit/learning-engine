@@ -9,6 +9,7 @@ use gateway_video::VideoReader;
 use crate::film::remove_copy;
 use crate::halt::Halt;
 use crate::held::{CLAIM_MILLIS, Held};
+use crate::upload::LARGEST_VIDEO;
 use crate::{job, kind, run};
 
 /// How long after a failure a job is tried again.
@@ -46,14 +47,22 @@ pub enum Ran {
 /// Reads the videos of marked pages, one at a time.
 #[derive(Clone)]
 pub struct Capture {
-    parts: Arc<Parts>,
+    pub(crate) parts: Arc<Parts>,
+    /// The most bytes of a video that is added.
+    pub(crate) largest: u64,
 }
 
 impl Capture {
     pub fn new(parts: Parts) -> Self {
         Self {
             parts: Arc::new(parts),
+            largest: LARGEST_VIDEO,
         }
+    }
+
+    /// The same, refusing a video that has more bytes than this.
+    pub fn taking_videos_up_to(self, largest: u64) -> Self {
+        Self { largest, ..self }
     }
 
     /// Says that the learner stopped a video. The pages that are done stay.

@@ -1,3 +1,4 @@
+mod add;
 mod book;
 mod capture;
 mod film;
@@ -13,6 +14,9 @@ mod read;
 mod run;
 mod sightings;
 mod two;
+mod upload;
 
+pub use add::AddError;
 pub use capture::{Capture, Now, Parts, Ran};
 pub use job::{kind, new_job};
+pub use upload::{LARGEST_VIDEO, Upload};

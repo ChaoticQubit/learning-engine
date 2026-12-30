@@ -1,3 +1,4 @@
+mod adding;
 mod claims;
 mod failures;
 mod fuse;

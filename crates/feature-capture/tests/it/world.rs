@@ -70,7 +70,8 @@ pub(crate) struct World {
 }
 
 impl World {
-    pub(crate) async fn with_file(file: Vec<u8>) -> Self {
+    /// A world with the book and no video.
+    pub(crate) async fn empty() -> Self {
         let keep = tempfile::tempdir().expect("a folder");
         let world = Self {
             store: Arc::new(MemoryStore::default()),
@@ -79,6 +80,11 @@ impl World {
             _keep: Arc::new(keep),
         };
         world.add_book().await;
+        world
+    }
+
+    pub(crate) async fn with_file(file: Vec<u8>) -> Self {
+        let world = Self::empty().await;
         world.add_video(file).await;
         world
     }
@@ -173,7 +179,11 @@ impl World {
     }
 
     pub(crate) async fn found(&self) -> (Vec<VideoPage>, Vec<Mark>) {
-        let pages = self.store.video_pages(&scope(), video_id()).await;
+        self.found_in(video_id()).await
+    }
+
+    pub(crate) async fn found_in(&self, video: CaptureId) -> (Vec<VideoPage>, Vec<Mark>) {
+        let pages = self.store.video_pages(&scope(), video).await;
         let marks = self.store.marks(&scope(), book_id()).await;
         (pages.expect("the video"), marks.expect("the book"))
     }
