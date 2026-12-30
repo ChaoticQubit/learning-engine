@@ -96,11 +96,11 @@ fn a_head_next_to_a_page_number_on_its_own_line_is_named() {
 
 #[test]
 fn empty_lines_around_a_page_do_not_hide_its_head_and_foot() {
+    let plain = book();
     let around = |page: &String| format!("\n \n{page}\n\n");
-    let pages: Vec<String> = book().iter().map(around).collect();
+    let spaced: Vec<String> = plain.iter().map(around).collect();
+    let named = |pages: &[String]| running(pages).words_of(&pages[0]);
 
-    let words = running(&pages).words_of(&pages[0]);
-
-    assert_eq!(words, [0, 1, 2, 16, 17, 18]);
+    assert_eq!(named(&spaced), named(&plain));
     assert_eq!(running(&[]).words_of("body\n27\n"), [1]);
 }
