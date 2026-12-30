@@ -4240,6 +4240,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "testkit-film"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "gateway-ocr",
+ "gateway-video",
+ "tempfile",
+]
+
+[[package]]
 name = "testkit-keys"
 version = "0.0.0"
 dependencies = [
