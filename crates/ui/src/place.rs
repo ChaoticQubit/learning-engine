@@ -10,6 +10,14 @@ pub enum Place {
     Books,
     /// Studying what is due.
     Study,
+    /// The screen of one book with its chapters.
+    Book {
+        book: BookId,
+    },
+    /// Ticking what to practise.
+    Pick,
+    /// Studying what was chosen.
+    Chosen,
     /// A page of a book, counted from 0; the address counts from 1.
     Page {
         book: BookId,
@@ -34,6 +42,9 @@ impl Place {
         match parts.as_slice() {
             ["books"] => Self::Books,
             ["study"] => Self::Study,
+            ["study", "chosen"] => Self::Chosen,
+            ["pick"] => Self::Pick,
+            ["book", book] => book_of(book).map_or_else(Self::default, |book| Self::Book { book }),
             ["book", book, "page", page] => page_of(book, page).unwrap_or_default(),
             ["book", book, "page", page, "question", question] => {
                 passage_of(book, page, question).unwrap_or_default()
@@ -50,6 +61,9 @@ impl Place {
             Self::Today => "#/".to_owned(),
             Self::Books => "#/books".to_owned(),
             Self::Study => "#/study".to_owned(),
+            Self::Chosen => "#/study/chosen".to_owned(),
+            Self::Pick => "#/pick".to_owned(),
+            Self::Book { book } => format!("#/book/{}", book.uuid()),
             Self::Questions { book } => format!("#/book/{}/questions", book.uuid()),
             Self::Page { book, page } => {
                 format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))

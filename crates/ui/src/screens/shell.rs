@@ -17,7 +17,7 @@ pub(crate) fn Shell(place: Place, children: Element) -> Element {
             span { class: "brand", {APP_NAME} }
             nav { aria_label: "Main",
                 Tab { to: Place::Today, label: "Today", here: matches!(place, Place::Today | Place::Study) }
-                Tab { to: Place::Books, label: "Books", here: matches!(place, Place::Books | Place::Page { .. } | Place::Passage { .. } | Place::Questions { .. }) }
+                Tab { to: Place::Books, label: "Books", here: matches!(place, Place::Books | Place::Book { .. } | Place::Pick | Place::Chosen | Place::Page { .. } | Place::Passage { .. } | Place::Questions { .. }) }
             }
         }
         main { {children} }
