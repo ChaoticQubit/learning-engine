@@ -1473,8 +1473,11 @@ dependencies = [
 name = "figure-labels"
 version = "0.0.0"
 dependencies = [
+ "contract",
  "gateway-ocr",
  "gateway-pdf",
+ "ocr-apple",
+ "pdf-local",
 ]
 
 [[package]]
