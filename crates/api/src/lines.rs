@@ -12,14 +12,26 @@ use crate::error::ApiError;
 
 const LINES: &str = "application/x-ndjson";
 
-/// Whether the caller names lines among what it accepts.
+/// Whether the caller names lines among what it accepts, and not to refuse them.
 pub(crate) fn wants_lines(headers: &HeaderMap) -> bool {
     let accepted = headers.get_all(header::ACCEPT).iter();
     let mut kinds = accepted
         .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(','))
-        .filter_map(|value| value.split(';').next());
-    kinds.any(|kind| kind.trim().eq_ignore_ascii_case(LINES))
+        .flat_map(|value| value.split(','));
+    kinds.any(|kind| {
+        let mut parts = kind.split(';').map(str::trim);
+        let lines = parts
+            .next()
+            .is_some_and(|name| name.eq_ignore_ascii_case(LINES));
+        lines && !parts.any(refuses)
+    })
+}
+
+/// Whether a parameter of a kind is the weight zero.
+fn refuses(parameter: &str) -> bool {
+    let weight = parameter.split_once('=');
+    let weight = weight.filter(|(name, _)| name.eq_ignore_ascii_case("q"));
+    weight.is_some_and(|(_, weight)| weight.parse().is_ok_and(|weight: f32| weight <= 0.0))
 }
 
 type Next = Option<Result<NewQuestion, EngineError>>;

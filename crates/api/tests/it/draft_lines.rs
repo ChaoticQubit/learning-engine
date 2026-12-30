@@ -158,7 +158,8 @@ async fn a_failure_after_a_question_is_the_last_line() {
 
 #[tokio::test]
 async fn a_caller_that_does_not_ask_for_lines_is_answered_as_before() {
-    for accept in [None, Some("*/*"), Some("application/json")] {
+    let refused = "application/json, application/x-ndjson; Q=0.0";
+    for accept in [None, Some("*/*"), Some("application/json"), Some(refused)] {
         let (app, path, _model) = app(failing_after_one()).await;
         let coming = asked(&app, &path, accept).await;
         assert_eq!(coming.status, StatusCode::OK);
