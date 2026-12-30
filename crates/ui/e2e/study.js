@@ -258,7 +258,7 @@ async (kit) => {
     await goOn();
   }
   await heading('Done for now');
-  await see('Partly right, ');
+  await app.locator('.results').getByText('Partly right').waitFor();
   await app.screenshot({ path: `${videos}/done-1280.png`, fullPage: true });
   const summary = await app.locator('.study').innerText();
   await step();
