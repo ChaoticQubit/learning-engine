@@ -1,52 +1,61 @@
 use std::rc::Rc;
 
-use contract::BookId;
 use dioxus::prelude::*;
 
-use crate::picking::Picking;
 use crate::screens::page::leaf::Loaded;
-use crate::screens::page::passage::{Passage, use_quote};
-use crate::screens::page::sought::use_sought;
-use crate::screens::page::word_buttons::WordButtons;
-use crate::screens::page::words::Words;
-use crate::screens::questions::drafts::propose::ProposeQuestions;
-use crate::screens::questions::make::MakeQuestion;
+use crate::screens::page::mark::Mark;
+use crate::screens::page::object_url::use_object_url;
+use crate::screens::page::pointer::{scroll_to_text, use_pointer};
+use crate::screens::page::reader::Reader;
+use crate::screens::page::word_bar::WordBar;
 
-/// A loaded page, the words chosen on it and the passage they make.
+/// The picture of a page with its words laid over it, and its text for those
+/// who hear the book.
 #[component]
-pub(crate) fn Sheet(
-    loaded: Rc<Loaded>,
-    book: BookId,
-    page: u32,
-    count: u32,
-    label: String,
-) -> Element {
-    let picking = use_signal(Picking::default);
-    let chosen = Rc::clone(&loaded);
-    let range = use_memo(move || picking().settled()?.range(&chosen.view));
-    let quote = use_quote(book, page, range);
-    let sought = use_sought(book, page);
-    let found = quote.read().clone().flatten();
-    let found = found.filter(|found| match found {
-        Ok(found) => Some(found.range) == range(),
-        Err(_) => true,
-    });
-    let boxes = match &found {
-        Some(Ok(quote)) => quote.boxes.clone(),
-        _ => Vec::new(),
-    };
-    let has_words = !loaded.view.words.is_empty();
+pub(crate) fn Sheet(page: u32, loaded: Rc<Loaded>, label: String) -> Element {
+    let reader = use_context::<Reader>();
+    let url = use_object_url(&loaded.picture);
+    let pointer = use_pointer(reader, page, Rc::clone(&loaded));
+    let (over, up) = (pointer.clone(), pointer.clone());
+    let (cancel, swiped) = (pointer.clone(), pointer.clone());
+    let shown = Rc::clone(&loaded);
     rsx! {
-        div { class: "reading",
-            Words { loaded: Rc::clone(&loaded), book, page, count, label, picking, boxes, sought }
-            aside { class: "choice",
-                ProposeQuestions { book, page, loaded: Rc::clone(&loaded), picked: range() }
-                if has_words {
-                    WordButtons { loaded, picking }
-                    Passage { found: found.clone(), picked: range().is_some(), retry: move |()| quote.clone().restart() }
-                    MakeQuestion { book, quote: found.and_then(Result::ok) }
-                }
+        div {
+            id: "sheet-{page}",
+            class: "sheet",
+            onpointerdown: move |event| pointer.down(&event),
+            onpointermove: move |event| over.moved(&event),
+            onpointerup: move |event| up.up(&event),
+            onpointercancel: move |_| cancel.cancel(),
+            ontouchmove: move |event| swiped.swiped(&event),
+            oncontextmenu: move |event| event.prevent_default(),
+            img {
+                src: url,
+                alt: label,
+                draggable: "false",
+                onload: move |_| scroll_to_text(page, &shown),
             }
+            Marks { page, loaded: Rc::clone(&loaded) }
+            p { class: "unseen", "{loaded.view.text}" }
+            WordBar { page, loaded }
+        }
+    }
+}
+
+#[component]
+fn Marks(page: u32, loaded: Rc<Loaded>) -> Element {
+    let reader = use_context::<Reader>();
+    let picked = (reader.picked)().filter(|(on, _)| *on == page);
+    let chosen = picked.and_then(|(_, picking)| picking.selection());
+    let words = loaded.view.words.iter().enumerate();
+    let words = words.filter(|(index, _)| chosen.is_some_and(|chosen| chosen.contains(*index)));
+    let sought = (reader.sought)().into_iter().filter(|(on, _)| *on == page);
+    rsx! {
+        for (index, word) in words {
+            Mark { key: "{index}", class: "chosen", place: word.place }
+        }
+        for (_, place) in sought {
+            Mark { class: "sought", place }
         }
     }
 }

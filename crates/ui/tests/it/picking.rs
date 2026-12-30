@@ -49,20 +49,52 @@ fn a_mouse_drag_takes_the_words_and_settles_on_release() {
 }
 
 #[test]
-fn a_tap_takes_one_word_and_a_scroll_takes_none() {
-    let tapping = pressed(0.5, true);
-    assert_eq!(range(tapping), None);
-    assert_eq!(range(tapping.release(&page(), at(0.51))), Some((4, 7)));
-    assert_eq!(range(tapping.cancel()), None);
-    assert_eq!(range(tapping.release(&page(), at(0.9))), None);
+fn a_finger_picks_only_after_it_has_rested() {
+    let down = pressed(0.5, true);
+    assert_eq!(range(down), None);
+    let rested = down.held(&page());
+    assert_eq!(range(rested), Some((4, 7)));
+    assert!(rested.dragging());
+    assert_eq!(range(rested.release(&page(), at(0.5))), Some((4, 7)));
 }
 
 #[test]
-fn a_finger_that_drags_from_the_chosen_word_takes_more() {
-    let chosen = pressed(0.2, true).release(&page(), at(0.2));
-    let dragged = chosen.press(&page(), at(0.2), true).over(&page(), at(0.8));
+fn a_finger_that_moves_scrolls_and_picks_nothing() {
+    let moved = pressed(0.2, true).over(&page(), at(0.5));
+    assert!(!moved.dragging());
+    assert_eq!(range(moved.held(&page())), None);
+    assert_eq!(range(pressed(0.2, true).cancel().held(&page())), None);
+    assert_eq!(
+        range(pressed(0.2, true).over(&page(), at(0.21)).held(&page())),
+        Some((0, 3))
+    );
+}
+
+#[test]
+fn a_tap_lets_the_words_go() {
+    let chosen = pressed(0.2, true).held(&page()).release(&page(), at(0.2));
+    let tapped = chosen
+        .press(&page(), at(0.8), true)
+        .release(&page(), at(0.81));
+    assert_eq!(range(tapped), None);
+    let scrolled = chosen.press(&page(), at(0.8), true).over(&page(), at(0.3));
+    assert_eq!(range(scrolled.cancel()), Some((0, 3)));
+}
+
+#[test]
+fn a_finger_drags_on_from_where_it_rested() {
+    let chosen = pressed(0.2, true).held(&page());
+    let dragged = chosen.over(&page(), at(0.8));
     assert_eq!(range(dragged), Some((0, 11)));
-    assert_eq!(range(dragged.release(&page(), at(0.8))), Some((0, 11)));
+}
+
+#[test]
+fn a_finger_on_chosen_words_scrolls_as_anywhere_else() {
+    let chosen = pressed(0.2, true).held(&page()).release(&page(), at(0.2));
+    let down = chosen.press(&page(), at(0.2), true);
+    assert!(!down.dragging());
+    assert_eq!(range(down.over(&page(), at(0.8)).cancel()), Some((0, 3)));
+    assert_eq!(range(down.release(&page(), at(0.2))), None);
 }
 
 #[test]
@@ -95,4 +127,10 @@ fn a_few_words_in_the_margin_do_not_decide_where_the_text_starts() {
         words,
     };
     assert!((text_scroll(&view, 1000.0) - 292.0).abs() < 1e-9);
+}
+
+#[test]
+fn the_keyboard_can_start_at_any_word_of_the_page() {
+    assert_eq!(range(Picking::at(&page(), 1)), Some((4, 7)));
+    assert_eq!(Picking::at(&page(), 9).selection(), None);
 }

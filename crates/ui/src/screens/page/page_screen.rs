@@ -1,99 +1,100 @@
 use std::rc::Rc;
 
-use contract::{BookId, PageIndex, QuestionId};
+use contract::{BookId, QuestionId};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
-use crate::page_name::page_name;
-use crate::page_size::picture_side;
-use crate::place::Place;
+use crate::reading::column::{Column, Position};
+use crate::reading::kept::opening;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
-use crate::screens::page::go_to::PageTurner;
-use crate::screens::page::loader::load;
-use crate::screens::page::sheet::Sheet;
-use crate::screens::page::sought::Sought;
-use crate::screens::page::turning::KeyTurn;
+use crate::screens::page::address_bar::use_address;
+use crate::screens::page::follow::use_follow;
+use crate::screens::page::loader::use_loader;
+use crate::screens::page::memory::left;
+use crate::screens::page::pages::Pages;
+use crate::screens::page::panel::Panel;
+use crate::screens::page::reader::{Reader, use_reader};
+use crate::screens::page::reader_bar::ReaderBar;
+use crate::screens::page::sight::Sight;
+use crate::screens::page::sought::seek;
 
-/// Screens narrower than this show a page at twice their width, so that a
-/// word is big enough for a finger.
-const NARROW: f64 = 640.0;
-const WIDEST: f64 = 704.0;
-/// How much longer than wide a page usually is.
-const TALL: f64 = 1.4;
-
-/// A book opened at one page. The way to other pages stays while they load.
+/// A book as one long scroll of its pages, opened at `page`.
 #[component]
 pub(crate) fn PageScreen(book: BookId, page: u32, question: Option<QuestionId>) -> Element {
-    use_context_provider(|| KeyTurn(Signal::new(false)));
-    let mut sought = use_context_provider(|| Sought(Signal::new(question)));
-    if *sought.0.peek() != question {
-        sought.0.set(question);
-    }
-    let view = use_load("the book", move |backend| async move {
+    let found = use_load("the book", move |backend| async move {
         let view = backend.book(book).await?;
         let labels: Rc<[Option<String>]> = backend.labels(book).await?.into();
-        Ok((view, labels))
+        let sizes = backend.sizes(book).await?;
+        let column = Column::new(&sizes, view.pages);
+        Ok((view.book.title, labels, column))
     });
-    let (view, labels) = match view {
-        Ok((found, _)) => found,
-        Err(shown) => return shown,
-    };
-    rsx! {
-        Heading { text: view.book.title.clone() }
-        a { href: Place::Questions { book }.address(), "Questions of this book" }
-        PageTurner { book, page, labels: Rc::clone(&labels) }
-        for page in [page] {
-            Leaf {
-                key: "{page}",
-                book,
-                page,
-                count: view.pages,
-                label: "{page_name(page, &labels)}, {view.book.title}",
-            }
-        }
-    }
-}
-
-/// The picture of one page. The next one is asked for ahead, and the browser
-/// keeps it until it is shown.
-#[component]
-pub(crate) fn Leaf(book: BookId, page: u32, count: u32, label: String) -> Element {
-    let side = use_hook(window_side);
-    let loaded = use_load("the page", move |backend| async move {
-        load(&*backend, book, page, side).await
-    });
-    use_ahead(book, page.saturating_add(1), count, side);
-    match loaded {
-        Ok((loaded, _)) => rsx! {
-            Sheet { loaded, book, page, count, label }
+    match found {
+        Ok(((title, labels, column), _)) => rsx! {
+            Book { book, page, question, title, labels, column }
         },
         Err(shown) => shown,
     }
 }
 
-/// Asks for the next page. A failure shows when the learner gets there.
-fn use_ahead(book: BookId, page: u32, count: u32, side: u32) {
-    let backend = use_context::<Rc<dyn Backend>>();
-    use_future(move || {
-        let backend = Rc::clone(&backend);
-        async move {
-            if page < count {
-                drop(backend.picture(book, PageIndex::new(page), side).await);
-            }
+#[component]
+fn Book(
+    book: BookId,
+    page: u32,
+    question: Option<QuestionId>,
+    title: String,
+    labels: Rc<[Option<String>]>,
+    column: Column,
+) -> Element {
+    let reader = use_reader(book, column);
+    use_loader(reader);
+    use_address(reader);
+    let look = use_follow(reader);
+    let go = use_goto(reader, look);
+    let mut asked = use_signal(|| None::<(u32, Option<QuestionId>)>);
+    let mut ready = use_signal(|| false);
+    if ready() && *asked.peek() != Some((page, question)) {
+        let first = asked.peek().is_none();
+        asked.set(Some((page, question)));
+        if first || question.is_some() || page != *reader.at.peek() {
+            go.call((page, question));
         }
-    });
+    }
+    rsx! {
+        div { class: "unseen", Heading { text: title.clone() } }
+        ReaderBar {
+            labels: Rc::clone(&labels),
+            jump: move |page| go.call((page, None)),
+        }
+        div {
+            class: "reading",
+            onmounted: move |_| ready.set(true),
+            Pages { labels, title }
+            Panel {}
+        }
+    }
 }
 
-fn window_side() -> u32 {
-    let window = web_sys::window();
-    let width = window.as_ref().and_then(|window| window.inner_width().ok());
-    let width = width.and_then(|width| width.as_f64()).unwrap_or(1280.0);
-    let ratio = window.map_or(1.0, |window| window.device_pixel_ratio());
-    let shown = if width < NARROW {
-        width * 2.0
-    } else {
-        width.min(WIDEST)
-    };
-    picture_side(shown, ratio, TALL)
+/// Scrolls to a page, or to the passage of a question on it. A book opened for
+/// the first time goes on where it was left.
+fn use_goto(reader: Reader, look: Callback<()>) -> Callback<(u32, Option<QuestionId>)> {
+    let backend = use_context::<Rc<dyn Backend>>();
+    let mut opened = use_signal(|| false);
+    use_callback(move |(page, question): (u32, Option<QuestionId>)| {
+        let column = reader.column.peek().clone();
+        let first = !*opened.peek() && question.is_none();
+        opened.set(true);
+        let spot = match first {
+            true => opening(page, left(reader.book), column.count()),
+            false => Position { page, down: 0.0 },
+        };
+        if let Some(sight) = Sight::now() {
+            sight.show(&column, spot, sight.line());
+        }
+        look.call(());
+        if let Some(question) = question {
+            let backend = Rc::clone(&backend);
+            spawn(seek(backend, reader, page, question));
+        }
+    })
 }
