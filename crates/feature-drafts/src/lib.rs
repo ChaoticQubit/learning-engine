@@ -3,12 +3,16 @@ mod drafts;
 mod error;
 mod fence;
 mod form;
+mod key;
+mod look;
 mod material;
 mod prompt;
 mod proof;
+mod repeats;
 mod reply;
 mod rules;
 mod sentences;
+mod shown;
 mod sift;
 mod words;
 

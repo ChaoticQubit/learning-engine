@@ -198,7 +198,7 @@ async fn sent(material: Material, questions: &[Content]) -> (String, String, Str
     let done = drafts.propose(&material, wish(2), book, &mut made).await;
     done.expect("the model answers");
     assert_eq!(contents(made), Vec::new());
-    let asked = model.asked();
+    let asked = model.writes();
     let prompt = &asked[0];
     let shape = format!("{:?}", prompt.shape());
     (prompt.rules().to_owned(), prompt.input().to_owned(), shape)

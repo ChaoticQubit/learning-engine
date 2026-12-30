@@ -22,13 +22,13 @@ pub(crate) fn overlap(one: &str, other: &str) -> bool {
 }
 
 /// The text in small letters without spaces and without a full stop.
-fn exact(text: &str) -> String {
+pub(crate) fn exact(text: &str) -> String {
     let lowered = text.trim().trim_end_matches('.').to_lowercase();
     lowered.split_whitespace().collect()
 }
 
 /// Whether the text holds a sign that is more than punctuation.
-fn has_sign(text: &str) -> bool {
+pub(crate) fn has_sign(text: &str) -> bool {
     let letters: Vec<char> = text.chars().collect();
     let beside = |at: usize, fits: fn(char) -> bool| {
         let before = at.checked_sub(1).and_then(|at| letters.get(at));

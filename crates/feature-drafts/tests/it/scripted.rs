@@ -47,7 +47,7 @@ pub(crate) fn wish(count: u8) -> Wanted {
 pub(crate) fn scripted(
     replies: impl IntoIterator<Item = Result<String, ModelError>>,
 ) -> Arc<ScriptedModel> {
-    Arc::new(ScriptedModel::saying(replies))
+    Arc::new(ScriptedModel::saying(replies).agreeing())
 }
 
 /// `passage` with nothing around it, marked as a whole.
