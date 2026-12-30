@@ -4,6 +4,7 @@ use contract::{ChoiceContent, ClozeContent, Content, TypedContent};
 use quiz::{Quiz, QuizError};
 use text::stands_in;
 
+use crate::abbreviation::{is_abbreviation, short_form, spells_out};
 use crate::form::{Form, SHORT_WORDS};
 use crate::reply::{Proposed, Reply};
 use crate::rules::{options, pointing, statements, wording};
@@ -31,6 +32,8 @@ pub enum Dropped {
     Unnamed,
     Options,
     RightIsLongest,
+    /// An answer that is an abbreviation the question does not spell out.
+    Abbreviation,
     SameStatements,
 }
 
@@ -112,7 +115,9 @@ fn worded(proposed: &Proposed) -> Result<(), Dropped> {
     if stands_in(question, answer) {
         return Err(Dropped::AnswerInQuestion);
     }
-    Ok(())
+    let typed = matches!(proposed.kind, Form::Gap | Form::Short);
+    let hidden = typed && is_abbreviation(answer) && !spells_out(question, answer);
+    (!hidden).then_some(()).ok_or(Dropped::Abbreviation)
 }
 
 /// A proof of a word or two stands in any passage, so it proves nothing.
@@ -164,10 +169,10 @@ fn content(asked: Asked, proposed: Proposed) -> Result<Content, Dropped> {
     Ok(match kind {
         Form::Short | Form::Words => Content::Typed(TypedContent {
             prompt: question,
-            accepted: vec![answer],
+            accepted: accepted(asked.passage, answer),
             wrong: Vec::new(),
         }),
-        Form::Gap => Content::Cloze(cloze(&question, answer)?),
+        Form::Gap => Content::Cloze(cloze(asked.passage, &question, answer)?),
         Form::Choice => {
             options(&answer, &wrong)?;
             Content::Choice(choice(question, answer, wrong))
@@ -176,7 +181,13 @@ fn content(asked: Asked, proposed: Proposed) -> Result<Content, Dropped> {
     })
 }
 
-fn cloze(sentence: &str, answer: String) -> Result<ClozeContent, Dropped> {
+/// The answer, and its short form when the passage gives one.
+fn accepted(passage: &str, answer: String) -> Vec<String> {
+    let short = short_form(passage, &answer);
+    std::iter::once(answer).chain(short).collect()
+}
+
+fn cloze(passage: &str, sentence: &str, answer: String) -> Result<ClozeContent, Dropped> {
     let (before, after) = sentence.split_once(GAP).ok_or(Dropped::NoGap)?;
     let after = after.trim_start_matches('_');
     if after.contains(GAP) {
@@ -188,7 +199,7 @@ fn cloze(sentence: &str, answer: String) -> Result<ClozeContent, Dropped> {
     Ok(ClozeContent {
         before: before.into(),
         after: after.into(),
-        accepted: vec![answer],
+        accepted: accepted(passage, answer),
         wrong: Vec::new(),
     })
 }
