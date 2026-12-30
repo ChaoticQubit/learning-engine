@@ -12,7 +12,8 @@ use crate::screens::page::reader::Reader;
 use crate::screens::page::sight::Sight;
 
 /// Loads the wanted pages one at a time, so that the program never draws pages
-/// that were scrolled past while others waited, and lets the rest go.
+/// that were scrolled past while others waited, and lets the rest go. A page whose
+/// picture became too small while it loaded is asked for again.
 pub(crate) fn use_loader(mut reader: Reader) {
     let backend = use_context::<Rc<dyn Backend>>();
     let mut busy = use_signal(|| false);
@@ -26,7 +27,7 @@ pub(crate) fn use_loader(mut reader: Reader) {
             while let Some(page) = next(&mut reader) {
                 let side = side(&reader, page);
                 let loaded = load(&*backend, reader.book, page, side).await;
-                reader.held.write().insert(page, loaded);
+                keep(reader, page, loaded);
             }
             busy.set(false);
         });
@@ -35,6 +36,14 @@ pub(crate) fn use_loader(mut reader: Reader) {
         reader.wanted.read();
         fill.call(());
     });
+}
+
+/// Keeps a loaded page, unless its picture became too small on the way.
+fn keep(mut reader: Reader, page: u32, loaded: Result<Rc<Loaded>, BackendError>) {
+    let small = |held: &Rc<Loaded>| blurred(&reader, page, held);
+    if !loaded.as_ref().is_ok_and(small) {
+        reader.held.write().insert(page, loaded);
+    }
 }
 
 fn next(reader: &mut Reader) -> Option<u32> {
@@ -52,22 +61,27 @@ pub(crate) fn drop_blurred(mut reader: Reader) {
     let sharp = |page: &u32, found: &Result<Rc<Loaded>, BackendError>| {
         found
             .as_ref()
-            .is_ok_and(|held| held.side >= side(&reader, *page))
+            .is_ok_and(|held| !blurred(&reader, *page, held))
     };
     let held = reader.held.peek().clone();
-    let blurred: Vec<u32> = held
+    let dropped: Vec<u32> = held
         .iter()
         .filter(|(p, f)| !sharp(p, f))
         .map(|(p, _)| *p)
         .collect();
-    if blurred.is_empty() {
+    if dropped.is_empty() {
         return;
     }
     reader
         .held
         .write()
-        .retain(|page, _| !blurred.contains(page));
+        .retain(|page, _| !dropped.contains(page));
     reader.wanted.write();
+}
+
+/// Whether the pages have grown since this picture was asked for.
+fn blurred(reader: &Reader, page: u32, held: &Loaded) -> bool {
+    held.side < side(reader, page)
 }
 
 /// The picture side that is sharp for `page` as wide as pages are now.
