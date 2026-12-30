@@ -1410,6 +1410,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "feature-capture"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "capture",
+ "contract",
+ "gateway-ocr",
+ "gateway-store",
+ "gateway-video",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "testkit",
+ "testkit-film",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "feature-drafts"
 version = "0.0.0"
 dependencies = [
