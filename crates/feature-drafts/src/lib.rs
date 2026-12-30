@@ -1,6 +1,8 @@
 mod drafts;
 mod error;
+mod fence;
 mod form;
+mod material;
 mod prompt;
 mod proof;
 mod reply;
@@ -12,5 +14,6 @@ mod words;
 pub use drafts::{Draft, Drafts};
 pub use error::DraftsError;
 pub use form::{Form, open_forms};
+pub use material::{Material, Surroundings, surroundings};
 pub use proof::stand;
 pub use sift::{Dropped, sift};
