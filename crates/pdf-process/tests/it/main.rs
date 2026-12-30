@@ -1,6 +1,10 @@
 mod labels;
 mod lifetime;
+mod marks;
 mod outline;
+
+#[path = "../child/marked.rs"]
+mod marked;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -8,7 +12,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use contract::{CharRange, LongestSide, PageIndex, Rect};
-use gateway_pdf::{PdfDocument, PdfError, PdfReader};
+use gateway_pdf::{Cover, Frame, MOST_COVERS, Part, PartPicture, PdfDocument, PdfError, PdfReader};
 use pdf_process::{Limits, ProcessPdf};
 
 /// Room for a busy computer; only the faults that must end use `SHORT`.
@@ -27,6 +31,15 @@ fn started_with(word: &str, open: Duration, call: Duration) -> ProcessPdf {
         answer: ANSWER,
     };
     ProcessPdf::new(child(), vec![word.into()], limits)
+}
+
+fn started_with_answers_of(answer: usize) -> ProcessPdf {
+    let limits = Limits {
+        open: LONG,
+        call: LONG,
+        answer,
+    };
+    ProcessPdf::new(child(), vec!["serve".into()], limits)
 }
 
 fn reader() -> ProcessPdf {
@@ -61,6 +74,52 @@ fn a_page_arrives_as_the_reader_gave_it() {
     assert_eq!(picture.pixels(), (0..12).collect::<Vec<u8>>());
 }
 
+/// A part with as many covers as there may be, of numbers long to write.
+fn fullest_part() -> Part {
+    let frame = |at: f32| Frame::new(at / 3.0, at / 7.0, at, at + 0.1).expect("a frame");
+    let cover = |at: usize| Cover {
+        frame: frame(1.0 + at as f32 / 499.0),
+        asked: at == 0,
+    };
+    let covers = (0..MOST_COVERS).map(cover).collect();
+    Part::new(frame(19_999.7), 1500, covers).expect("a part")
+}
+
+#[test]
+fn a_part_of_a_page_is_asked_for_and_arrives() {
+    let document = open(&started_with_answers_of(8192), "a").expect("a document");
+    let part = fullest_part();
+    let covers: f32 = part
+        .covers()
+        .iter()
+        .map(|cover| cover.frame.right() + f32::from(u8::from(cover.asked)))
+        .sum();
+    let told = (part.frame().bottom() + covers) as u32 as u8;
+
+    let drawn = document.picture_of(PageIndex::new(0), &part);
+
+    let Ok(PartPicture::Drawn(picture)) = drawn else {
+        panic!("not drawn: {drawn:?}");
+    };
+    assert_eq!((picture.width(), picture.height()), (1500, 1));
+    assert!(picture.pixels().iter().all(|&byte| byte == told));
+    let none = document.picture_of(PageIndex::new(2), &part);
+    assert_eq!(none, Ok(PartPicture::NotOffered));
+    let refused = document.picture_of(PageIndex::new(3), &part);
+    assert_eq!(refused, Err(PdfError::NoSuchPart));
+}
+
+#[test]
+fn a_part_of_a_width_that_was_not_asked_ends_the_document() {
+    let document = open(&started_with_answers_of(8192), "a").expect("a document");
+    let frame = Frame::new(0.0, 0.0, 10.0, 10.0).expect("a frame");
+    let part = Part::new(frame, 4, Vec::new()).expect("a part");
+
+    let drawn = document.picture_of(PageIndex::new(1), &part);
+
+    assert_eq!(drawn, Err(PdfError::Lost));
+}
+
 #[test]
 fn an_error_of_the_reader_arrives_as_it_was() {
     let reader = reader();
@@ -77,6 +136,7 @@ fn an_error_of_the_reader_arrives_as_it_was() {
         (10, PdfError::Locked),
         (11, PdfError::Failed),
         (13, PdfError::Lost),
+        (14, PdfError::TooLarge),
         (50, missing),
     ];
 

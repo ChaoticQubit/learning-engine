@@ -4,14 +4,16 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread::Builder;
 use std::time::Duration;
 
-use contract::{LongestSide, PageIndex, PageSize};
-use gateway_pdf::{PdfDocument, PdfError, PdfReader};
+use contract::{LongestSide, PageIndex, PageSize, Picture};
+use gateway_pdf::{PageMarks, PartPicture, PdfDocument, PdfError, PdfReader};
 
 use crate::frame;
-use crate::wire::{Answer, Contents, Question, Refusal, Size, Text};
+use crate::marks::{Header, header, pack};
+use crate::wire::{Answer, Asked, Contents, Question, Refusal, Size, Text};
 
 const LARGEST_FILE: usize = 512 << 20;
-const LONGEST_QUESTION: usize = 1024;
+/// Holds the question for a part with every cover it may have.
+const LONGEST_QUESTION: usize = 64 << 10;
 /// How long an answer that is being written may still take after the end.
 const LAST_ANSWER: Duration = Duration::from_millis(100);
 
@@ -65,7 +67,9 @@ fn answer(
             Question::Outline => outline(document.as_ref(), &mut output)?,
             Question::Sizes => sizes(document.as_ref(), &mut output)?,
             Question::Words(page) => words(document.as_ref(), page, &mut output)?,
+            Question::Marks(page) => marks(document.as_ref(), page, &mut output)?,
             Question::Picture(page, side) => picture(document.as_ref(), page, side, &mut output)?,
+            Question::Part(page, asked) => part(document.as_ref(), page, asked, &mut output)?,
         }
     }
     Ok(())
@@ -95,6 +99,16 @@ fn words(document: &dyn PdfDocument, page: PageIndex, to: &mut impl Write) -> io
     frame::write_value(to, &text)
 }
 
+fn marks(document: &dyn PdfDocument, page: PageIndex, to: &mut impl Write) -> io::Result<()> {
+    let marks = document.marks(page).map_err(Refusal::from);
+    let header: Answer<Header> = marks.as_ref().map(header).map_err(|refusal| *refusal);
+    frame::write_value(to, &header)?;
+    match marks {
+        Ok(PageMarks::Read(page)) => frame::write(to, &pack(&page)),
+        _ => Ok(()),
+    }
+}
+
 fn picture(
     document: &dyn PdfDocument,
     page: PageIndex,
@@ -105,13 +119,36 @@ fn picture(
     let picture = side.and_then(|side| document.picture(page, side));
     match picture {
         Ok(picture) => {
-            let size: Answer<Size> = Ok(Size {
-                width: picture.width(),
-                height: picture.height(),
-            });
-            frame::write_value(to, &size)?;
+            frame::write_value(to, &Answer::Ok(size(&picture)))?;
             frame::write(to, picture.pixels())
         }
         Err(error) => frame::write_value(to, &Answer::<Size>::Err(error.into())),
+    }
+}
+
+fn part(
+    document: &dyn PdfDocument,
+    page: PageIndex,
+    asked: Asked,
+    to: &mut impl Write,
+) -> io::Result<()> {
+    let part = asked.part().ok_or(PdfError::Failed);
+    let drawn = part.and_then(|part| document.picture_of(page, &part));
+    let header: Answer<Option<Size>> = match &drawn {
+        Ok(PartPicture::Drawn(picture)) => Ok(Some(size(picture))),
+        Ok(PartPicture::NotOffered) => Ok(None),
+        Err(error) => Err((*error).into()),
+    };
+    frame::write_value(to, &header)?;
+    match drawn {
+        Ok(PartPicture::Drawn(picture)) => frame::write(to, picture.pixels()),
+        _ => Ok(()),
+    }
+}
+
+fn size(picture: &Picture) -> Size {
+    Size {
+        width: picture.width(),
+        height: picture.height(),
     }
 }

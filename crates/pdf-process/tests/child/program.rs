@@ -2,6 +2,7 @@
 //! mode the number of a page picks the fault.
 
 mod fake;
+mod marked;
 
 use std::io::{self, stdin, stdout};
 use std::path::PathBuf;

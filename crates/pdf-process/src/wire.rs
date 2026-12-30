@@ -1,7 +1,9 @@
 //! What the two sides say to each other, besides the file and the pixels.
 
 use contract::{CharRange, PageIndex, Rect};
-use gateway_pdf::{Outline, OutlineEntry, PageWords, PdfError, Spot, ValueError, Word};
+use gateway_pdf::{
+    Cover, Frame, Outline, OutlineEntry, PageWords, Part, PdfError, Spot, ValueError, Word,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -10,47 +12,59 @@ pub(crate) enum Question {
     Outline,
     Sizes,
     Words(PageIndex),
+    Marks(PageIndex),
     Picture(PageIndex, u32),
+    Part(PageIndex, Asked),
 }
 
 pub(crate) type Answer<T> = Result<T, Refusal>;
 
 /// [`PdfError`] as it is sent.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 pub(crate) enum Refusal {
     Damaged,
     Locked,
     NoSuchPage { page: PageIndex, count: u32 },
     PageTooLarge,
+    NoSuchPart,
+    TooLarge,
     Failed,
     Lost,
 }
 
-impl From<PdfError> for Refusal {
-    fn from(error: PdfError) -> Self {
-        match error {
-            PdfError::Damaged => Self::Damaged,
-            PdfError::Locked => Self::Locked,
-            PdfError::NoSuchPage { page, count } => Self::NoSuchPage { page, count },
-            PdfError::PageTooLarge => Self::PageTooLarge,
-            PdfError::Lost => Self::Lost,
-            _ => Self::Failed,
+/// Turns the errors of the list into what is sent and back. One that is not in
+/// the list is sent as `Failed`.
+macro_rules! sent_as_it_is {
+    ($($kind:ident $({ $($field:ident),+ })?),+) => {
+        impl From<PdfError> for Refusal {
+            fn from(error: PdfError) -> Self {
+                match error {
+                    $(PdfError::$kind $({ $($field),+ })? => Self::$kind $({ $($field),+ })?,)+
+                    _ => Self::Failed,
+                }
+            }
         }
-    }
+
+        impl From<Refusal> for PdfError {
+            fn from(refusal: Refusal) -> Self {
+                match refusal {
+                    $(Refusal::$kind $({ $($field),+ })? => Self::$kind $({ $($field),+ })?,)+
+                }
+            }
+        }
+    };
 }
 
-impl From<Refusal> for PdfError {
-    fn from(refusal: Refusal) -> Self {
-        match refusal {
-            Refusal::Damaged => Self::Damaged,
-            Refusal::Locked => Self::Locked,
-            Refusal::NoSuchPage { page, count } => Self::NoSuchPage { page, count },
-            Refusal::PageTooLarge => Self::PageTooLarge,
-            Refusal::Failed => Self::Failed,
-            Refusal::Lost => Self::Lost,
-        }
-    }
-}
+sent_as_it_is!(
+    Damaged,
+    Locked,
+    NoSuchPage { page, count },
+    PageTooLarge,
+    NoSuchPart,
+    TooLarge,
+    Failed,
+    Lost
+);
 
 /// [`PageWords`] as it is sent.
 #[derive(Serialize, Deserialize)]
@@ -114,6 +128,49 @@ impl TryFrom<Contents> for Outline {
         let entries = sent.0.into_iter().map(entry);
         Self::new(entries.collect::<Result<_, _>>()?)
     }
+}
+
+/// [`Part`] as it is asked for: the sides of its frame, its width and the
+/// sides of each cover with whether it is the one asked about.
+#[derive(Serialize, Deserialize)]
+pub(crate) struct Asked {
+    frame: [f32; 4],
+    width: u32,
+    covers: Vec<([f32; 4], bool)>,
+}
+
+impl From<&Part> for Asked {
+    fn from(part: &Part) -> Self {
+        let covers = part.covers().iter();
+        Self {
+            frame: sides(part.frame()),
+            width: part.width(),
+            covers: covers
+                .map(|cover| (sides(cover.frame), cover.asked))
+                .collect(),
+        }
+    }
+}
+
+impl Asked {
+    /// `None` for a part that may not be asked for.
+    pub(crate) fn part(self) -> Option<Part> {
+        let covers = self
+            .covers
+            .into_iter()
+            .map(|(sides, asked)| framed(sides).map(|frame| Cover { frame, asked }));
+        let covers = covers.collect::<Option<_>>()?;
+        Part::new(framed(self.frame)?, self.width, covers)
+    }
+}
+
+pub(crate) fn sides(frame: Frame) -> [f32; 4] {
+    let (left, top) = (frame.left(), frame.top());
+    [left, top, frame.right(), frame.bottom()]
+}
+
+fn framed([left, top, right, bottom]: [f32; 4]) -> Option<Frame> {
+    Frame::new(left, top, right, bottom)
 }
 
 /// The sides of a picture. Its pixels follow as a message of their own.
