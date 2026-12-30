@@ -39,7 +39,7 @@ fn Shown(book: BookId, title: String, score: BookScore, outline: Rc<Outline>) ->
     };
     rsx! {
         Head { title: title.clone(), facts, due: score.due > 0, outline: outline.clone(), opened }
-        Actions { book, flat: outline.children(None).is_empty() }
+        Actions { book, title, questions: score.questions, outline: outline.clone(), opened }
         Contents { book, outline, opened }
         More { book }
     }
