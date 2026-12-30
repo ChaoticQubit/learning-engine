@@ -10,7 +10,10 @@ pub use drawing::{
     Drawing, DrawingReading, End, Inside, Line, LineKind, LineProof, LineQuestion, Part, Possible,
     Way,
 };
-pub use graph::{Graph, GraphReading, Measured as Value, Panel, Series};
+pub use graph::{
+    Deciding, Graph, GraphKind, GraphProof, GraphQuestion, GraphReading, Measured as Value, Panel,
+    Series,
+};
 pub use question::{Language, Question};
 pub use reply::Refusal;
 pub use share::{Apart, Share};
