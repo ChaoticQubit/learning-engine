@@ -51,6 +51,28 @@ fn a_highlight_over_such_a_word_marks_every_page_word() {
 }
 
 #[test]
+fn the_outline_is_on_the_frame_that_shows_the_most_marked_words() {
+    let marked = || {
+        let mut page = Page::new();
+        underline(&mut page, 3, [3, 5], Stroke::PENCIL);
+        page
+    };
+    let whole = marked();
+    let mut partly = marked();
+    for word in &mut partly.lines[3].words[4..=5] {
+        word.page_words = None;
+    }
+    join(&mut partly.lines[3], [0, 3]);
+
+    let marks = marks_of(&[&partly, &whole, &whole]);
+
+    assert_eq!(marks.len(), 1);
+    assert_eq!(only(&marks[0]), words(3, [3, 5]));
+    assert_eq!(marks[0].outline.frame, 1);
+    assert_eq!(marks[0].outline.words.len(), 3);
+}
+
+#[test]
 fn a_span_holds_at_least_one_word_and_not_too_many() {
     assert_eq!(PageSpan::of(4..4), None);
     assert_eq!(PageSpan::of(0..9), None);

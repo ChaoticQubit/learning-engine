@@ -87,7 +87,8 @@ impl Outline {
                 .filter(|(span, _)| span.words().any(|word| marked.contains(word)))
                 .collect();
             inside.sort_by_key(|x| x.0.words().start);
-            let shows = inside.iter().map(|x| x.0.words().len()).sum();
+            let shown = inside.iter().flat_map(|x| x.0.words());
+            let shows = shown.filter(|&word| marked.contains(word)).count();
             if shows > most {
                 most = shows;
                 best = Self {
