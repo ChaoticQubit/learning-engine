@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use contract::{Round, RoundRequest};
+use contract::{Round, RoundRequest, StudyScope};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
@@ -21,13 +21,14 @@ pub(crate) fn Bar(turn: Signal<u32>) -> Element {
     let mut stale = use_signal(|| false);
     let counted = use_count(practice);
     use_effect(move || {
-        let gone = matches!(&*counted.read(), Some(Some(Err(why))) if out_of_date(why));
+        let gone = matches!(&*counted.read(), Some(Some((_, Err(why)))) if out_of_date(why));
         if gone {
             stale.set(true);
             turn += 1;
             practice.tick(|choice| *choice = Choice::default());
         }
     });
+    let scope = practice.ticks.read().scope();
     let words = practice.ticks.read().words();
     let empty = practice.ticks.read().is_empty();
     rsx! {
@@ -38,8 +39,8 @@ pub(crate) fn Bar(turn: Signal<u32>) -> Element {
                 p { "Tick a book, a chapter or a section." }
             } else {
                 match &*counted.read() {
-                    Some(Some(Ok(round))) => rsx! { Start { total: round.total, words } },
-                    Some(Some(Err(why))) => rsx! { p { class: "failed", {refusal(why)} } },
+                    Some(Some((asked, Ok(round)))) if *asked == scope => rsx! { Start { total: round.total, words } },
+                    Some(Some((asked, Err(why)))) if *asked == scope => rsx! { p { class: "failed", {refusal(why)} } },
                     _ => rsx! { p { "Counting…" } },
                 }
             }
@@ -47,9 +48,11 @@ pub(crate) fn Bar(turn: Signal<u32>) -> Element {
     }
 }
 
+type Counted = Option<(StudyScope, Result<Round, BackendError>)>;
+
 /// The program counts what the ticks hold. One card is asked for, as only the
-/// total is shown.
-fn use_count(practice: Practice) -> Resource<Option<Result<Round, BackendError>>> {
+/// total is shown, and the answer comes with what it was asked about.
+fn use_count(practice: Practice) -> Resource<Counted> {
     let backend = use_context::<Rc<dyn Backend>>();
     use_resource(move || {
         let backend = Rc::clone(&backend);
@@ -59,7 +62,11 @@ fn use_count(practice: Practice) -> Resource<Option<Result<Round, BackendError>>
                 return None;
             }
             let limit = Some(1);
-            Some(backend.round(&RoundRequest { scope, limit }).await)
+            let asked = RoundRequest {
+                scope: scope.clone(),
+                limit,
+            };
+            Some((scope, backend.round(&asked).await))
         }
     })
 }

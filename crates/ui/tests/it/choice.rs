@@ -56,6 +56,31 @@ fn unticking_a_section_of_a_ticked_chapter_keeps_the_others() {
 }
 
 #[test]
+fn a_book_that_lost_its_questions_can_still_be_let_go() {
+    let other = contract::BookId::from_bytes([8; 16]);
+    let mut choice = ticked(&[1, 3]);
+    choice.toggle_book(other, "Units");
+
+    choice.untick_book(BOOK);
+    assert_eq!(choice.books(), [other]);
+
+    choice.untick_book(BOOK);
+    assert_eq!(choice.books(), [other]);
+}
+
+#[test]
+fn a_section_that_lost_its_questions_can_be_let_go_but_not_ticked() {
+    let empty = Outline::new(vec![section(0, 0, 6), section(1, 1, 0)]);
+    let mut choice = ticked(&[1]);
+
+    choice.toggle(BOOK, &empty, 1);
+    assert!(choice.is_empty());
+
+    choice.toggle(BOOK, &empty, 1);
+    assert!(choice.is_empty());
+}
+
+#[test]
 fn unticking_inside_a_ticked_book_keeps_the_other_chapters() {
     let mut choice = Choice::default();
     choice.toggle_book(BOOK, "The SI");

@@ -37,9 +37,10 @@ pub(crate) fn PickBook(book: BookId, title: String) -> Element {
     };
     let tick = practice.ticks.read().book_tick(book);
     let press = move |()| {
-        if !quiet {
-            practice.tick(|choice: &mut Choice| choice.toggle_book(book, &title));
-        }
+        practice.tick(|choice: &mut Choice| match quiet {
+            true => choice.untick_book(book),
+            false => choice.toggle_book(book, &title),
+        });
     };
     let flip = move |()| {
         let closed = practice.opened.write().remove(&book);
