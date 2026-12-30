@@ -104,5 +104,8 @@ pub fn next_question(
         .into_iter()
         .flatten()
         .min_by_key(|due| due.as_millis())?;
-    Some(format!("Next question {}.", when(Some(soonest), now)))
+    Some(format!(
+        "The first comes back {}.",
+        when(Some(soonest), now)
+    ))
 }

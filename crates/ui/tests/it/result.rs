@@ -81,7 +81,7 @@ fn the_end_says_when_the_next_question_comes() {
     let dues = [at(432_000_000), None, at(600_000)];
     assert_eq!(
         next_question(dues, 0).as_deref(),
-        Some("Next question in 10 minutes.")
+        Some("The first comes back in 10 minutes.")
     );
     assert_eq!(next_question([None], 0), None);
 }
