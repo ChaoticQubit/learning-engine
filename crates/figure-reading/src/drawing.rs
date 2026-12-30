@@ -1,4 +1,10 @@
 mod agreed;
+mod asked;
+mod check;
+mod claim;
+mod pick;
+mod reach;
+mod words;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,6 +13,7 @@ use serde_json::Value;
 use crate::reply::{Refusal, key, list, parsed, word};
 
 pub use agreed::{Drawing, End, Inside, Line, Part, Possible, Way};
+pub use asked::{LineKind, LineProof, LineQuestion};
 
 pub(crate) const MOST_PARTS: usize = 40;
 pub(crate) const MOST_LINES: usize = 60;

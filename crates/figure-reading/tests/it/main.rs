@@ -1,6 +1,10 @@
+mod asked;
+mod asked_properties;
 mod drawing;
 mod graph;
+mod properties;
 mod replies;
+mod unsure;
 
 use figure_reading::{Apart, Drawing, DrawingReading, Way};
 use serde_json::{Value, json};
