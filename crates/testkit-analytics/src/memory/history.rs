@@ -16,7 +16,9 @@ pub(super) fn lapses(mut facts: Vec<&Fact>) -> Vec<&Fact> {
     facts.retain(|fact| {
         let mut about = fact.about().iter();
         let question = about.find(|topic| topic.kind.as_str() == QUESTION);
-        let question = question.map(|topic| topic.id);
+        let Some(question) = question.map(|topic| topic.id) else {
+            return false;
+        };
         match fact.label(&result).map(Label::as_str) {
             Some("right") => {
                 known.insert(question);

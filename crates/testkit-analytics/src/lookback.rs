@@ -12,6 +12,7 @@ pub(crate) fn cases() -> Vec<Case> {
     cases![
         a_question_known_before_the_period_and_forgotten_in_it_counts,
         a_filter_never_hides_the_answer_that_makes_a_lapse,
+        answers_about_no_question_make_no_lapse,
         a_run_of_days_is_not_cut_at_the_start_of_the_period,
     ]
 }
@@ -87,6 +88,21 @@ async fn a_filter_never_hides_the_answer_that_makes_a_lapse([engine, _]: [Engine
     hold(
         by_practice == want,
         &format!("by practice: {by_practice:?}"),
+    )
+}
+
+async fn answers_about_no_question_make_no_lapse([engine, _]: [Engine; 2]) -> Outcome {
+    let of_a_book = |number, result| {
+        made(number, |parts| {
+            parts.about = vec![topic("book", number)];
+            parts.labels.insert(label("result"), label(result));
+        })
+    };
+    take(&engine, &[of_a_book(1, "right"), of_a_book(2, "wrong")]).await?;
+    let lapses = figure(&engine, "lapses", days((2, 29), (3, 31)), &[]).await?;
+    hold(
+        lapses.unwrap_or(0) == 0,
+        &format!("{lapses:?} lapses of no question"),
     )
 }
 
