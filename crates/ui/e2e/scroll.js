@@ -8,6 +8,17 @@ async (kit) => {
     const page = request.url().match(/\/pages\/(\d+)\/picture/);
     if (page) asked.push(Number(page[1]) + 1);
   });
+  let loading = 0;
+  app.on('request', () => loading++);
+  app.on('requestfinished', () => loading--);
+  app.on('requestfailed', () => loading--);
+  const quiet = async () => {
+    const until = Date.now() + 30000;
+    for (let calm = 0; calm < 4; calm = loading === 0 ? calm + 1 : 0) {
+      ensure(Date.now() < until, `${loading} requests did not end`);
+      await app.waitForTimeout(100);
+    }
+  };
   const shown = () => app.locator('.where').textContent();
   const sharp = () =>
     app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
@@ -162,19 +173,32 @@ async (kit) => {
   await letGo();
   await growsWhileLoading();
 
+  await app.locator('#strip').focus();
+  await app.keyboard.press('ArrowRight');
+  await picks('an arrow');
+  await kit.goTo(630);
+  await app.locator('.where', { hasText: 'Sheet 630 of 700' }).waitFor();
+  await sharp();
+  await quiet();
+  await app.locator('#ask-page').click();
+  await button('Close')
+    .click({ timeout: 5000 })
+    .catch(() => ensure(false, 'words picked on a page gone by keep the button from asking'));
+
   await kit.goTo(321);
   await app.locator('.where', { hasText: 'Sheet 321 of 700' }).waitFor();
   await app.mouse.wheel(0, 400);
-  await app.waitForTimeout(1000);
+  await quiet();
   const left = await place();
   await app.reload();
   await sharp();
-  await app.waitForTimeout(500);
+  await quiet();
   ensure((await place()) === left, `reload moved from ${left} to ${await place()}`);
   await app.getByRole('link', { name: 'Back to the book' }).click();
   await app.getByRole('link', { name: 'Read', exact: true }).click();
   await sharp();
   ensure((await shown()) === 'Sheet 321 of 700', `opened again at ${await shown()}`);
+  await quiet();
   await app.evaluate(() => {
     history.replaceState(null, '', location.href.replace(/\/page\/\d+$/, '/page/300'));
     location.reload();
@@ -182,5 +206,6 @@ async (kit) => {
   await app.locator('.where', { hasText: 'Sheet 300 of 700' }).waitFor();
   ensure(app.url().endsWith('/page/300'), `a link to page 300 became ${app.url()}`);
   await see('Make questions');
+  await quiet();
   return { most, asked: stopped, between, dragged, first, swept };
 }

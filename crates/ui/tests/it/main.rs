@@ -3,6 +3,7 @@ mod choice;
 mod column;
 mod counted;
 mod draft;
+mod draft_lines;
 mod fake;
 mod intent;
 mod kept;
