@@ -1,4 +1,5 @@
 mod failing_store;
+mod marked;
 mod replace;
 
 use std::sync::Arc;

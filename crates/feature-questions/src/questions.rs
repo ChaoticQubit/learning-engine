@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use contract::{BookId, BookQuestions, NewQuestion, Origin, QuestionCard, QuestionId, Scope};
+use contract::{
+    BookId, BookQuestions, HighlightId, NewQuestion, Origin, QuestionCard, QuestionId, Scope,
+};
 use gateway_store::{Question, QuestionState, StudyStore};
 use quiz::Quiz;
 
@@ -27,6 +29,23 @@ impl Questions {
         new: NewQuestion,
     ) -> Result<QuestionCard, QuestionsError> {
         self.save(scope, checked(new)?).await
+    }
+
+    /// Saves the questions written from one mark as `Active`, all or none.
+    pub async fn add_marked(
+        &self,
+        scope: &Scope,
+        mark: HighlightId,
+        new: Vec<NewQuestion>,
+    ) -> Result<(), QuestionsError> {
+        let mut questions = Vec::with_capacity(new.len());
+        for one in new {
+            questions.push(Question {
+                mark: Some(mark),
+                ..checked(one)?
+            });
+        }
+        Ok(self.store.add_questions(scope, &questions, &[]).await?)
     }
 
     pub async fn of_book(
