@@ -1,15 +1,16 @@
 use dioxus::prelude::*;
 
+use crate::scenery::light::Light;
 use crate::scenery::trail::Spot;
 
-/// The lamp of one stop, with its number. It burns low until the question is
-/// answered.
+/// The lamp of one stop, with its number, and `here` where the walker is.
 #[component]
-pub(crate) fn Lamp(spot: Spot, plate: String) -> Element {
+pub(crate) fn Lamp(spot: Spot, plate: String, light: Light, here: bool) -> Element {
     let (left, top) = spot.shares();
+    let here = if here { "here" } else { "" };
     rsx! {
-        div { class: "stop", left, top, aria_hidden: "true",
-            svg { class: "lamp low", view_box: "-14 -41 28 43",
+        div { class: "stop {here}", left, top, aria_hidden: "true",
+            svg { class: "lamp {light.class()}", view_box: "-14 -41 28 43",
                 circle { class: "halo", cy: "-25", r: "26" }
                 circle { class: "halo inner", cy: "-25", r: "16" }
                 path { class: "post", d: "M0 1v-17M-4 1h8" }

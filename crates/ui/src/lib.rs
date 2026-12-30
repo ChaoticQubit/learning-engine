@@ -73,13 +73,16 @@ pub use routes::{
 };
 pub use scenery::cover::Cover;
 pub use scenery::curve::{hill, smooth};
+pub use scenery::light::Light;
 pub use scenery::mood::Mood;
-pub use scenery::trail::{Spot, today_spot, today_trail};
+pub use scenery::trail::{Spot, round_spot, round_trail, today_spot, today_trail};
 pub use score_shown::{ScoreShown, ScoreWords, score_shown};
 #[cfg(target_arch = "wasm32")]
 pub use screens::app::start;
 pub use selection::{Point, Selection, Step};
 pub use session::Session;
 pub use study::ask_text::ask_text;
+pub use study::strip::{Stop, Strip, light_of, strip};
 pub use study::walk::{Walk, walk};
 pub use study::when::when;
+pub use study::wick_line::asking_line;
