@@ -1,3 +1,6 @@
+use std::cmp::Reverse;
+use std::ops::Range;
+
 use contract::{CharRange, PageIndex};
 
 use crate::letters::Letters;
@@ -6,6 +9,8 @@ use crate::spread::Spread;
 /// The share of the letters of some read words that must stand on the page for
 /// their range to be given.
 const LEAST_SHARE: f64 = 0.5;
+/// The most words of a page that one read word stands for.
+const MOST_WORDS: u32 = 8;
 
 /// The characters of the book's own text that a run of read words stands for,
 /// in one part for each page they are on, with the share of their letters that stand there.
@@ -19,22 +24,29 @@ pub struct Passage {
 type Spans = [Option<(u32, u32)>; 2];
 
 /// What became of one read word: how many of its letters it has on the pages,
-/// and from where to where the words that hold them reach.
-#[derive(Clone, Copy, Debug, Default)]
+/// from where to where the words that hold them reach, and those words.
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Heard {
     letters: u32,
     same: u32,
     at: Spans,
-    now: Tally,
-    most: Tally,
+    tallies: Vec<Tally>,
 }
 
 /// How many letters in a row stand in one word: the slot of its page, its
-/// number on that page and the letters.
-#[derive(Clone, Copy, Debug, Default)]
+/// number on that page, the letters and how many the word has in all.
+#[derive(Clone, Copy, Debug)]
 struct Tally {
     word: (usize, u32),
     letters: u32,
+    of: u32,
+}
+
+impl Tally {
+    /// Whether it is the word at `word` with at least half of its letters.
+    fn holds(&self, word: (usize, u32)) -> bool {
+        self.word == word && self.letters * 2 >= self.of
+    }
 }
 
 impl Heard {
@@ -56,23 +68,41 @@ impl Heard {
         self.same += u32::from(on.letters.signs[at] == sign);
         let (page, span) = on.place(at);
         self.at[page] = Some(reach(self.at[page], span));
-        self.count((page, on.number(at)));
+        self.count((page, on.number(at)), on.length(at));
     }
 
-    fn count(&mut self, word: (usize, u32)) {
-        if self.now.word != word {
-            self.now = Tally { word, letters: 0 };
-        }
-        self.now.letters += 1;
-        if self.now.letters > self.most.letters {
-            self.most = self.now;
+    fn count(&mut self, word: (usize, u32), of: u32) {
+        match self.tallies.last_mut() {
+            Some(last) if last.word == word => last.letters += 1,
+            _ => self.tallies.push(Tally {
+                word,
+                letters: 1,
+                of,
+            }),
         }
     }
 
-    pub(crate) fn word(&self, slot: usize) -> Option<u32> {
-        let (page, number) = self.most.word;
+    /// The word with the most of the letters, and those next to it of which
+    /// the read word holds at least half.
+    pub(crate) fn words(&self, slot: usize) -> Option<Range<u32>> {
+        let all = self.tallies.iter().enumerate();
+        let (most, tally) = all.max_by_key(|(i, t)| (t.letters, Reverse(*i)))?;
+        let (page, number) = tally.word;
         let enough = f64::from(self.same) >= f64::from(self.letters) * LEAST_SHARE;
-        (self.most.letters > 0 && enough && page == slot).then_some(number)
+        if !enough || page != slot {
+            return None;
+        }
+        let (before, after) = self.tallies.split_at(most);
+        let below = (0..number).rev().zip(before.iter().rev());
+        let above = (number + 1..).zip(&after[1..]);
+        let first = number - below.take_while(|(n, t)| t.holds((slot, *n))).count() as u32;
+        let end = number + 1 + above.take_while(|(n, t)| t.holds((slot, *n))).count() as u32;
+        let range = first..end;
+        Some(if end - first > MOST_WORDS {
+            number..number + 1
+        } else {
+            range
+        })
     }
 }
 
