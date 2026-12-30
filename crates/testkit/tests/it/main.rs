@@ -399,6 +399,7 @@ fn mixed_up_learners_are_caught() {
             "another_learners_marks_are_unknown",
             "only_the_owner_removes_a_video",
             "only_the_owner_removes_a_book",
+            "a_question_names_only_a_mark_of_its_book",
             "keys_are_unique_for_one_learner_only",
         ],
     );

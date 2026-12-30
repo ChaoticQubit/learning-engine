@@ -138,5 +138,6 @@ fn checked(new: NewQuestion) -> Result<Question, QuestionsError> {
         origin: Origin::Book,
         quotes: new.quotes,
         state: QuestionState::Active,
+        mark: None,
     })
 }

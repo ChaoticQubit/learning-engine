@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use contract::{
-    AnswerId, BookId, ConceptId, Grade, Memory, Origin, Place, QuestionId, QuestionState, Quote,
-    Reading, Scope, Timestamp,
+    AnswerId, BookId, ConceptId, Grade, HighlightId, Memory, Origin, Place, QuestionId,
+    QuestionState, Quote, Reading, Scope, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,9 @@ pub struct Question {
     pub origin: Origin,
     pub quotes: Vec<Quote>,
     pub state: QuestionState,
+    /// The mark of the learner that the question came from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<HighlightId>,
 }
 
 impl Question {

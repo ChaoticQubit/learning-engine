@@ -314,6 +314,7 @@ fn a_question_is_pinned() {
         origin: Origin::Book,
         quotes: vec![quote()],
         state: QuestionState::Draft,
+        mark: None,
     };
     let quote = concat!(
         r#"{"text":"hi","page":0,"range":{"start":0,"end":2},"#,
@@ -325,7 +326,10 @@ fn a_question_is_pinned() {
     question.book = None;
     question.quotes = Vec::new();
     let json = format!(r#"{{"id":"{A}","book":null,{body},"quotes":[],"state":"draft"}}"#);
-    pinned(question, &json);
+    pinned(question.clone(), &json);
+    question.mark = Some(contract::HighlightId::from_uuid(uuid(B)));
+    let marked = json.replace(r#""draft"}"#, &format!(r#""draft","mark":"{B}"}}"#));
+    pinned(question, &marked);
 }
 
 #[test]

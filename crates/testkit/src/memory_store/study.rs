@@ -142,6 +142,7 @@ fn add_questions(
             restated == *new
         };
         if !known(&state.questions, scope, &new.id, same)? {
+            named_mark(state, scope, new)?;
             state.questions.insert(new.id, (*scope, new.clone()));
             changed = true;
         }
@@ -150,6 +151,17 @@ fn add_questions(
         add_jobs(state, scope, announce)?;
     }
     Ok(())
+}
+
+/// `NotFound` when the question names a mark that is not one of the learner's
+/// marks of its book.
+fn named_mark(state: &State, scope: &Scope, question: &Question) -> Result<(), StoreError> {
+    let Some(mark) = question.mark else {
+        return Ok(());
+    };
+    let held = find(&state.marks, scope, &mark);
+    let of_book = held.is_some_and(|held| question.book.is_some_and(|book| held.is_of(book)));
+    of_book.then_some(()).ok_or(StoreError::NotFound)
 }
 
 fn due(state: &State, scope: &Scope, now: Timestamp, limit: u32) -> Vec<Question> {
