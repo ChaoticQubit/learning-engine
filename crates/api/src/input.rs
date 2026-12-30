@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use axum::body::Bytes;
+use axum::body::{Body, Bytes};
 use axum::extract::{Extension, FromRequest, FromRequestParts, Path, Query, Request};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
 use contract::{BookId, Code, Scope};
-use engine::LARGEST_BOOK;
+use engine::{LARGEST_BOOK, LARGEST_VIDEO};
 use serde::de::DeserializeOwned;
 
 use crate::error::ApiError;
@@ -86,13 +86,33 @@ impl<S: Send + Sync> FromRequest<S> for PdfBody {
 
     async fn from_request(request: Request, state: &S) -> Result<Self, ApiError> {
         expect_kind(request.headers(), "application/pdf")?;
-        let said = request.headers().get(header::CONTENT_LENGTH);
-        let said = said.and_then(|length| length.to_str().ok()?.parse::<usize>().ok());
-        if said.is_some_and(|length| length > LARGEST_BOOK) {
-            return Err(too_large());
-        }
+        refuse_said_over(request.headers(), LARGEST_BOOK as u64)?;
         let bytes = whole(request, state).await?;
         Ok(Self(Arc::from(&bytes[..])))
+    }
+}
+
+/// The file of a video as it arrives, none of it read yet. Refused when it
+/// says it is too large.
+pub(crate) struct VideoBody(pub(crate) Body);
+
+impl<S: Send + Sync> FromRequest<S> for VideoBody {
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, _: &S) -> Result<Self, ApiError> {
+        let headers = request.headers();
+        expect_kind(headers, "video/mp4").or_else(|_| expect_kind(headers, "video/quicktime"))?;
+        refuse_said_over(headers, LARGEST_VIDEO)?;
+        Ok(Self(request.into_body()))
+    }
+}
+
+fn refuse_said_over(headers: &HeaderMap, most: u64) -> Result<(), ApiError> {
+    let said = headers.get(header::CONTENT_LENGTH);
+    let said = said.and_then(|length| length.to_str().ok()?.parse::<u64>().ok());
+    match said.is_some_and(|length| length > most) {
+        true => Err(too_large()),
+        false => Ok(()),
     }
 }
 

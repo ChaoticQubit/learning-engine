@@ -6,13 +6,14 @@ use axum::extract::DefaultBodyLimit;
 use axum::handler::Handler;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post};
+use contract::MarkState;
 use engine::{Engine, LARGEST_BOOK};
 
 use crate::access::{Access, require};
 use crate::guard::guard;
 use crate::questions::{Decision, decides};
 use crate::screens::screen;
-use crate::{books, drafts, error, pages, questions, study};
+use crate::{books, drafts, error, marks, pages, questions, study, videos};
 
 const LARGEST_JSON: usize = 1_000_000;
 
@@ -36,6 +37,7 @@ fn routes(engine: Engine, access: impl Access) -> Router {
         .merge(question_routes())
         .merge(study_routes())
         .merge(draft_routes())
+        .merge(video_routes())
         .route_layer(from_fn_with_state(access, require))
         .layer(DefaultBodyLimit::max(LARGEST_JSON))
         .method_not_allowed_fallback(error::no_method)
@@ -69,6 +71,23 @@ fn draft_routes() -> Router<Engine> {
     Router::new()
         .route("/v1/model", get(drafts::model))
         .route("/v1/books/{id}/drafts", post(drafts::propose))
+}
+
+fn video_routes() -> Router<Engine> {
+    Router::new()
+        .route("/v1/books/{id}/videos", get(videos::list).post(videos::add))
+        .route("/v1/videos/{id}", get(videos::progress))
+        .route("/v1/videos/{id}/pages", get(videos::pages))
+        .route("/v1/videos/{id}/stop", videos::asks(videos::Wish::Stop))
+        .route("/v1/videos/{id}/resume", videos::asks(videos::Wish::TakeUp))
+        .route("/v1/books/{id}/marks", get(marks::of_book))
+        .route("/v1/books/{id}/marks/keep", marks::all(MarkState::Kept))
+        .route(
+            "/v1/books/{id}/marks/remove",
+            marks::all(MarkState::Removed),
+        )
+        .route("/v1/marks/{id}/keep", marks::one(MarkState::Kept))
+        .route("/v1/marks/{id}/remove", marks::one(MarkState::Removed))
 }
 
 fn study_routes() -> Router<Engine> {

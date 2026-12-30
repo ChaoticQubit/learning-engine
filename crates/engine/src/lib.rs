@@ -12,6 +12,8 @@ mod questions;
 mod shelf;
 mod study;
 mod turns;
+mod video_upload;
+mod videos;
 mod warming;
 mod writing;
 
@@ -20,6 +22,8 @@ pub use clock::Clock;
 pub use drafts::Drafts;
 pub use engine::{Engine, Parts};
 pub use error::EngineError;
+/// The most bytes the file of a video may have, and how a turn of reading ends.
+pub use feature_capture::{LARGEST_VIDEO, Ran};
 /// The most bytes the file of a book may have.
 pub use feature_library::LARGEST_FILE as LARGEST_BOOK;
 /// What a model given to [`Engine::with_model`] is made of.
@@ -30,4 +34,6 @@ pub use pdf_local::LocalPdf;
 pub use pdf_process::{Limits as PdfLimits, ProcessPdf, serve as serve_pdf};
 pub use questions::Questions;
 pub use study::Study;
+pub use video_upload::VideoUpload;
+pub use videos::{VideoTools, Videos};
 pub use writing::Writing;

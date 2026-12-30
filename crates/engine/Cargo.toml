@@ -12,20 +12,25 @@ doctest = false
 [dependencies]
 async-trait = "0.1"
 contract = { path = "../contract" }
+feature-capture = { path = "../feature-capture" }
 feature-drafts = { path = "../feature-drafts" }
 feature-judge = { path = "../feature-judge" }
 feature-library = { path = "../feature-library" }
 feature-questions = { path = "../feature-questions" }
 feature-study = { path = "../feature-study" }
 gateway-model = { path = "../gateway-model" }
+gateway-ocr = { path = "../gateway-ocr" }
 gateway-pdf = { path = "../gateway-pdf" }
 gateway-store = { path = "../gateway-store" }
+gateway-video = { path = "../gateway-video" }
 model-http = { path = "../model-http" }
+ocr-apple = { path = "../ocr-apple" }
 pdf-local = { path = "../pdf-local" }
 pdf-process = { path = "../pdf-process" }
 png = "0.18"
 store-sqlite = { path = "../store-sqlite" }
 tokio = { version = "1", features = ["rt", "sync", "time"] }
+video-ffmpeg = { path = "../video-ffmpeg" }
 uuid = { version = "1", default-features = false, features = ["v4"] }
 
 [dev-dependencies]

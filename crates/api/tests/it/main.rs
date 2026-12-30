@@ -6,6 +6,7 @@ mod rounds;
 mod sections;
 mod site;
 mod study;
+mod videos;
 mod waiting;
 
 use api::{Access, Refused, RequestParts, Router, router};

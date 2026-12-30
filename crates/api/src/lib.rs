@@ -5,6 +5,7 @@ mod error;
 mod guard;
 mod input;
 mod lines;
+mod marks;
 mod pages;
 mod patient_body;
 mod patient_stream;
@@ -14,6 +15,7 @@ mod screens;
 mod serve;
 mod silence;
 mod study;
+mod videos;
 
 pub use access::{Access, Refused};
 pub use axum::Router;
