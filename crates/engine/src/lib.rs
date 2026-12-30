@@ -6,6 +6,7 @@ mod error;
 mod fallback;
 mod judging;
 mod lines;
+mod mark_questions;
 mod ollama;
 mod passage_material;
 mod png;
@@ -31,6 +32,7 @@ pub use feature_capture::{LARGEST_VIDEO, Ran};
 pub use feature_library::LARGEST_FILE as LARGEST_BOOK;
 /// What a model given to [`Engine::with_model`] is made of.
 pub use gateway_model::{Completion, Model, ModelError, Prompt, Usage};
+pub use mark_questions::MarkWriter;
 /// The reader of this machine, and the two sides of one that reads in a process
 /// of its own. A program that can start one gives it to [`Engine::open_with`].
 pub use pdf_local::LocalPdf;

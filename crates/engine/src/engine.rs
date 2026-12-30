@@ -11,7 +11,7 @@ use store_sqlite::SqliteStore;
 use crate::clock::SystemClock;
 use crate::ollama::{TO_JUDGE, TO_WRITE, ollama};
 use crate::videos::{VideoTools, Videos};
-use crate::{Books, Clock, Drafts, EngineError, Questions, Study};
+use crate::{Books, Clock, Drafts, EngineError, MarkWriter, Questions, Study};
 
 /// What the engine works with.
 pub struct Parts {
@@ -118,6 +118,17 @@ impl Engine {
     pub fn videos(&self) -> Result<Videos, EngineError> {
         let off = || EngineError::new(Code::NotFound, "not found");
         self.videos.clone().ok_or_else(off)
+    }
+
+    /// `NotFound` while the reading of videos, which gives the marks, is
+    /// switched off.
+    pub fn mark_writer(&self) -> Result<MarkWriter, EngineError> {
+        self.videos()?;
+        Ok(MarkWriter::new(
+            self.store.clone(),
+            self.clock.clone(),
+            self.drafts.clone(),
+        ))
     }
 
     pub fn drafts(&self) -> Drafts {

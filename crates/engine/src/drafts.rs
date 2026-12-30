@@ -101,6 +101,11 @@ impl Drafts {
         Ok(writing(model, wish, quoting, until))
     }
 
+    /// `NoModel` when none is set up.
+    pub(crate) fn has_model(&self) -> Result<(), EngineError> {
+        self.model.as_ref().map(drop).ok_or_else(no_model)
+    }
+
     /// The material with the chapter and section it stands in.
     async fn placed(
         &self,
