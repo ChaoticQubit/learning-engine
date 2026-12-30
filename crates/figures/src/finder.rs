@@ -11,7 +11,6 @@ use crate::found::{Figure, Found, Loose};
 use crate::gathered::Gathered;
 use crate::limits::{LEAST_SIDE, MOST_FIGURES, MOST_LOOSE};
 use crate::loose::{outside, pictures};
-use crate::reading::text_of;
 use crate::sheet::Sheet;
 use crate::views::Views;
 use crate::words::Kind;
@@ -95,9 +94,9 @@ impl Finder {
             return false;
         };
         let mut pending = pending(page, &sheet, &views, &work);
-        let captions = captions_of_figures(&views, &pending);
-        self.gathered
-            .page(page, &text_of(&sheet, &self.book, &captions));
+        for text in views.texts(&sheet, &self.book, &captions_of_figures(&pending)) {
+            self.gathered.page(page, &text);
+        }
         pending.pictures.truncate(MOST_LOOSE - self.pictures);
         if work.ran_out() {
             return false;
@@ -127,10 +126,10 @@ impl Finder {
     }
 }
 
-/// Where the captions stand that are not text: all of a number that got no
-/// frame, and of a framed number only the one with the frame, as a line that
-/// starts like it is a sentence about it.
-fn captions_of_figures(views: &Views, pending: &Pending) -> Vec<Area> {
+/// Which captions are not text: all of a number that got no frame, and of a
+/// framed number only the one with the frame, as a line that starts like it is a
+/// sentence about it.
+fn captions_of_figures(pending: &Pending) -> Vec<bool> {
     let placed = pending.choices.first().map(|(_, placed)| placed.as_slice());
     let placed: Vec<usize> = placed
         .unwrap_or_default()
@@ -142,9 +141,10 @@ fn captions_of_figures(views: &Views, pending: &Pending) -> Vec<Area> {
         let same = |&other: &usize| named(other).0 == named(at).0 && named(other).1 == named(at).1;
         placed.iter().any(same)
     };
-    let captions = views.captions().zip(0..);
-    let kept = captions.filter(|&(_, at)| placed.contains(&at) || !framed(at));
-    kept.map(|(caption, _)| caption.area).collect()
+    let captions = 0..pending.captions.len();
+    captions
+        .map(|at| placed.contains(&at) || !framed(at))
+        .collect()
 }
 
 fn pending(page: PageIndex, sheet: &Sheet, views: &Views, work: &Work) -> Pending {

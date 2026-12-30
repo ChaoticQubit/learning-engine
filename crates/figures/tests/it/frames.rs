@@ -2,7 +2,8 @@
 
 use contract::PageIndex;
 use figures::{Found, Kind, Survey};
-use gateway_pdf::{Marked, PageMarks};
+use gateway_pdf::{Letter, Marked, PageMarks};
+use testkit::marks::written_up;
 
 use crate::grows::{drawing, paragraph};
 use crate::hand::{drawn, frame, page, written};
@@ -100,4 +101,33 @@ fn lines_that_repeat_on_one_page_are_no_running_heads() {
     };
     let found = book(&[page(letters, (0..3).map(drawn_under).collect())]);
     assert_eq!(found.figures.len(), 3);
+}
+
+/// A page with a drawing whose caption runs up beside it, and what else is
+/// written there.
+pub(crate) fn beside_a_sideways_figure(other: Vec<Letter>) -> Marked {
+    let caption = written_up("Figure 3. Pumps", 400.0, 600.0, 9.0);
+    let marks = vec![drawn(300.0, 450.0, 380.0, 600.0)];
+    page(vec![caption, other], marks)
+}
+
+/// The sentences said to name the drawing.
+fn named_beside_a_sideways_figure(other: Vec<Letter>) -> Vec<String> {
+    let found = book(&[beside_a_sideways_figure(other)]);
+    assert_eq!(found.figures.len(), 1);
+    let mentions = found.figures[0].mentions.iter();
+    mentions.map(|mention| mention.sentence.clone()).collect()
+}
+
+#[test]
+fn an_upright_sentence_is_not_taken_for_a_sideways_caption() {
+    let sentence = written("See Figure 3.", 195.0, 400.0, 9.0);
+    assert_eq!(named_beside_a_sideways_figure(sentence), ["See Figure 3."]);
+}
+
+#[test]
+fn a_sideways_sentence_names_a_figure_too() {
+    let sentence = written_up("The pump of Figure 3 is old.", 500.0, 600.0, 9.0);
+    let said = named_beside_a_sideways_figure(sentence);
+    assert_eq!(said, ["The pump of Figure 3 is old."]);
 }
