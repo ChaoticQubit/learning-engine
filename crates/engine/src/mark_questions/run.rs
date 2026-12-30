@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use contract::{BookId, HighlightId, JobId, Scope, Timestamp};
+use contract::{BookId, HighlightId, JobId, QuestionId, Scope, Timestamp};
 use feature_questions::Questions;
-use gateway_store::{Claim, StoreError, Taken, Wanted, unless_lost};
+use gateway_store::{Claim, QuestionState, StoreError, Taken, Wanted, unless_lost};
 use tokio::time::sleep;
 use uuid::Uuid;
 
@@ -81,7 +81,12 @@ impl MarkWriter {
                     self.save_marked(&held.scope, book, mark, made).await?;
                     held.progress.settle();
                 }
-                Written::Without(why) => held.progress.none(mark, why),
+                Written::Without { why, repeats } => {
+                    match self.tied(held, book, mark, &repeats).await? {
+                        true => held.progress.settle(),
+                        false => held.progress.none(mark, why),
+                    }
+                }
                 Written::Skipped => held.progress.settle(),
             }
             held.save().await?;
@@ -116,6 +121,35 @@ impl MarkWriter {
         let questions = Questions::new(self.store.clone());
         let saved = questions.add_marked(scope, mark, made).await;
         saved.map_err(|why| Halt::Failed(EngineError::from(why).message))
+    }
+
+    /// Ties the mark, in its last try, to the first of `repeats` that is
+    /// active and names no mark. Says whether it did.
+    async fn tied(
+        &self,
+        held: &Held,
+        book: BookId,
+        mark: HighlightId,
+        repeats: &[QuestionId],
+    ) -> Result<bool, Halt> {
+        if !held.progress.is_second_try() || repeats.is_empty() {
+            return Ok(false);
+        }
+        held.save().await?;
+        if self.waiting(&held.scope, book, mark).await?.is_none() {
+            return Ok(false);
+        }
+        let questions = self.store.questions(&held.scope, book).await?;
+        let active = |id: &QuestionId| {
+            let mut found = questions.iter().filter(|one| one.id == *id);
+            found.any(|one| one.state == QuestionState::Active)
+        };
+        for &id in repeats.iter().filter(|&id| active(id)) {
+            if self.store.tie_mark(&held.scope, id, mark).await? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Ends the job and saves it anew for later, which counts no attempt.

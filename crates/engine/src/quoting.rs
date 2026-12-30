@@ -45,6 +45,8 @@ pub(crate) struct Taking {
     pub(crate) quoting: Quoting,
     pub(crate) made: Vec<NewQuestion>,
     pub(crate) furthest: Option<Thrown>,
+    /// The positions of the held questions that thrown ones repeat.
+    pub(crate) repeated: Vec<usize>,
 }
 
 impl Hand for Taking {
@@ -53,6 +55,10 @@ impl Hand for Taking {
             Some(question) => self.made.push(question),
             None => self.thrown(Thrown::NotQuotable),
         }
+    }
+
+    fn repeated(&mut self, held: &[usize]) {
+        self.repeated.extend_from_slice(held);
     }
 
     fn thrown(&mut self, why: Thrown) {

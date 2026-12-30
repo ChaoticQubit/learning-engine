@@ -44,7 +44,7 @@ impl Progress {
         fresh.or_else(|| self.again.first()).copied()
     }
 
-    fn is_second_try(&self) -> bool {
+    pub(super) fn is_second_try(&self) -> bool {
         self.done + self.again.len() >= self.marks.len()
     }
 

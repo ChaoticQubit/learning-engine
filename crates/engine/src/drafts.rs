@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use contract::{
     BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, Place,
-    QuestionState, Scope, Wanted,
+    QuestionCard, QuestionState, Scope, Wanted,
 };
 use feature_drafts::{Book, Coin, DraftsError, Material, Thrown};
 use gateway_model::Model;
@@ -94,7 +94,7 @@ impl Drafts {
         let wish = Wished {
             material: self.placed(scope, book, place, material).await?,
             wanted,
-            held: self.held(scope, book).await?,
+            held: contents(&self.held(scope, book).await?),
             turn,
         };
         let quoting = Quoting { book, page, view };
@@ -126,7 +126,9 @@ impl Drafts {
             quoting: Quoting { book, page, view },
             made: Vec::new(),
             furthest: None,
+            repeated: Vec::new(),
         };
+        let sentences = material.passage.range;
         let drafts = feature_drafts::Drafts::new(model, coin());
         let asked = Book { questions: held };
         let writing = drafts.write(&material, one_of_any_kind(), asked, &mut taking);
@@ -136,6 +138,8 @@ impl Drafts {
             _ => Ok(Tried {
                 questions: taking.made,
                 furthest: taking.furthest.unwrap_or(Thrown::NoneProposed),
+                repeated: taking.repeated,
+                sentences,
             }),
         }
     }
@@ -187,13 +191,17 @@ impl Drafts {
         &self,
         scope: &Scope,
         book: BookId,
-    ) -> Result<Vec<Content>, EngineError> {
+    ) -> Result<Vec<QuestionCard>, EngineError> {
         let cards = self.questions.of_book(scope, book).await?.cards;
         let live = cards
             .into_iter()
             .filter(|card| card.state != QuestionState::Rejected);
-        Ok(live.map(|card| card.content).collect())
+        Ok(live.collect())
     }
+}
+
+pub(crate) fn contents(cards: &[QuestionCard]) -> Vec<Content> {
+    cards.iter().map(|card| card.content.clone()).collect()
 }
 
 /// One run of the ranges of a mark, and the questions the book holds.
@@ -209,6 +217,11 @@ pub(crate) struct Tried {
     pub(crate) questions: Vec<NewQuestion>,
     /// The furthest check that threw a proposed question out.
     pub(crate) furthest: Thrown,
+    /// The positions in [`MarkedRun::held`] of the questions that thrown ones
+    /// repeat.
+    pub(crate) repeated: Vec<usize>,
+    /// The sentences that the run lies in.
+    pub(crate) sentences: CharRange,
 }
 
 /// What one request is written from and for.

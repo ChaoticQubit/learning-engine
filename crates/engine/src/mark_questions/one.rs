@@ -1,17 +1,24 @@
-use contract::{BookId, Code, Content, HighlightId, Mark, MarkState, NewQuestion, Scope};
-use feature_drafts::runs;
+use contract::{
+    BookId, CharRange, Code, HighlightId, Mark, MarkState, NewQuestion, PageIndex, QuestionCard,
+    QuestionId, Quote, Scope,
+};
+use feature_drafts::{Thrown, runs};
 
 use super::held::Halt;
 use super::writer::MarkWriter;
 use crate::EngineError;
-use crate::drafts::MarkedRun;
+use crate::drafts::{MarkedRun, Tried, contents};
 
 const NO_TEXT: &str = "the mark has no text";
 
 /// What became of one mark.
 pub(super) enum Written {
     Questions(Vec<NewQuestion>),
-    Without(String),
+    Without {
+        why: String,
+        /// The held questions at the mark that the only thrown ones repeat.
+        repeats: Vec<QuestionId>,
+    },
     /// It is no longer kept, or has its questions.
     Skipped,
 }
@@ -43,7 +50,9 @@ impl MarkWriter {
         let Some(mark) = self.waiting(scope, book, id).await? else {
             return Ok(Written::Skipped);
         };
-        let mut held: Vec<Content> = self.drafts.held(scope, book).await.map_err(failed)?;
+        let cards = self.drafts.held(scope, book).await.map_err(failed)?;
+        let mut held = contents(&cards);
+        let mut repeats = Vec::new();
         let mut made = Vec::new();
         let mut thrown = None;
         let mut unasked = None;
@@ -56,6 +65,7 @@ impl MarkWriter {
             };
             match self.drafts.write_marked(scope, run).await {
                 Ok(tried) => {
+                    repeats.extend(at_mark(&cards, mark.page, &tried));
                     held.extend(tried.questions.iter().map(|one| one.content.clone()));
                     made.extend(tried.questions);
                     thrown = thrown.max(Some(tried.furthest));
@@ -66,10 +76,12 @@ impl MarkWriter {
         if !made.is_empty() {
             return Ok(Written::Questions(made));
         }
+        if unasked.is_some() || thrown != Some(Thrown::Known) {
+            repeats.clear();
+        }
         let said = thrown.map(|why| why.words().to_owned());
-        Ok(Written::Without(
-            unasked.or(said).unwrap_or_else(|| NO_TEXT.to_owned()),
-        ))
+        let why = unasked.or(said).unwrap_or_else(|| NO_TEXT.to_owned());
+        Ok(Written::Without { why, repeats })
     }
 
     /// Stops the run when the model or the store failed, so that the mark
@@ -94,6 +106,24 @@ impl MarkWriter {
             | Code::Unknown => Ok(error.message),
         }
     }
+}
+
+/// Of the held questions that the run repeats, those with a quote in its
+/// sentences.
+fn at_mark(
+    cards: &[QuestionCard],
+    page: PageIndex,
+    tried: &Tried,
+) -> impl Iterator<Item = QuestionId> {
+    let sentences = tried.sentences;
+    let stands = move |quote: &Quote| quote.page == page && overlap(quote.range, sentences);
+    let repeated = tried.repeated.iter().filter_map(|&at| cards.get(at));
+    let there = repeated.filter(move |card| card.quotes.iter().any(stands));
+    there.map(|card| card.id)
+}
+
+fn overlap(one: CharRange, other: CharRange) -> bool {
+    one.start() < other.end() && other.start() < one.end()
 }
 
 fn failed(why: EngineError) -> Halt {

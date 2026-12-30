@@ -15,6 +15,7 @@ mod mark_ruling;
 mod mark_runs;
 mod mark_second;
 mod mark_start;
+mod mark_tie;
 mod mark_turns;
 mod mark_writing;
 mod marked_book;
