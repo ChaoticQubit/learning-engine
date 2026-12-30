@@ -105,10 +105,15 @@ fn videos_are_there_only_when_they_are_switched_on() {
     let server = Server::start(data.path());
     let videos = format!("{}/videos", book_with_question(&server));
     assert_eq!(server.get(&videos).status, 404);
+    let questions = videos.replace("/videos", "/marks/questions");
+    assert_eq!(server.get(&questions).status, 404);
     drop(server);
     let mut command = crate::program();
     command.arg("--data").arg(data.path()).arg("--videos");
     let server = Server::of(command, data.path());
     let listed = server.get(&videos);
     assert_eq!((listed.status, listed.json()), (200, json!([])));
+    assert_eq!(server.get(&questions).json()["state"], "idle");
+    let refused = server.post(&questions, JSON, b"");
+    assert_eq!(refused.json()["code"], "no-model");
 }
