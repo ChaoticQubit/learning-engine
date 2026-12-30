@@ -28,11 +28,7 @@ pub(crate) fn Shelf(cards: Vec<BookCard>) -> Element {
 fn Tile(card: BookCard) -> Element {
     let (score, retry) = use_score(card.id);
     let title = card.title;
-    let href = Place::Page {
-        book: card.id,
-        page: 0,
-    }
-    .address();
+    let href = Place::Book { book: card.id }.address();
     rsx! {
         li { class: "tile",
             CoverArt { cover: Cover::of(card.id.uuid()) }

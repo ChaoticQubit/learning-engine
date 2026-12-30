@@ -12,6 +12,16 @@ pub(crate) struct Opened {
 }
 
 impl Opened {
+    /// Opens the section and those above it, or closes it again.
+    pub(crate) fn show(mut self, outline: &Outline, at: usize) {
+        let mut above = outline.parent(at);
+        while let Some(section) = above {
+            self.open.write().insert(section);
+            above = outline.parent(section);
+        }
+        self.flip(outline, at);
+    }
+
     /// Closing a section leaves the one above it as the last one opened.
     pub(crate) fn flip(mut self, outline: &Outline, at: usize) {
         let closed = self.open.write().remove(&at);

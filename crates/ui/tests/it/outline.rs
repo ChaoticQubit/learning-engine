@@ -76,3 +76,20 @@ fn only_a_chapter_or_a_part_is_called_one() {
     assert_eq!(outline.kind(1), "section");
     assert_eq!(outline.kind(2), "part");
 }
+
+#[test]
+fn the_trail_takes_the_chapters_and_goes_past_a_single_wrapper() {
+    let wrapped = Outline::new(vec![
+        section(0, 0, 0),
+        section(1, 0, 5),
+        section(2, 1, 2),
+        section(3, 1, 0),
+        section(4, 1, 3),
+    ]);
+    let plain = Outline::new(vec![section(0, 0, 2), section(1, 0, 1)]);
+    let alone = Outline::new(vec![section(0, 0, 2)]);
+
+    assert_eq!(wrapped.stops(), [2, 4]);
+    assert_eq!(plain.stops(), [0, 1]);
+    assert_eq!(alone.stops(), [0]);
+}

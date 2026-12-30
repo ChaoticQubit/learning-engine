@@ -6,9 +6,10 @@ use dioxus::prelude::*;
 
 use crate::book::outline::Outline;
 use crate::score_shown::{ScoreShown, score_shown};
+use crate::screens::book::actions::{Actions, More};
 use crate::screens::book::contents::Contents;
+use crate::screens::book::head::Head;
 use crate::screens::book::opened::Opened;
-use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 
 /// One book: how well it is known, its chapters, and what to do with it.
@@ -37,8 +38,9 @@ fn Shown(book: BookId, title: String, score: BookScore, outline: Rc<Outline>) ->
         _ => "No questions yet.".to_owned(),
     };
     rsx! {
-        Heading { text: title }
-        p { {facts} }
+        Head { title: title.clone(), facts, due: score.due > 0, outline: outline.clone(), opened }
+        Actions { book, flat: outline.children(None).is_empty() }
         Contents { book, outline, opened }
+        More { book }
     }
 }
