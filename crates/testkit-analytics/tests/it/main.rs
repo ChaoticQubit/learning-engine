@@ -24,6 +24,7 @@ const PRESSED: &str = "a_filter_by_the_value_of_a_row_gives_that_row";
 const UNREAD: &str = "a_filter_the_engine_cannot_read_is_refused";
 const KNOWN: &str = "a_question_known_before_the_period_and_forgotten_in_it_counts";
 const HIDDEN: &str = "a_filter_never_hides_the_answer_that_makes_a_lapse";
+const NO_QUESTION: &str = "answers_about_no_question_make_no_lapse";
 const RUN: &str = "a_run_of_days_is_not_cut_at_the_start_of_the_period";
 const REFUSED: &str = "a_refused_card_leaves_the_others_answered";
 const MANY: &str = "cards_past_the_most_are_refused";
@@ -35,7 +36,7 @@ const TOP: &str = "the_top_rows_are_the_largest_of_all_ties_as_in_the_whole_tabl
 const LAST: &str = "the_last_rows_are_those_with_the_newest_fact";
 const LONG: &str = "a_table_too_long_whole_still_has_top_rows";
 
-const CAUGHT: [(Fault, &[&str]); 35] = [
+const CAUGHT: [(Fault, &[&str]); 36] = [
     (Fault::CountsTwice, &[ONCE, NEWER]),
     (Fault::KeepsTheOlder, &[NEWER]),
     (Fault::DropsAnEarlierMoment, &[ORDER]),
@@ -71,6 +72,7 @@ const CAUGHT: [(Fault, &[&str]); 35] = [
     (Fault::CutsTheHistoryAtThePeriod, &[KNOWN, RUN]),
     (Fault::HidesAnswersByTheFilters, &[HIDDEN]),
     (Fault::LooksBackForEveryMeasure, &[KNOWN, RUN]),
+    (Fault::TakesNoQuestionForOne, &[NO_QUESTION]),
 ];
 
 fn caught(fault: Fault) -> Vec<&'static str> {
@@ -107,5 +109,5 @@ fn every_case_fails_on_some_broken_engine() {
     let names: Vec<_> = case_names();
     let unproven: Vec<_> = names.iter().filter(|name| !listed.contains(name)).collect();
 
-    assert_eq!((names.len(), unproven), (25, Vec::new()));
+    assert_eq!((names.len(), unproven), (26, Vec::new()));
 }

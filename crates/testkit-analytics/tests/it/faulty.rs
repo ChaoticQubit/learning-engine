@@ -9,6 +9,7 @@ use contract::{
 use gateway_analytics::{Analytics, AnalyticsError, CardRefused, Fact, MOST_CARDS, NewFact};
 use testkit::samples;
 use testkit_analytics::MemoryAnalytics;
+use testkit_shared::topic;
 
 /// The one thing a `Faulty` engine gets wrong.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,6 +49,7 @@ pub(crate) enum Fault {
     CutsTheHistoryAtThePeriod,
     HidesAnswersByTheFilters,
     LooksBackForEveryMeasure,
+    TakesNoQuestionForOne,
 }
 
 type Key = (Scope, FactId);
@@ -112,6 +114,7 @@ impl Faulty {
             Fault::DropsAnEarlierMoment if seen.latest > Some(parts.at) => return None,
             Fault::KeepsTheLaterMoment if seen.moments.get(&key) > Some(&parts.at) => return None,
             Fault::UsesUtcDays => parts.offset = UtcOffset::new(0).ok()?,
+            Fault::TakesNoQuestionForOne => parts.about.push(topic("question", 1)),
             _ => {}
         }
         seen.latest = seen.latest.max(Some(parts.at));
