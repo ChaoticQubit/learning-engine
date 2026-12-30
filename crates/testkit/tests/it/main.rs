@@ -1,4 +1,5 @@
 mod faulty_books;
+mod faulty_marks;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -394,6 +395,7 @@ fn mixed_up_learners_are_caught() {
             "another_learners_question_is_unknown",
             "only_the_questions_of_the_book_are_listed",
             "another_learners_file_is_not_found",
+            "another_learners_video_is_unknown",
             "keys_are_unique_for_one_learner_only",
         ],
     );
@@ -403,7 +405,10 @@ fn mixed_up_learners_are_caught() {
 fn dropped_announced_jobs_are_caught() {
     assert_caught(
         Fault::DroppedAnnounce,
-        &["a_book_and_a_question_are_saved_with_their_jobs"],
+        &[
+            "a_book_and_a_question_are_saved_with_their_jobs",
+            "a_video_is_saved_once_with_its_jobs",
+        ],
     );
 }
 
