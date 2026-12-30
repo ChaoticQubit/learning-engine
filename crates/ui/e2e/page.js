@@ -90,6 +90,7 @@ async (kit) => {
 
   await app.setViewportSize({ width: 390, height: 844 });
   await app.emulateMedia({ colorScheme: 'dark' });
+  await step();
   await app.reload();
   await app.locator('.sheet img').first().waitFor();
   await step();
@@ -121,7 +122,8 @@ async (kit) => {
   const swept = await settled('', 'the long press');
   ensure(swept.split(/\s+/).length === 5, `finger drag took: ${swept}`);
   await step();
-  const away = { x: chosen.x, y: chosen.y - 80 };
+  const margin = await own().boundingBox();
+  const away = { x: margin.x + 4, y: chosen.y };
   await touch('touchStart', away);
   await touch('touchEnd');
   await step();
