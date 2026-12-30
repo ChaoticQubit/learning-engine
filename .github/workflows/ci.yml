@@ -63,6 +63,9 @@ jobs:
             fetch
           fi
           cargo test -p video-ffmpeg --locked -- --ignored
+      - name: test the keys with the real keychain
+        if: runner.os != 'Linux'
+        run: cargo test -p key-system --locked -- --ignored
 
   copies:
     runs-on: ubuntu-latest
