@@ -1,0 +1,94 @@
+//! Captions by their word and number.
+
+use figures::parts::{Area, Caption, Kind, blocks, captions, lines, start};
+use figures::{MOST_CAPTION_LETTERS, MOST_CAPTIONS};
+
+use crate::hand::written;
+
+const TEXT_SIZE: f32 = 10.0;
+
+fn found(letters: Vec<Vec<gateway_pdf::Letter>>, rules: &[Area]) -> Option<Vec<Caption>> {
+    let lines = lines(&letters.concat());
+    captions(&lines, &blocks(&lines), rules, TEXT_SIZE)
+}
+
+#[test]
+fn words_of_five_languages_name_a_figure_or_a_table() {
+    let cases = [
+        ("Figure 1-1: Parts", Kind::Figure, "1-1"),
+        ("Fig. 3. Parts", Kind::Figure, "3"),
+        ("Figura 2.4 Partes", Kind::Figure, "2.4"),
+        ("Abbildung 7: Teile", Kind::Figure, "7"),
+        ("TABLE IV. PARTS", Kind::Table, "IV"),
+        ("Tableau F-1 Pièces", Kind::Table, "F-1"),
+        ("Tabelle 6A Teile", Kind::Table, "6A"),
+        ("Tabella 5 Pompe", Kind::Table, "5"),
+    ];
+    for (text, kind, label) in cases {
+        let begun = start(text).expect(text);
+        assert_eq!((begun.kind, begun.label.as_str()), (kind, label), "{text}");
+    }
+}
+
+#[test]
+fn a_sentence_that_starts_with_the_word_is_no_caption() {
+    assert_eq!(start("Figure 3 shows the pumps."), None);
+    assert_eq!(start("Figures are useful."), None);
+}
+
+#[test]
+fn a_caption_goes_on_until_a_rule() {
+    let letters = vec![
+        written("Table 2. What the pumps", 50.0, 100.0, 9.0),
+        written("move in a day", 50.0, 111.0, 9.0),
+        written("Pump Water Oil", 50.0, 122.0, 9.0),
+    ];
+    let rule = Area::new(50.0, 114.0, 200.0, 114.5);
+    let found = found(letters, &[rule]).expect("few captions");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].text, "Table 2. What the pumps move in a day");
+}
+
+#[test]
+fn a_line_of_running_text_that_flows_into_the_word_is_no_caption() {
+    let letters = vec![
+        written("and all of it can be seen in", 50.0, 100.0, 10.0),
+        written("Figure 2. The next words of", 50.0, 112.0, 10.0),
+        written("the same long paragraph go on", 50.0, 124.0, 10.0),
+    ];
+    assert_eq!(found(letters, &[]), Some(Vec::new()));
+}
+
+#[test]
+fn a_list_of_figures_has_no_captions() {
+    let letters = vec![
+        written("Figure 1. Pumps ........ 4", 50.0, 100.0, 9.0),
+        written("Figure 2. Tanks 6", 50.0, 130.0, 9.0),
+        written("Figure 3. Sinks", 50.0, 160.0, 9.0),
+        written("9", 500.0, 160.0, 9.0),
+    ];
+    assert_eq!(found(letters, &[]), Some(Vec::new()));
+}
+
+fn many(count: usize) -> Vec<Vec<gateway_pdf::Letter>> {
+    (0..count)
+        .map(|at| {
+            let base = 20.0 + 20.0 * at as f32;
+            written(&format!("Figure {}. Pumps", at + 1), 50.0, base, 9.0)
+        })
+        .collect()
+}
+
+#[test]
+fn more_captions_than_a_page_may_have_are_refused() {
+    let most = found(many(MOST_CAPTIONS), &[]).expect("still few");
+    assert_eq!(most.len(), MOST_CAPTIONS);
+    assert_eq!(found(many(MOST_CAPTIONS + 1), &[]), None);
+}
+
+#[test]
+fn a_long_caption_is_cut_between_letters() {
+    let long = format!("Figure 1. {}", "é".repeat(2 * MOST_CAPTION_LETTERS));
+    let found = found(vec![written(&long, 0.0, 100.0, 0.2)], &[]).expect("one");
+    assert_eq!(found[0].text.chars().count(), MOST_CAPTION_LETTERS);
+}
