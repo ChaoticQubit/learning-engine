@@ -5,24 +5,32 @@ use crate::place::Place;
 use crate::scenery::mood::Mood;
 use crate::screens::heading::Heading;
 use crate::screens::load::{Failed, Waiting};
+use crate::screens::videos::film_button::FilmButton;
 use crate::screens::videos::reading::{Halted, Reading, Told};
+use crate::screens::videos::send_bar::SendBar;
+use crate::screens::videos::uploads::Uploads;
 use crate::screens::videos::watched::{Watched, use_way};
 use crate::videos::way::Way;
 
 /// The pencil marks of a book, at whatever step they are.
 #[component]
 pub(crate) fn MarksScreen(book: BookId) -> Element {
+    let uploads = use_context::<Uploads>();
     let watched = use_way(book);
     rsx! {
         div { class: "marks-screen",
             a { class: "button back", href: Place::Book { book }.address(), "Back to the book" }
-            Step { watched }
+            if let Some(sending) = uploads.of(book) {
+                SendBar { book, sending }
+            } else {
+                Step { book, watched }
+            }
         }
     }
 }
 
 #[component]
-fn Step(watched: Watched) -> Element {
+fn Step(book: BookId, watched: Watched) -> Element {
     let again = use_callback(move |()| {
         let mut watched = watched;
         watched.restart();
@@ -42,12 +50,14 @@ fn Step(watched: Watched) -> Element {
         Way::Add => rsx! {
             Told { mood: Mood::Idle, line: "Show me your pencil.",
                 Heading { text: "Pencil marks" }
+                FilmButton { book }
             }
         },
         Way::Reading(video) => rsx! { Reading { video, watched } },
         Way::Halted(video) => rsx! {
             Told { mood: Mood::Asleep, line: "I stopped on the way.",
                 Halted { video, watched }
+                FilmButton { book, label: "Film these again", how: false }
             }
         },
         _ => rsx! {
