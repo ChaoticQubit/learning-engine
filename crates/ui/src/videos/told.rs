@@ -38,7 +38,7 @@ pub fn share(video: &VideoProgress) -> Option<(u32, u32)> {
     (all > 0).then_some((done.min(all), all))
 }
 
-fn counted(many: u32, what: &str) -> String {
+pub(crate) fn counted(many: u32, what: &str) -> String {
     let s = if many == 1 { "" } else { "s" };
     format!("{many} {what}{s}")
 }
