@@ -146,6 +146,10 @@ impl LibraryStore for FailsOnce {
         self.inner.set_sections(scope, book, sections).await
     }
 
+    async fn remove_book(&self, scope: &Scope, id: BookId) -> Result<(), StoreError> {
+        self.inner.remove_book(scope, id).await
+    }
+
     async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
         self.inner.unfilled().await
     }

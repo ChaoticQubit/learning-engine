@@ -54,6 +54,10 @@ impl LibraryStore for Fake {
         Ok(())
     }
 
+    async fn remove_book(&self, _: &Scope, _: BookId) -> Result<(), StoreError> {
+        Ok(())
+    }
+
     async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
         Ok(Vec::new())
     }

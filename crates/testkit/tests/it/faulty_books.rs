@@ -70,6 +70,10 @@ impl LibraryStore for Faulty {
             .await
     }
 
+    async fn remove_book(&self, scope: &Scope, id: BookId) -> Result<(), StoreError> {
+        self.real.remove_book(&self.scope(scope), id).await
+    }
+
     async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
         self.real.unfilled().await
     }

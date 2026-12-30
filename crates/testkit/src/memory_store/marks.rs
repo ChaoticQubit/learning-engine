@@ -15,6 +15,10 @@ pub(super) struct HeldMark {
 }
 
 impl HeldMark {
+    pub(super) fn is_of(&self, book: BookId) -> bool {
+        self.mark.book == book
+    }
+
     pub(super) fn waits_from(&self, video: CaptureId) -> bool {
         self.mark.video == Some(video) && self.mark.state == MarkState::Waiting
     }

@@ -1,7 +1,8 @@
-use contract::{CaptureId, Scope};
+use contract::{BookId, CaptureId, Scope};
 use gateway_store::{ContentHash, StoreError};
 use rusqlite::{Connection, params};
 
+use crate::library;
 use crate::record::{blob, owner, run};
 use crate::videos;
 
@@ -25,6 +26,34 @@ pub(crate) fn video(
         run(connection, sql, params![tenant, learner, blob(id)])?;
     }
     unused_file(connection, scope, removed.hash)
+}
+
+/// Removes one book and all that hangs on it, what points at a row before
+/// the row.
+pub(crate) fn book(connection: &Connection, scope: &Scope, id: BookId) -> Result<(), StoreError> {
+    let shelved = library::find(connection, scope, id)?.ok_or(StoreError::NotFound)?;
+    let videos = videos::of_book(connection, scope, id)?;
+    let (tenant, learner) = owner(scope);
+    let statements = [
+        "DELETE FROM answers WHERE tenant = ?1 AND learner = ?2 AND question IN
+         (SELECT id FROM questions WHERE tenant = ?1 AND learner = ?2 AND book = ?3)",
+        "DELETE FROM questions WHERE tenant = ?1 AND learner = ?2 AND book = ?3",
+        "DELETE FROM marks WHERE tenant = ?1 AND learner = ?2 AND book = ?3",
+        "DELETE FROM video_pages WHERE tenant = ?1 AND learner = ?2 AND video IN
+         (SELECT id FROM videos WHERE tenant = ?1 AND learner = ?2 AND book = ?3)",
+        "DELETE FROM videos WHERE tenant = ?1 AND learner = ?2 AND book = ?3",
+        "DELETE FROM sections WHERE tenant = ?1 AND learner = ?2 AND book = ?3",
+        "DELETE FROM pages WHERE tenant = ?1 AND learner = ?2 AND book = ?3",
+        "DELETE FROM books WHERE tenant = ?1 AND learner = ?2 AND id = ?3",
+    ];
+    for sql in statements {
+        run(connection, sql, params![tenant, learner, blob(id)])?;
+    }
+    let hashes = videos.into_iter().map(|video| video.hash);
+    for hash in hashes.chain([shelved.hash]) {
+        unused_file(connection, scope, hash)?;
+    }
+    Ok(())
 }
 
 /// Removes the file unless a book or a video of the learner still names it.

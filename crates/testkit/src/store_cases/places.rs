@@ -58,16 +58,20 @@ async fn a_question_stands_at_the_start_of_its_first_quote(store: Arc<dyn Store>
     equal(store.question_places(&mine(), book).await?, want, "places")
 }
 
+/// Saves the question and the answer 1 to it, after which it is due at `due`.
+pub(super) async fn save_answered(store: &dyn Store, question: &Question, due: i64) -> Outcome {
+    let questions = std::slice::from_ref(question);
+    store.add_questions(&mine(), questions, &[]).await?;
+    let answer = samples::answer(1, question.id);
+    let remembered = Some(memory(due)?);
+    store.record_answer(&mine(), &answer, remembered).await?;
+    Ok(())
+}
+
 async fn a_question_has_its_state_and_its_due_time(store: Arc<dyn Store>) -> Outcome {
     let book = samples::id(1);
     let question = of_book(1, book, vec![quote(0, 3)?]);
-    store
-        .add_questions(&mine(), std::slice::from_ref(&question), &[])
-        .await?;
-    let answer = samples::answer(1, question.id);
-    store
-        .record_answer(&mine(), &answer, Some(memory(50)?))
-        .await?;
+    save_answered(&*store, &question, 50).await?;
     store
         .set_state(&mine(), question.id, QuestionState::Suspended)
         .await?;

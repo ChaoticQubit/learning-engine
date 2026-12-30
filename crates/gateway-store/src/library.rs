@@ -148,6 +148,11 @@ pub trait LibraryStore: Send + Sync {
         sections: &[StoredSection],
     ) -> Result<(), StoreError>;
 
+    /// Removes the book and all that hangs on it: pages, sections, questions
+    /// with their answers, videos, marks and every file that nothing else
+    /// names. Jobs stay. `NotFound` for an unknown book.
+    async fn remove_book(&self, scope: &Scope, id: BookId) -> Result<(), StoreError>;
+
     /// The books of all learners whose file nobody has looked at for labels,
     /// for sections or for both.
     async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError>;
