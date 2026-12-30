@@ -10,8 +10,8 @@ use testkit_shared::{FailedCases, check_each};
 pub(super) use testkit_shared::{Outcome, Why, cases, equal, mine};
 
 use super::{
-    answers, attempts, claims, files, jobs, labels, library, marks, places, rounds, sections,
-    study, videos,
+    answers, attempts, claims, files, jobs, labels, library, marks, places, removal, rounds,
+    sections, study, videos,
 };
 use crate::samples;
 
@@ -30,6 +30,7 @@ fn all() -> Vec<Case> {
         sections::cases,
         videos::cases,
         marks::cases,
+        removal::cases,
         answers::cases,
         jobs::cases,
         attempts::cases,

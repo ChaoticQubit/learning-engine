@@ -4,6 +4,7 @@ use gateway_store::{FilmedPage, MarkStore, NewJob, StoreError, Video, in_page_or
 
 use super::MemoryStore;
 use super::jobs::add_jobs;
+use super::removal;
 use super::store::{State, find, known, owned};
 
 /// A mark and the page of its video that gave it.
@@ -11,6 +12,20 @@ use super::store::{State, find, known, owned};
 pub(super) struct HeldMark {
     number: Option<u32>,
     mark: Mark,
+}
+
+impl HeldMark {
+    pub(super) fn waits_from(&self, video: CaptureId) -> bool {
+        self.mark.video == Some(video) && self.mark.state == MarkState::Waiting
+    }
+
+    /// Unnames `video`, which is removed.
+    pub(super) fn forget(&mut self, video: CaptureId) {
+        if self.mark.video == Some(video) {
+            self.mark.video = None;
+            self.number = None;
+        }
+    }
 }
 
 #[async_trait]
@@ -85,6 +100,10 @@ impl MarkStore for MemoryStore {
             Ok(())
         })
     }
+
+    async fn remove_video(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
+        self.step(|state| removal::video(state, scope, video))
+    }
 }
 
 fn add_video(
@@ -122,10 +141,9 @@ fn keep_page(
         .ok_or(StoreError::NotFound)?
         .book;
     let number = filmed.number();
-    state.marks.retain(|_, (_, held)| {
-        let gave = held.mark.video == Some(video) && held.number == Some(number);
-        !(gave && held.mark.state == MarkState::Waiting)
-    });
+    state
+        .marks
+        .retain(|_, (_, held)| !(held.waits_from(video) && held.number == Some(number)));
     let kept = VideoPage {
         number,
         page: filmed.page(),

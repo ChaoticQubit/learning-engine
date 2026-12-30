@@ -22,6 +22,13 @@ pub(super) struct Shelved {
     sections: Option<Vec<StoredSection>>,
 }
 
+impl Shelved {
+    /// What tells the file of the book from others.
+    pub(super) fn hash(&self) -> ContentHash {
+        self.book.hash
+    }
+}
+
 impl MemoryStore {
     /// Writes what was found in the file of a book of the learner.
     fn keep(

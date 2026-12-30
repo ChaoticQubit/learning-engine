@@ -65,4 +65,9 @@ pub trait MarkStore: Send + Sync {
         mark: HighlightId,
         state: MarkState,
     ) -> Result<(), StoreError>;
+
+    /// Removes the video, its pages, its waiting marks and its file if nothing
+    /// else uses it. Kept and removed marks stay, without a video. `NotFound`
+    /// for an unknown video.
+    async fn remove_video(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError>;
 }

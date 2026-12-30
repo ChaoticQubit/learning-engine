@@ -397,6 +397,7 @@ fn mixed_up_learners_are_caught() {
             "another_learners_file_is_not_found",
             "another_learners_video_is_unknown",
             "another_learners_marks_are_unknown",
+            "only_the_owner_removes_a_video",
             "keys_are_unique_for_one_learner_only",
         ],
     );
