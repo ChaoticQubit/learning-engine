@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use contract::{CharRange, Quote};
 
-use crate::sentences::sentences;
+use text::sentences;
 
 /// How many characters of the page on each side help to understand a mark.
 const BEFORE: usize = 700;

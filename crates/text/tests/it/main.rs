@@ -1,6 +1,7 @@
 mod cleaning;
 mod matching;
 mod rule;
+mod sentences;
 mod spelled;
 mod standing;
 

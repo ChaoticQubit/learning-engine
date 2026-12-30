@@ -12,7 +12,6 @@ mod proof;
 mod repeats;
 mod reply;
 mod rules;
-mod sentences;
 mod shown;
 mod sift;
 mod words;

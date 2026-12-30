@@ -3,7 +3,7 @@ use std::ops::Range;
 use contract::{CharRange, Quote};
 use text::stands_in;
 
-use crate::sentences::{sentences, words};
+use text::{sentences, word_spans};
 
 /// Where `proof` stands in the passage, as ranges of its page: the sentences
 /// that hold it, and the words of those sentences that it takes.
@@ -11,7 +11,7 @@ pub fn stand(passage: &Quote, proof: &str) -> Option<(CharRange, CharRange)> {
     let text = passage.text.as_str();
     let sentences = narrowest(text, &sentences(text), proof)?;
     let held = &text[sentences.clone()];
-    let words = narrowest(held, &words(held), proof)?;
+    let words = narrowest(held, &word_spans(held), proof)?;
     let words = sentences.start + words.start..sentences.start + words.end;
     Some((of_page(passage, sentences), of_page(passage, words)))
 }

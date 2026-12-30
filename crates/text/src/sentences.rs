@@ -15,7 +15,7 @@ const SHORTENED: [&str; 18] = [
 
 /// The words of a text as byte ranges. Writing without spaces is also parted
 /// after its own full stops, and a word divided at a line end stays whole.
-pub(crate) fn words(text: &str) -> Vec<Range<usize>> {
+pub fn word_spans(text: &str) -> Vec<Range<usize>> {
     let mut words = Vec::new();
     let mut start = None;
     for (at, letter) in text.char_indices() {
@@ -38,8 +38,8 @@ pub(crate) fn words(text: &str) -> Vec<Range<usize>> {
 
 /// The sentences of a text as byte ranges. A boundary that is missed only
 /// makes a sentence longer.
-pub(crate) fn sentences(text: &str) -> Vec<Range<usize>> {
-    let words = words(text);
+pub fn sentences(text: &str) -> Vec<Range<usize>> {
+    let words = word_spans(text);
     let mut sentences = Vec::new();
     let mut start = None;
     for (at, word) in words.iter().enumerate() {
