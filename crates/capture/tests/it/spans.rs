@@ -115,6 +115,21 @@ fn a_frame_that_read_the_words_apart_is_believed_over_one_that_did_not() {
 }
 
 #[test]
+fn a_word_that_one_frame_read_alone_does_not_follow_the_word_before_it() {
+    let mut together = Page::new();
+    underline(&mut together, 3, [1, 3], Stroke::PENCIL);
+    join(&mut together.lines[3], [2, 3]);
+    let mut apart = Page::new();
+    underline(&mut apart, 3, [1, 2], Stroke::PENCIL);
+    apart.lines[3].words[2].page_words = None;
+
+    let marks = marks_of(&[&together, &apart]);
+
+    assert_eq!(marks.len(), 1);
+    assert_eq!(only(&marks[0]), words(3, [1, 2]));
+}
+
+#[test]
 fn a_mark_never_ends_within_a_read_word() {
     for reach in 1..=48 {
         let mut page = Page::new();

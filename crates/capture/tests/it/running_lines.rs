@@ -93,3 +93,14 @@ fn a_head_next_to_a_page_number_on_its_own_line_is_named() {
 
     assert_eq!(words, [0, 1, 2, 3, 8, 9, 10]);
 }
+
+#[test]
+fn empty_lines_around_a_page_do_not_hide_its_head_and_foot() {
+    let around = |page: &String| format!("\n \n{page}\n\n");
+    let pages: Vec<String> = book().iter().map(around).collect();
+
+    let words = running(&pages).words_of(&pages[0]);
+
+    assert_eq!(words, [0, 1, 2, 16, 17, 18]);
+    assert_eq!(running(&[]).words_of("body\n27\n"), [1]);
+}

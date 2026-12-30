@@ -43,12 +43,13 @@ fn units(said: &[Said], count: u32) -> Vec<Unit> {
     }
     let mut units: Vec<Unit> = Vec::new();
     for (word, mut all) in of_word.into_iter().enumerate() {
-        if all.iter().any(|one| !one.shared) {
+        let alone = all.iter().any(|one| !one.shared);
+        if alone {
             all.retain(|one| !one.shared);
         }
         let open = !all.is_empty() && all.iter().all(|one| one.joined);
         let onward = median(all.iter().filter_map(|one| one.onward).collect()).unwrap_or(0.0);
-        match units.last_mut().filter(|unit| unit.open) {
+        match units.last_mut().filter(|unit| unit.open && !alone) {
             Some(unit) => {
                 unit.words.end = word + 1;
                 (unit.onward, unit.open) = (onward, open);

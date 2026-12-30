@@ -65,24 +65,24 @@ struct Line<'a> {
     span: Range<usize>,
 }
 
-/// The lines where a head or a foot stands: the first and the last of a page,
-/// and the one next to either if that is a page number alone.
+/// The lines where a head or a foot stands: the first and the last of a page
+/// that are not empty, and the one next to either if that is a page number
+/// alone.
 fn edges(page: &str) -> impl Iterator<Item = Line<'_>> {
-    let count = page.split('\n').count();
-    let mut outer = page.split('\n');
-    let above = outer.next().is_some_and(number_alone);
-    let below = outer.next_back().is_some_and(number_alone);
-    let holds = move |at: usize| {
-        let end = count - 1;
-        at == 0 || at == end || (above && at == 1) || (below && at + 1 == end)
-    };
     let mut start = 0;
-    let lines = page.split('\n').map(move |text| {
+    let lines = page.split('\n').map(|text| {
         let span = start..start + text.chars().count();
         start = span.end + 1;
         Line { text, span }
     });
-    let lines = lines.enumerate();
+    let lines: Vec<Line<'_>> = lines.filter(|line| !line.text.trim().is_empty()).collect();
+    let above = lines.first().is_some_and(|line| number_alone(line.text));
+    let below = lines.last().is_some_and(|line| number_alone(line.text));
+    let count = lines.len();
+    let holds = move |at: usize| {
+        at == 0 || at + 1 == count || (above && at == 1) || (below && at + 2 == count)
+    };
+    let lines = lines.into_iter().enumerate();
     lines.filter_map(move |(at, line)| holds(at).then_some(line))
 }
 
