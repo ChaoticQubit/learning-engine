@@ -1,5 +1,6 @@
 use contract::BookId;
 use dioxus::prelude::*;
+use dioxus::web::WebEventExt;
 use wasm_bindgen::JsCast;
 use web_sys::{File, HtmlInputElement};
 
@@ -21,17 +22,15 @@ pub(crate) fn FilmButton(
     plain: bool,
 ) -> Element {
     let uploads = use_context::<Uploads>();
-    let id = if how { "film" } else { "film-again" };
     rsx! {
         div { class: "filming",
             label { class: if plain { "button film" } else { "button main film" },
                 {label}
                 input {
-                    id,
                     r#type: "file",
                     accept: "video/mp4,video/quicktime",
-                    onchange: move |_| {
-                        if let Some(file) = chosen(id) {
+                    onchange: move |event: FormEvent| {
+                        if let Some(file) = chosen(&event) {
                             uploads.send(book, file);
                             go(Place::Marks { book });
                         }
@@ -45,11 +44,10 @@ pub(crate) fn FilmButton(
     }
 }
 
-/// The file picked in the input `id`, which is emptied, so that the same file
-/// can be picked again.
-fn chosen(id: &str) -> Option<File> {
-    let document = web_sys::window()?.document()?;
-    let input = document.get_element_by_id(id)?;
+/// The file picked in the input of `event`, which is emptied, so that the same
+/// file can be picked again. A screen can hold more than one such input.
+fn chosen(event: &FormEvent) -> Option<File> {
+    let input = event.try_as_web_event()?.target()?;
     let input: HtmlInputElement = input.dyn_into().ok()?;
     let file = input.files()?.get(0);
     input.set_value("");
