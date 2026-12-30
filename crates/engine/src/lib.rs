@@ -9,6 +9,7 @@ mod lines;
 mod ollama;
 mod png;
 mod questions;
+mod section_name;
 mod shelf;
 mod study;
 mod turns;

@@ -9,7 +9,7 @@ use tempfile::TempDir;
 use testkit::ScriptedModel;
 use testkit::samples::scope;
 
-use crate::engine;
+use crate::{add_pdf, engine};
 
 const SENTENCE: &str = "Habit is the enormous fly-wheel of society.";
 
@@ -61,10 +61,7 @@ pub(crate) fn wide_page(line: &str) -> Vec<u8> {
 async fn app(model: Arc<ScriptedModel>, text: &str) -> (TempDir, Engine, BookId) {
     let (dir, engine, _clock) = engine();
     let engine = engine.with_model(model);
-    let pdf = wide_page(text);
-    let (books, learner) = (engine.books(), scope(1));
-    let added = books.add(&learner, "A book".into(), pdf.into()).await;
-    let book = added.expect("the sample is a book").book.id;
+    let book = add_pdf(&engine, wide_page(text)).await;
     (dir, engine, book)
 }
 

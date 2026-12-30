@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use contract::{
-    BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId,
-    QuestionState, Quote, Scope,
+    BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, Place,
+    QuestionId, QuestionState, Quote, Scope,
 };
 use feature_drafts::{Book, Coin, Draft, DraftsError, Hand, Material, Surroundings, surroundings};
 use feature_library::{passage, quote};
@@ -12,6 +12,7 @@ use tokio::sync::mpsc::{self, Sender};
 use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
+use crate::section_name::section_name;
 use crate::turns::Turns;
 use crate::writing::Writing;
 use crate::{Books, EngineError, Questions};
@@ -96,8 +97,10 @@ impl Drafts {
         } = request;
         let opened = timeout_at(until, self.books.page(scope, book, page));
         let view = opened.await.map_err(|_| slow())??;
-        let title = self.title(scope, book).await?;
-        let material = material(page, &view, range, title)?;
+        let mut material = material(page, &view, range, self.title(scope, book).await?)?;
+        let character = material.passage.range.start();
+        let place = Place { page, character };
+        material.section = self.section(scope, book, place).await?;
         let held = self.held(scope, book).await?;
         let drafts = feature_drafts::Drafts::new(model, coin());
         let (to, ready) = mpsc::channel(wanted.count().into());
@@ -121,6 +124,16 @@ impl Drafts {
         let books = self.books.list(scope).await?;
         let found = books.into_iter().find(|card| card.id == book);
         Ok(found.map(|card| card.title).unwrap_or_default())
+    }
+
+    async fn section(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        place: Place,
+    ) -> Result<Option<String>, EngineError> {
+        let sections = self.books.sections(scope, book).await?;
+        Ok(section_name(&sections, place))
     }
 
     /// The questions of the book that the learner has not rejected.

@@ -9,6 +9,7 @@ mod mark_counts;
 mod marked_book;
 mod real_model;
 mod score;
+mod section_names;
 mod warming;
 mod writing;
 
