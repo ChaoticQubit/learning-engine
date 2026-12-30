@@ -17,6 +17,22 @@ fn pairs<const N: usize>(pairs: [(Cell, i64); N]) -> Vec<Vec<Cell>> {
 }
 
 #[test]
+fn every_split_is_listed() {
+    let engine = holding(&[]);
+    let measures = gateway_analytics::Analytics::catalogue(&engine);
+    let names: Vec<_> = measures[0]
+        .splits
+        .iter()
+        .map(|split| split.as_str())
+        .collect();
+    let all = [
+        "day", "week", "month", "weekday", "hour", "book", "chapter", "section", "question",
+        "round", "practice", "type", "result", "change", "length",
+    ];
+    assert_eq!(names, all);
+}
+
+#[test]
 fn a_week_starts_on_monday_and_a_month_on_its_first_day() {
     assert_eq!(
         counted("week"),
@@ -109,6 +125,15 @@ fn only_a_changed_answer_is_in_the_split_of_changes() {
     assert_eq!(
         counted("change"),
         pairs([(named("right-to-wrong"), 1), (named("wrong-to-right"), 1)])
+    );
+}
+
+#[test]
+fn a_length_is_the_lower_end_of_its_step_in_seconds() {
+    let steps = [(0, 1), (15, 2), (30, 2), (60, 1)];
+    assert_eq!(
+        counted("length"),
+        pairs(steps.map(|(from, count)| (number(from), count)))
     );
 }
 

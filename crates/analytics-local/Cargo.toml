@@ -17,6 +17,7 @@ uuid = "1"
 
 [dev-dependencies]
 testkit = { path = "../testkit" }
+testkit-analytics = { path = "../testkit-analytics" }
 testkit-shared = { path = "../testkit-shared" }
 
 [lints]

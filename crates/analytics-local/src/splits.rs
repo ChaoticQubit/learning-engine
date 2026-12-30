@@ -1,4 +1,5 @@
 mod clock;
+mod cut;
 
 use std::sync::LazyLock;
 
@@ -121,4 +122,5 @@ pub(crate) const SPLITS: &[Split] = &[
     labels(label::TYPE, &TYPE),
     labels(label::RESULT, &RESULT),
     given(label::CHANGE, &CHANGE),
+    numbered("length", cut::length, cut::is_step),
 ];
