@@ -128,6 +128,14 @@ button.sign.third {
 }
 
 @media (max-width: 40rem) {
+  .land.today.book-land {
+    --banner: 15.5rem;
+  }
+
+  .book-land .tree {
+    display: none;
+  }
+
   .book-actions {
     justify-content: flex-start;
   }

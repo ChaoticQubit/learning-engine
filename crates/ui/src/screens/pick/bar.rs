@@ -1,15 +1,11 @@
-use std::rc::Rc;
-
-use contract::{Round, RoundRequest, StudyScope};
 use dioxus::prelude::*;
 
-use crate::backend::Backend;
 use crate::book::choice::Choice;
-use crate::error::BackendError;
+use crate::book::promised::promised;
 use crate::place::Place;
 use crate::refusal::refusal;
 use crate::screens::address::go;
-use crate::screens::chosen::out_of_date;
+use crate::screens::count::{out_of_date, use_count};
 use crate::screens::icon::{Icon, Picture};
 use crate::screens::practice::Practice;
 
@@ -19,7 +15,7 @@ use crate::screens::practice::Practice;
 pub(crate) fn Bar(turn: Signal<u32>) -> Element {
     let practice = use_context::<Practice>();
     let mut stale = use_signal(|| false);
-    let counted = use_count(practice);
+    let counted = use_count(move || practice.ticks.read().scope());
     use_effect(move || {
         let gone = matches!(&*counted.read(), Some(Some((_, Err(why)))) if out_of_date(why));
         if gone {
@@ -48,29 +44,6 @@ pub(crate) fn Bar(turn: Signal<u32>) -> Element {
     }
 }
 
-type Counted = Option<(StudyScope, Result<Round, BackendError>)>;
-
-/// The program counts what the ticks hold. One card is asked for, as only the
-/// total is shown, and the answer comes with what it was asked about.
-fn use_count(practice: Practice) -> Resource<Counted> {
-    let backend = use_context::<Rc<dyn Backend>>();
-    use_resource(move || {
-        let backend = Rc::clone(&backend);
-        let scope = practice.ticks.read().scope();
-        async move {
-            if scope.0.is_empty() {
-                return None;
-            }
-            let limit = Some(1);
-            let asked = RoundRequest {
-                scope: scope.clone(),
-                limit,
-            };
-            Some((scope, backend.round(&asked).await))
-        }
-    })
-}
-
 #[component]
 fn Start(total: u32, words: String) -> Element {
     let practice = use_context::<Practice>();
@@ -86,7 +59,7 @@ fn Start(total: u32, words: String) -> Element {
                     go(Place::Chosen);
                 },
                 "Practise "
-                span { class: "number", "{total}" }
+                span { class: "number", "{promised(total)}" }
                 Icon { picture: Picture::Go }
             }
         }
