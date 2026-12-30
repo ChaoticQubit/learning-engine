@@ -44,11 +44,13 @@ pub(crate) fn offered(options: &[String], right: usize) -> bool {
 #[derive(Clone, Copy)]
 pub(crate) enum Marks {
     Curly,
+    Straight,
 }
 
 pub(crate) fn set_apart(name: &str, marks: Marks) -> String {
     match marks {
         Marks::Curly => format!("\u{201c}{name}\u{201d}"),
+        Marks::Straight => format!("\"{name}\""),
     }
 }
 

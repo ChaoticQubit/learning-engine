@@ -2,9 +2,12 @@ mod asked;
 mod asked_properties;
 mod drawing;
 mod graph;
+mod halves;
 mod properties;
 mod replies;
 mod unsure;
+mod values;
+mod values_asked;
 
 use figure_reading::{Apart, Drawing, DrawingReading, Way};
 use serde_json::{Value, json};

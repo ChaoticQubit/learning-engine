@@ -1,4 +1,9 @@
 mod agreed;
+mod judge;
+mod maker;
+mod offered;
+mod question;
+mod words;
 
 use std::collections::BTreeMap;
 
@@ -7,6 +12,7 @@ use serde_json::Value;
 use crate::reply::{Refusal, key, list, parsed, word};
 
 pub use agreed::{Graph, Panel, Series, Value as Measured};
+pub use question::{Deciding, GraphKind, GraphProof, GraphQuestion};
 
 pub(crate) const MOST_SERIES: usize = 40;
 pub(crate) const MOST_PLACES: usize = 20;

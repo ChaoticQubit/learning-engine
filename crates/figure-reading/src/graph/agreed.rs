@@ -68,6 +68,20 @@ impl Panel {
         let unsure = 2.0 * (more.spread() + less.spread());
         more.middle() - less.middle() > self.clear.max(unsure)
     }
+
+    /// Whether this is the panel of the series that had one point each, which
+    /// may come from any panel and axis.
+    pub(super) fn gathered(&self) -> bool {
+        self.gathered
+    }
+
+    /// Whether the two values of `more` are further apart than the two of
+    /// `less`, by the margin of [`Panel::over`] taken over all four.
+    pub(super) fn wider(&self, more: [Value; 2], less: [Value; 2]) -> bool {
+        let gap = |[one, other]: [Value; 2]| (one.middle() - other.middle()).abs();
+        let unsure: f64 = more.iter().chain(&less).map(|value| value.spread()).sum();
+        gap(more) - gap(less) > self.clear.max(2.0 * unsure)
+    }
 }
 
 /// What two readings of a graph agree on, which only [`Graph::agreed`] makes.
