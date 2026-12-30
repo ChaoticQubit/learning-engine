@@ -1,5 +1,7 @@
+mod claims;
 mod destination;
 mod document;
+mod drawn;
 mod join;
 mod letter_text;
 mod letters;
@@ -8,14 +10,16 @@ mod name_tree;
 mod numeral;
 mod outline;
 mod page_labels;
+mod page_marks;
+mod page_thread;
 mod page_words;
 mod pdf_tree;
 mod picture;
+mod reading;
 mod shielded;
 mod shown_once;
 mod shown_spot;
 mod text_string;
 mod title;
-mod word_thread;
 
 pub use local_pdf::LocalPdf;

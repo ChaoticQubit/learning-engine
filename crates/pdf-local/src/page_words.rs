@@ -4,7 +4,7 @@ use hayro::hayro_interpret::InterpreterCache;
 use hayro::hayro_syntax::page::Page;
 
 use crate::join::{Joined, join};
-use crate::letters::letters;
+use crate::reading::letters;
 
 /// The text of a page and where each of its words is shown.
 pub(crate) fn page_words<'a>(
