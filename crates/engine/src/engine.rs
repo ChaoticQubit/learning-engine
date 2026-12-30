@@ -73,8 +73,18 @@ impl Engine {
 
     /// [`Self::with_judge`] with the model of that name in Ollama on this
     /// machine, which may be a smaller one than writes the questions.
+    /// While Ollama does not hold it, a judge set before stands in.
     pub fn with_ollama_judge(self, model: String) -> Result<Self, EngineError> {
-        Ok(self.with_judge(ollama(model, TO_JUDGE)?))
+        Ok(self.with_first_judge(ollama(model, TO_JUDGE)?))
+    }
+
+    /// Like [`Self::with_judge`], but the judge set before is kept and asked
+    /// when the provider does not hold `model`.
+    pub fn with_first_judge(self, model: Arc<dyn Model>) -> Self {
+        Self {
+            study: self.study.clone().judging_first(model),
+            ..self
+        }
     }
 
     /// The engine with a model that judges answers in own words. It is sent the

@@ -9,6 +9,7 @@ use feature_study::StudyError;
 use gateway_model::Model;
 use gateway_store::Store;
 
+use crate::fallback::Fallback;
 use crate::lines::Lines;
 use crate::warming::Warming;
 use crate::{Clock, EngineError};
@@ -23,6 +24,7 @@ pub struct Study {
     store: Arc<dyn Store>,
     library: Arc<Library>,
     pub(crate) judge: Option<Judge>,
+    judging: Option<Arc<dyn Model>>,
     /// Who is having an answer ruled on.
     pub(crate) rulings: Lines,
     /// Who is saving an answer: what is read of the log stays true until saved.
@@ -38,6 +40,7 @@ impl Study {
             store,
             library,
             judge: None,
+            judging: None,
             rulings: Lines::default(),
             saving: Lines::default(),
             warming: Warming::default(),
@@ -46,8 +49,16 @@ impl Study {
 
     pub(crate) fn judging(self, model: Arc<dyn Model>) -> Self {
         Self {
-            judge: Some(Judge::new(model)),
+            judge: Some(Judge::new(model.clone())),
+            judging: Some(model),
             ..self
+        }
+    }
+
+    pub(crate) fn judging_first(self, model: Arc<dyn Model>) -> Self {
+        match self.judging.clone() {
+            Some(spare) => self.judging(Arc::new(Fallback::new(model, spare))),
+            None => self.judging(model),
         }
     }
 

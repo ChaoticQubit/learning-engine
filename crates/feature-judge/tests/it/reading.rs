@@ -54,10 +54,11 @@ async fn what_is_judged_is_data_of_one_quick_and_exact_prompt() {
         "question": CASE.question,
         "book_answer": CASE.solution,
         "book_sentence": CASE.sentence,
-        "learner": learner,
+        "your_answer": learner,
     });
     assert_eq!(data(&model), expected);
     assert!(!prompt.rules().contains("Say right"), "{}", prompt.rules());
+    assert!(!prompt.rules().contains("learner"), "{}", prompt.rules());
     assert!(!prompt.rules().contains(CASE.question));
     assert!(prompt.is_quick() && prompt.leeway() == Leeway::None);
     let Shape::Object(fields) = prompt.shape() else {
@@ -80,7 +81,7 @@ async fn every_part_is_cut_to_a_limit_of_bytes_between_characters() {
     };
     let (_, model) = read(said("wrong", "Too long."), case).await;
     let data = data(&model);
-    for part in ["question", "book_answer", "book_sentence", "learner"] {
+    for part in ["question", "book_answer", "book_sentence", "your_answer"] {
         let cut = data[part].as_str().expect("a text");
         assert_eq!(cut.len(), 1799, "{part}");
     }
@@ -95,7 +96,7 @@ async fn a_control_character_is_judged_as_a_space() {
     };
     let (_, model) = read(said("right", "You said it."), case).await;
     let learner = "it keeps nothing\nbetween\trequests";
-    assert_eq!(data(&model)["learner"], json!(learner));
+    assert_eq!(data(&model)["your_answer"], json!(learner));
 }
 
 #[tokio::test]
