@@ -2,6 +2,8 @@ pub(crate) mod backend;
 pub(crate) mod file;
 #[cfg(target_arch = "wasm32")]
 mod http;
+#[cfg(target_arch = "wasm32")]
+pub(crate) mod pause;
 pub(crate) mod routes;
 pub(crate) mod sending;
 pub(crate) mod sureness;

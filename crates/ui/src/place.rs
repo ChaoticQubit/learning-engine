@@ -30,6 +30,10 @@ pub enum Place {
     Questions {
         book: BookId,
     },
+    /// The pencil marks of a book, at whatever step they are.
+    Marks {
+        book: BookId,
+    },
     /// A page with the passage of a question marked on it. The words stay out
     /// of the address.
     Passage {
@@ -56,6 +60,9 @@ impl Place {
             ["book", book, "page", page, "question", question] => {
                 passage_of(book, page, question).unwrap_or_default()
             }
+            ["book", book, "marks"] => {
+                book_of(book).map_or_else(Self::default, |book| Self::Marks { book })
+            }
             ["book", book, "questions"] => {
                 book_of(book).map_or_else(Self::default, |book| Self::Questions { book })
             }
@@ -73,6 +80,7 @@ impl Place {
             Self::Book { book } => format!("#/book/{}", book.uuid()),
             Self::Read { book } => format!("#/book/{}/read", book.uuid()),
             Self::Questions { book } => format!("#/book/{}/questions", book.uuid()),
+            Self::Marks { book } => format!("#/book/{}/marks", book.uuid()),
             Self::Page { book, page } => {
                 format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))
             }

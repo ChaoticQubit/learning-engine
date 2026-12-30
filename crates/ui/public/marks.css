@@ -1,0 +1,61 @@
+.film {
+  position: relative;
+}
+
+.film input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.film input::file-selector-button {
+  cursor: pointer;
+}
+
+.film:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.filming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--gap);
+}
+
+.filming p {
+  flex: 1 1 16rem;
+  max-width: 30rem;
+  margin: 0;
+  font-size: var(--size-small);
+}
+
+.marks-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+
+.marks-screen {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.marks-screen > .back {
+  justify-self: start;
+}
+
+.marks-screen .panel h1,
+.marks-screen .panel p {
+  margin: 0;
+}
+
+.marks-screen .panel .actions {
+  margin-top: 0;
+}

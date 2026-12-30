@@ -26,3 +26,4 @@ pub(crate) mod shell;
 pub(crate) mod strip;
 pub(crate) mod study;
 pub(crate) mod title_form;
+pub(crate) mod videos;
