@@ -1,5 +1,5 @@
 use crate::sift::Dropped;
-use crate::words::{plain, within};
+use crate::words::{overlap, plain, within};
 
 /// Words of a question that send the learner to the book.
 const POINTING: [&str; 11] = [
@@ -49,13 +49,8 @@ pub(crate) fn wording(question: &str) -> Result<(), Dropped> {
 /// What gives away or blurs the right one among the options of a choice.
 pub(crate) fn options(right: &str, wrong: &[String]) -> Result<(), Dropped> {
     let all: Vec<&str> = wrong.iter().map(String::as_str).chain([right]).collect();
-    let overlap = |(at, one): (usize, &&str)| {
-        let others = all[..at].iter();
-        others
-            .into_iter()
-            .any(|other| within(one, other) || within(other, one))
-    };
-    if all.iter().enumerate().any(overlap) {
+    let repeats = |(at, one): (usize, &&str)| all[..at].iter().any(|other| overlap(one, other));
+    if all.iter().enumerate().any(repeats) {
         return Err(Dropped::Options);
     }
     let longest = wrong.iter().map(|one| one.chars().count()).max();

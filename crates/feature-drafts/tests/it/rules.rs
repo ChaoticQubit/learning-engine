@@ -68,6 +68,30 @@ fn options_that_are_equal_or_one_within_the_other_are_dropped() {
 }
 
 #[test]
+fn options_that_differ_by_a_sign_or_a_point_stay() {
+    for (right, wrong) in [
+        ("4", &["-4", "40"][..]),
+        ("x + y", &["x - y", "x"]),
+        ("n", &["n + 1", "n/2"]),
+        ("1.5", &["15", "5"]),
+        ("50%", &["50", "5%"]),
+        ("C++", &["C", "C#"]),
+    ] {
+        assert_eq!(why(&[choice(right, wrong)]), [None], "{right}");
+    }
+}
+
+#[test]
+fn options_that_are_equal_but_for_spaces_around_a_sign_are_dropped() {
+    for (right, wrong) in [("x + y", "X+Y"), ("-4", "-4."), ("1.5", "1.5 ")] {
+        let dropped = why(&[choice(right, &[wrong, "War"])]);
+        assert_eq!(dropped, [Some(Dropped::Options)], "{right}");
+    }
+    let hyphened = why(&[choice("self-rule", &["the self-rule", "War"])]);
+    assert_eq!(hyphened, [Some(Dropped::Options)]);
+}
+
+#[test]
 fn a_right_option_that_is_clearly_the_longest_is_dropped() {
     let long = choice("The settled habits of a people", &["Law", "War", "Trade"]);
     assert_eq!(why(&[long]), [Some(Dropped::RightIsLongest)]);
