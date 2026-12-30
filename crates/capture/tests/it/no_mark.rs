@@ -119,3 +119,15 @@ fn a_pencil_line_that_runs_on_past_both_ends_but_breaks_is_kept() {
     assert_eq!(first.start, words(5, [0, 0]).start);
     assert!(first.end >= words(5, [0, 4]).end);
 }
+
+#[test]
+fn words_given_in_another_order_than_they_stand_do_not_end_the_search() {
+    let mut page = Page::new();
+    underline(&mut page, 5, [1, 4], Stroke::PENCIL);
+    for turned in 0..WORDS {
+        page.lines[3].words.rotate_left(1);
+        page.lines[7].words.swap(0, turned);
+        page.lines[1].words.reverse();
+        assert_eq!(underlined(&page), [words(5, [1, 4])]);
+    }
+}

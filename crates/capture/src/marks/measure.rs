@@ -87,12 +87,16 @@ impl<'a> Under<'a> {
         }
     }
 
+    /// Whether the stroke runs under the whole line. Not told of a line whose
+    /// last word is read to stand before its first.
     fn unbroken(&self) -> bool {
         let (Some(first), Some(last)) = (self.line.words.first(), self.line.words.last()) else {
             return false;
         };
         let span = self.stroke.column(first[0])..self.stroke.column(last[1]);
-        let under = &self.stroke.strength[span];
+        let Some(under) = self.stroke.strength.get(span) else {
+            return false;
+        };
         let strong = under.iter().filter(|&&s| s > self.faintest).count();
         strong as f32 >= number::UNBROKEN * under.len() as f32
     }
