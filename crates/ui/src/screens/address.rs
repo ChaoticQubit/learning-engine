@@ -5,9 +5,14 @@ use wasm_bindgen::closure::Closure;
 use crate::kept_key;
 use crate::place::Place;
 
+/// The place the screens show, for one that changes the address by itself.
+#[derive(Clone, Copy)]
+pub(crate) struct Shown(pub(crate) Signal<Place>);
+
 /// The place the address names, followed as the address changes.
 pub(crate) fn use_place() -> Signal<Place> {
     let mut place = use_signal(current);
+    use_context_provider(|| Shown(place));
     let changed = use_callback(move |()| place.set(current()));
     use_hook(move || listen(changed));
     place
@@ -20,7 +25,9 @@ pub(crate) fn go(place: Place) {
     }
 }
 
-fn current() -> Place {
+/// The place in the address itself, which a link changes before the screens
+/// hear of it.
+pub(crate) fn current() -> Place {
     let hash = web_sys::window().and_then(|window| window.location().hash().ok());
     hash.map_or_else(Place::default, |hash| Place::parse(&hash))
 }
