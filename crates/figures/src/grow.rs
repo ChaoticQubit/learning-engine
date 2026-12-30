@@ -34,6 +34,11 @@ const LABEL: Reach = Reach {
     across: 16.0,
     down: 16.0,
 };
+/// A cell in a row of a table that is words only, however far across.
+const CELL: Reach = Reach {
+    across: f32::INFINITY,
+    down: 0.0,
+};
 
 pub(crate) fn offer(
     layout: &Layout,
@@ -92,18 +97,24 @@ fn grown(layout: &Layout, at: usize, band: &Band<'_>, work: &Work) -> Option<(Ar
             return None;
         }
         parts.retain(|area| !settled(&mut frame, area, PART, band));
-        labels.retain(|area| !settled(&mut frame, area, LABEL, band));
+        labels.retain(|area| {
+            let near = settled(&mut frame, area, LABEL, band);
+            !near && (drawn || !settled(&mut frame, area, CELL, band))
+        });
         if frame == before {
             break;
         }
     }
+    large(&frame, drawn).then_some((frame, drawn))
+}
+
+fn large(frame: &Area, drawn: bool) -> bool {
     let least = if drawn {
         LEAST_SIDE
     } else {
         LEAST_WORDED_HEIGHT
     };
-    let large = frame.width() >= LEAST_WIDTH && frame.height() >= least;
-    large.then_some((frame, drawn))
+    frame.width() >= LEAST_WIDTH && frame.height() >= least
 }
 
 /// The one that stands under or over the caption and nearest to it.

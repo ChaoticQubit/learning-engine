@@ -94,6 +94,20 @@ fn a_table_is_the_rules_under_its_caption() {
 }
 
 #[test]
+fn a_table_of_words_alone_has_all_its_columns() {
+    let row = |base: f32| {
+        let cells = [("Pump alpha", 100.0), ("Tank bravo", 300.0)];
+        cells.map(|(cell, across)| written(cell, across, base, 9.0))
+    };
+    let mut letters = vec![written("Table 2. What the pumps move", 100.0, 160.0, 9.0)];
+    letters.extend([186.0, 206.0, 226.0].into_iter().flat_map(row));
+    letters.push(paragraph(270.0, 3));
+    let found = frames(&page(letters, Vec::new()));
+    let sides: Vec<(f32, f32)> = found.iter().map(|one| (one.2.left, one.2.right)).collect();
+    assert_eq!(sides, [(100.0, 345.0)]);
+}
+
+#[test]
 fn a_drawing_too_small_is_no_figure() {
     let small = drawn(100.0, 160.0, 100.0 + LEAST_SIDE - 1.0, 180.0);
     let caption = written("Figure 1. A dot", 100.0, 200.0, 9.0);
@@ -101,18 +115,35 @@ fn a_drawing_too_small_is_no_figure() {
     assert_eq!(found, Vec::new());
 }
 
-#[test]
-fn on_a_scanned_page_the_empty_room_by_the_caption_is_the_frame() {
-    let picture = Mark {
+fn scan() -> Vec<Mark> {
+    vec![Mark {
         kind: MarkKind::Picture,
         frame: frame(0.0, 0.0, 600.0, 800.0),
-    };
+    }]
+}
+
+#[test]
+fn the_empty_room_of_a_scanned_page_stops_at_text_beside_it() {
+    let beside = "the tanks hold the water that the pumps have moved all day and night";
+    let letters = vec![
+        paragraph(100.0, 3),
+        written(beside, 250.0, 250.0, 10.0),
+        written(beside, 250.0, 262.0, 10.0),
+        written("Figure 1. A tank", 100.0, 400.0, 9.0),
+        paragraph(440.0, 3),
+    ];
+    let found = frames(&page(letters, scan()));
+    assert_eq!((found[0].2.left, found[0].2.right), (50.0, 172.0));
+}
+
+#[test]
+fn on_a_scanned_page_the_empty_room_by_the_caption_is_the_frame() {
     let letters = vec![
         paragraph(100.0, 3),
         written("Figure 1. A drawing", 100.0, 400.0, 9.0),
         paragraph(440.0, 3),
     ];
-    let found = frames(&page(letters, vec![picture]));
+    let found = frames(&page(letters, scan()));
     assert_eq!(
         found[0],
         ("1".to_owned(), true, area(50.0, 124.0, 390.0, 394.8))
