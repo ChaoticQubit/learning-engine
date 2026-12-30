@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 
 use crate::place::Place;
 use crate::screens::videos::film_button::FilmButton;
+use crate::screens::videos::try_again::TryAgain;
 use crate::screens::videos::uploads::Uploads;
 use crate::screens::videos::watched::use_way;
 use crate::videos::told::step_words;
@@ -32,8 +33,11 @@ pub(crate) fn MarksEntry(book: BookId) -> Element {
             } else {
                 match shown {
                     Some(Ok(Way::Add)) => rsx! { FilmButton { book } },
-                    Some(Ok(Way::Written(_))) => rsx! {
+                    Some(Ok(Way::Written { left, .. })) => rsx! {
                         FilmButton { book }
+                        if left > 0 {
+                            TryAgain { book, left, watched }
+                        }
                         a { href: Place::Marks { book }.address(), "Your marks" }
                     },
                     Some(Ok(Way::Off(why))) => rsx! {

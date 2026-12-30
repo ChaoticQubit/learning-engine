@@ -40,6 +40,10 @@
   margin-block: var(--gap);
 }
 
+.marks-entry > a:not(.button) {
+  color: inherit;
+}
+
 .marks-screen {
   display: grid;
   gap: var(--space-5);
@@ -61,7 +65,7 @@
 }
 
 .marks-screen .panel.look-over h2 {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-3) 0 var(--gap-small);
   font-size: var(--size-head);
 }
 
@@ -134,11 +138,22 @@
   transform: translateY(var(--lip));
 }
 
-.make {
+.look-over .make {
+  position: sticky;
+  z-index: 4;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--gap);
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--edge) solid var(--rule);
+  background: var(--panel);
+}
+
+html:has(.look-over .make) {
+  scroll-padding-bottom: 8rem;
 }
 
 .gave-nothing summary {
@@ -206,5 +221,10 @@
   .marks-screen .unsure button.page-link {
     flex-basis: 100%;
     justify-content: flex-start;
+  }
+
+  .look-over .make {
+    margin-inline: calc(-1 * var(--gap));
+    padding-inline: var(--gap);
   }
 }
