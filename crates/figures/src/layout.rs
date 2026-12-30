@@ -30,6 +30,7 @@ pub(crate) struct Layout {
     pub(crate) scan: bool,
     pub(crate) captions: Vec<Caption>,
     pub(crate) labels: Vec<Area>,
+    pub(crate) running: Rows,
     pub(crate) figures: Parts,
     pub(crate) tables: Parts,
 }
@@ -69,6 +70,7 @@ impl Layout {
             scan: sheet.scan,
             captions,
             labels,
+            running: Rows::new(running.iter().copied()),
             figures: parted(drawn, &running, TEXT_BOX, work),
             tables: parted(ruled, &running, f32::INFINITY, work),
         })
