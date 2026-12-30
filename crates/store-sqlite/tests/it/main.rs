@@ -195,12 +195,12 @@ fn leaves_a_file_of_a_newer_version_byte_for_byte() {
         drop(open(&file.path));
         let newer = raw(&file.path);
         let script = format!(
-            "PRAGMA journal_mode = {mode}; CREATE TABLE later(x); PRAGMA user_version = 7;"
+            "PRAGMA journal_mode = {mode}; CREATE TABLE later(x); PRAGMA user_version = 8;"
         );
         newer.execute_batch(&script).unwrap();
         drop(newer);
         let before = fs::read(&file.path).unwrap();
-        let too_new = StoreError::TooNew { found: 7, known: 6 };
+        let too_new = StoreError::TooNew { found: 8, known: 7 };
         assert_eq!(refusal(&file.path), too_new);
         assert_eq!(fs::read(&file.path).unwrap(), before, "{mode}");
     }
@@ -211,14 +211,14 @@ fn leaves_the_log_a_newer_app_did_not_copy_into_its_file() {
     let (live, crashed) = (file(), file());
     drop(open(&live.path));
     let newer = raw(&live.path);
-    let script = "PRAGMA journal_mode = wal; CREATE TABLE later(x); PRAGMA user_version = 7;";
+    let script = "PRAGMA journal_mode = wal; CREATE TABLE later(x); PRAGMA user_version = 8;";
     newer.execute_batch(script).unwrap();
     let log = |path: &Path| path.with_extension("db-wal");
     fs::copy(&live.path, &crashed.path).unwrap();
     fs::copy(log(&live.path), log(&crashed.path)).unwrap();
     let read = |path: &Path| (fs::read(path).unwrap(), fs::read(log(path)).unwrap());
     let before = read(&crashed.path);
-    let too_new = StoreError::TooNew { found: 7, known: 6 };
+    let too_new = StoreError::TooNew { found: 8, known: 7 };
     assert_eq!(refusal(&crashed.path), too_new);
     assert_eq!(read(&crashed.path), before);
 }
@@ -239,7 +239,7 @@ fn leaves_the_database_of_another_program_byte_for_byte() {
     let theirs = [
         "CREATE TABLE theirs(x)",
         "CREATE TABLE theirs(x); PRAGMA user_version = 1",
-        "CREATE TABLE theirs(x); PRAGMA user_version = 7",
+        "CREATE TABLE theirs(x); PRAGMA user_version = 8",
         "PRAGMA application_id = 5",
     ];
     for script in theirs {
