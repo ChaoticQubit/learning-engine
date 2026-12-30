@@ -199,6 +199,8 @@ pub struct Mark {
     pub book: BookId,
     pub page: PageIndex,
     pub state: MarkState,
+    /// The active questions that name this mark.
+    pub questions: u32,
     #[serde(flatten)]
     pub found: NewMark,
 }
