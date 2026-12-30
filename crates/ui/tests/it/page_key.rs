@@ -13,9 +13,18 @@ fn arrows_move_by_a_word_and_with_shift_change_the_length() {
 }
 
 #[test]
-fn the_page_keys_turn_and_escape_lets_go() {
-    assert_eq!(page_key("PageDown", false), Some(PageKey::Forward));
-    assert_eq!(page_key("PageUp", false), Some(PageKey::Back));
+fn escape_lets_go_and_the_keys_that_scroll_are_left_to_the_browser() {
+    for key in [
+        "PageDown",
+        "PageUp",
+        "Home",
+        "End",
+        " ",
+        "ArrowUp",
+        "ArrowDown",
+    ] {
+        assert_eq!(page_key(key, false), None, "{key}");
+    }
     assert_eq!(page_key("Escape", false), Some(PageKey::Clear));
     assert_eq!(page_key("Enter", false), Some(PageKey::Take));
     assert_eq!(page_key("Tab", false), None);
