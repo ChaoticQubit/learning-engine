@@ -8,6 +8,7 @@ use gateway_store::{
 use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
+use crate::job_sql::{EXPIRE, KEY_BUSY, SAVE_PROGRESS, TAKE_NEXT};
 use crate::open::{READ, WRITE};
 use crate::record::{
     all, blob, column, damaged, exists, id, json, known, name, named, of_learner, one, owner,
@@ -17,24 +18,6 @@ use crate::record::{
 const ATTEMPTS: u32 = 3;
 const FINISHED: &str = "finished";
 const FAILED: &str = "failed";
-
-/// Applies the end of the time of every running job.
-pub const EXPIRE: &str = "UPDATE jobs SET
-    ended = 'out-of-time',
-    state = CASE WHEN attempts < ?2 THEN 'queued' ELSE 'failed' END,
-    error = CASE WHEN attempts < ?2 THEN error ELSE ?3 END
-    WHERE state = 'running' AND until <= ?1";
-
-/// The first ready job whose kind is wanted, where an event has no kind.
-pub const TAKE_NEXT: &str = "SELECT id FROM jobs
-    WHERE state = 'queued' AND ready <= ?1
-    AND kind IN (SELECT value FROM json_each(?2))
-    ORDER BY ready, id LIMIT 1";
-
-/// Whether a key of a learner is queued or running.
-pub const KEY_BUSY: &str = "SELECT 1 FROM jobs
-    WHERE tenant = ?1 AND learner = ?2 AND key = ?3
-    AND state IN ('queued', 'running')";
 
 #[async_trait]
 impl JobStore for SqliteStore {
@@ -64,10 +47,8 @@ impl JobStore for SqliteStore {
         progress: &str,
         until: Timestamp,
     ) -> Result<(), StoreError> {
-        let sql = "UPDATE jobs SET progress = ?3, until = ?4
-                   WHERE id = ?1 AND turn = ?2 AND ended IS NULL";
         let values = params![blob(claim.job), claim.turn, progress, until.as_millis()];
-        let changed = self.step(WRITE, |connection| run(connection, sql, values))?;
+        let changed = self.step(WRITE, |connection| run(connection, SAVE_PROGRESS, values))?;
         require(changed > 0, StoreError::ClaimLost)
     }
 
