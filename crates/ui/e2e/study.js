@@ -189,7 +189,6 @@ async (kit) => {
     },
     'Which is derived?': async () => {
       await slipping();
-      await more();
       await app.getByLabel('I am guessing').press('Space');
       await step();
       const sent = app.waitForRequest('**/v1/study/answers');
