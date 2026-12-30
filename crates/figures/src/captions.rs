@@ -18,6 +18,14 @@ pub struct Caption {
 
 const MOST_LINES: usize = 14;
 
+/// What captions are looked for in.
+struct Sheet<'a> {
+    lines: &'a [Line],
+    blocks: &'a [Block],
+    rules: &'a [Area],
+    body: f32,
+}
+
 /// The captions of a page. `rules` are thin marks, which end a caption, and
 /// `body` is the size of running text. `None` if there are too many.
 pub fn captions(
@@ -26,26 +34,36 @@ pub fn captions(
     rules: &[Area],
     body: f32,
 ) -> Option<Vec<Caption>> {
+    let sheet = Sheet {
+        lines,
+        blocks,
+        rules,
+        body,
+    };
     let mut found = Vec::new();
     for block in blocks {
-        for (place, &at) in block.lines.iter().enumerate() {
-            let line = &lines[at];
-            let Some(begun) = start(&line.text) else {
+        for place in 0..block.lines.len() {
+            let Some(begun) = opens(&sheet, block, place) else {
                 continue;
             };
-            let flowing = place > 0 && flows(&lines[block.lines[place - 1]], block, line);
-            let alone = block.lines.len() - place <= 3 || (line.size - body).abs() > 0.05 * body;
-            let closed = begun.closed || begun.rest.is_empty();
-            if flowing || !(closed || alone) {
-                continue;
-            }
-            found.push(whole(lines, &block.lines[place..], rules, begun));
+            found.push(whole(&sheet, block, place, begun));
             if found.len() > MOST_CAPTIONS {
                 return None;
             }
         }
     }
     Some(listed::without_lists(found, lines))
+}
+
+/// The caption that begins at this line of the block.
+fn opens(sheet: &Sheet<'_>, block: &Block, place: usize) -> Option<Start> {
+    let line = &sheet.lines[block.lines[place]];
+    let begun = start(&line.text)?;
+    let flowing = place > 0 && flows(&sheet.lines[block.lines[place - 1]], block, line);
+    let other_size = (line.size - sheet.body).abs() > 0.05 * sheet.body;
+    let alone = block.lines.len() - place <= 3 || other_size;
+    let closed = begun.closed || begun.rest.is_empty();
+    (!flowing && (closed || alone)).then_some(begun)
 }
 
 /// Whether the text runs on from `before` into `line`.
@@ -56,28 +74,36 @@ fn flows(before: &Line, block: &Block, line: &Line) -> bool {
     same && full && !ended
 }
 
-/// The caption that begins at the first of `at` and goes on through the rest.
-fn whole(lines: &[Line], at: &[usize], rules: &[Area], begun: Start) -> Caption {
-    let first = &lines[at[0]];
+/// The caption that begins at this line of the block and goes on through the
+/// rest, or through the block at its right if its number stands alone.
+fn whole(sheet: &Sheet<'_>, block: &Block, place: usize, begun: Start) -> Caption {
+    let lines = sheet.lines;
+    let first = &lines[block.lines[place]];
+    let mut rest = (block, place + 1);
     let mut caption = Caption {
         kind: begun.kind,
         label: begun.label,
         text: first.text.clone(),
         area: first.area,
-        lines: vec![at[0]],
+        lines: vec![block.lines[place]],
     };
     if begun.rest.len() < 3
         && let Some(other) = beside(lines, &caption.area, first.size)
     {
         take(&mut caption, lines, other);
+        if rest.1 == block.lines.len() {
+            rest = below(sheet.blocks, other).unwrap_or(rest);
+        }
     }
-    for &next in at.iter().skip(1).take(MOST_LINES - 1) {
-        let line = &lines[next];
-        let next_caption = start(&line.text).is_some_and(|start| start.closed);
-        if next_caption || ruled_off(&caption.area, line, rules) {
+    let (block, from) = rest;
+    for next in (from..block.lines.len()).take(MOST_LINES - 1) {
+        let line = &lines[block.lines[next]];
+        let closed = start(&line.text).is_some_and(|start| start.closed);
+        let another = closed || opens(sheet, block, next).is_some();
+        if another || ruled_off(&caption.area, line, sheet.rules) {
             break;
         }
-        take(&mut caption, lines, next);
+        take(&mut caption, lines, block.lines[next]);
     }
     cut(&mut caption.text, MOST_CAPTION_LETTERS);
     caption
@@ -90,6 +116,14 @@ fn take(caption: &mut Caption, lines: &[Line], at: usize) {
         caption.text.push(' ');
         caption.text.push_str(&lines[at].text);
     }
+}
+
+/// The block that `line` stands in and the place behind it.
+fn below(blocks: &[Block], line: usize) -> Option<(&Block, usize)> {
+    blocks.iter().find_map(|block| {
+        let place = block.lines.iter().position(|&at| at == line)?;
+        Some((block, place + 1))
+    })
 }
 
 /// The line that goes on at the right of a number that stands alone.

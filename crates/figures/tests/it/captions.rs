@@ -70,6 +70,44 @@ fn a_list_of_figures_has_no_captions() {
     assert_eq!(found(letters, &[]), Some(Vec::new()));
 }
 
+fn told(letters: Vec<Vec<gateway_pdf::Letter>>) -> Vec<String> {
+    let found = found(letters, &[]).expect("few captions");
+    found.into_iter().map(|caption| caption.text).collect()
+}
+
+#[test]
+fn captions_that_end_in_a_number_are_no_list_when_they_stand_apart() {
+    let titles = ["Table 1. Results for 2024", "Table 2. Results for 2025"];
+    let letters = vec![
+        written(titles[0], 50.0, 100.0, 9.0),
+        written(titles[1], 50.0, 300.0, 9.0),
+    ];
+    assert_eq!(told(letters), titles);
+}
+
+#[test]
+fn a_caption_at_the_right_of_its_number_goes_on_below() {
+    let letters = vec![
+        written("Figure 1.", 50.0, 100.0, 9.0),
+        written("The pumps and their", 110.0, 100.0, 9.0),
+        written("pipes in the building", 110.0, 111.0, 9.0),
+    ];
+    assert_eq!(
+        told(letters),
+        ["Figure 1. The pumps and their pipes in the building"]
+    );
+}
+
+#[test]
+fn a_caption_ends_where_one_without_a_sign_begins() {
+    let titles = ["Figure 1. Short.", "Figure 2 Pumps"];
+    let letters = vec![
+        written(titles[0], 50.0, 100.0, 9.0),
+        written(titles[1], 50.0, 111.0, 9.0),
+    ];
+    assert_eq!(told(letters), titles);
+}
+
 fn many(count: usize) -> Vec<Vec<gateway_pdf::Letter>> {
     (0..count)
         .map(|at| {
