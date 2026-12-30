@@ -97,6 +97,24 @@ async fn a_key_the_model_does_not_come_to_drops_the_question() {
 }
 
 #[tokio::test]
+async fn a_key_that_differs_in_a_sign_drops_the_question() {
+    for (key, other, keeps) in [
+        ("4", "-4", 0),
+        ("-4", "4", 0),
+        ("x + y", "x - y", 0),
+        ("15", "1.5", 0),
+        ("y", "x + y", 0),
+        ("x + y", "X+Y", 1),
+        ("-4", "-4.", 1),
+        ("fly-wheel", "a fly wheel", 1),
+    ] {
+        let question = typed("What keeps us all in bounds?", key);
+        let replies = vec![written(question), faultless(), answering(other)];
+        assert_eq!(kept(replies).await, keeps, "{other} for {key}");
+    }
+}
+
+#[tokio::test]
 async fn a_choice_needs_the_right_option_and_a_settled_one() {
     let choice = json!({
         "proof": "the enormous fly-wheel of society",

@@ -6,7 +6,7 @@ use text::{Closeness, Phrase};
 use crate::fence::fenced;
 use crate::form::Form;
 use crate::shown::{shown, solution};
-use crate::words::{plain, within};
+use crate::words::{exact, has_sign, plain, within};
 
 const MOST_TOKENS: u32 = 400;
 const UNSETTLED: &str = "not settled";
@@ -95,10 +95,14 @@ pub(crate) fn agrees(content: &Content, reply: &str) -> bool {
 }
 
 /// Whether `theirs` says one of the accepted answers, as the app would take it
-/// or with more words around it.
+/// or with more words around it. Where a sign matters, as in `-4` or `x + y`,
+/// only an equal answer does.
 fn among(accepted: &[String], theirs: &str) -> bool {
     let reply = Phrase::new(theirs);
     accepted.iter().any(|answer| {
+        if has_sign(answer) || has_sign(theirs) {
+            return exact(answer) == exact(theirs);
+        }
         let close = Phrase::new(answer).compare(&reply);
         matches!(close, Closeness::Same | Closeness::Typo)
             || plain(answer) == plain(theirs)
