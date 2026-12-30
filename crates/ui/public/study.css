@@ -55,22 +55,6 @@
   margin: 0;
 }
 
-.more summary {
-  list-style: none;
-}
-
-.more summary::-webkit-details-marker {
-  display: none;
-}
-
-.more[open] {
-  flex-basis: 100%;
-}
-
-.more > .actions {
-  margin-top: var(--space-3);
-}
-
 .answer,
 .options,
 .source,

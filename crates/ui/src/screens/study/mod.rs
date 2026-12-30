@@ -9,7 +9,6 @@ pub(crate) mod focus;
 pub(crate) mod keyboard;
 mod labels;
 pub(crate) mod last_word;
-mod more;
 mod passage;
 pub(crate) mod reading;
 pub(crate) mod studying;
