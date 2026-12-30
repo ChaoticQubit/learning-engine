@@ -1470,6 +1470,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "figure-labels"
+version = "0.0.0"
+dependencies = [
+ "gateway-ocr",
+ "gateway-pdf",
+]
+
+[[package]]
 name = "figure-reading"
 version = "0.0.0"
 dependencies = [
