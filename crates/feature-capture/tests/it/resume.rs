@@ -106,6 +106,7 @@ async fn a_stopped_video_keeps_the_pages_that_are_done() {
         let ran = Fuse::new(&world, at, Then::Stop).capture().run_next().await;
         assert_eq!(ran, Ok(Ran::Stopped), "write {at}");
         assert_eq!(world.job().await.state, JobState::Done);
+        assert!(world.stopped().await);
         let (kept, _) = world.found().await;
         assert_eq!(kept[..], pages[..kept.len()], "write {at}");
         assert_eq!(world.run().await, Ran::Nothing);

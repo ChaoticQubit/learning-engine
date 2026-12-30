@@ -63,8 +63,8 @@ impl Fuse {
             Then::Die => {}
             Then::Steal => self.steal().await?,
             Then::Stop => {
-                let stopped = self.world.capture().stop(video_id());
-                stopped.expect("the mark is written");
+                let capture = self.world.capture();
+                capture.stop(&scope(), video_id()).await?;
             }
             Then::RemoveBook => self.store().remove_book(&scope(), book_id()).await?,
         }
