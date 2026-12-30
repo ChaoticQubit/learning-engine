@@ -19,9 +19,9 @@ const LEARNER_FIRST: Duration = Duration::from_millis(250);
 
 impl MarkWriter {
     /// Takes the next book that waits and writes the questions of its marks.
-    /// Nothing is taken while there is no model, so that this costs no attempt.
+    /// Without the model it is put off, so that this costs no attempt.
     pub async fn write_next(&self) -> Result<Ran, EngineError> {
-        if !self.drafts.model_is_there().await {
+        if self.is_held_back().await? {
             return Ok(Ran::Nothing);
         }
         let wanted = Wanted {
@@ -50,6 +50,10 @@ impl MarkWriter {
             scope: taken.job.scope,
             progress,
         };
+        if !self.drafts.model_is_there().await {
+            let why = "the model is not there".to_owned();
+            return self.put_off(held, input, why).await;
+        }
         let halt = match self.go_on(&mut held, input.book).await {
             Ok(()) => return self.finished(claim, Ran::Done).await,
             Err(halt) => halt,
@@ -125,6 +129,7 @@ impl MarkWriter {
             start,
         };
         let id = JobId::from_uuid(Uuid::new_v4());
+        self.held_back.keep(held.scope, next.book);
         let next = new_job(&next, id, self.later());
         let ending = self.store.finish(held.claim, &[next]).await;
         unless_lost(ending, Ran::Nothing, Ran::Lost)

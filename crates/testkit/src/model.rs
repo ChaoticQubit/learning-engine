@@ -25,6 +25,8 @@ pub struct ScriptedModel {
     loads: AtomicUsize,
     stuck: bool,
     missing: bool,
+    off: AtomicBool,
+    probes: AtomicUsize,
 }
 
 impl ScriptedModel {
@@ -80,6 +82,16 @@ impl ScriptedModel {
             missing: true,
             ..Self::default()
         }
+    }
+
+    /// Whether it says it is there from now on.
+    pub fn switch(&self, on: bool) {
+        self.off.store(!on, Ordering::SeqCst);
+    }
+
+    /// How often it was asked whether it is there.
+    pub fn probes(&self) -> usize {
+        self.probes.load(Ordering::SeqCst)
     }
 
     /// How often it was asked to load.
@@ -147,6 +159,14 @@ fn locked<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
 
 #[async_trait]
 impl Model for ScriptedModel {
+    async fn ready(&self) -> Result<(), ModelError> {
+        self.probes.fetch_add(1, Ordering::SeqCst);
+        match self.off.load(Ordering::SeqCst) {
+            true => Err(ModelError::Unreachable),
+            false => Ok(()),
+        }
+    }
+
     async fn load(&self) -> Result<(), ModelError> {
         self.loads.fetch_add(1, Ordering::SeqCst);
         if self.stuck {

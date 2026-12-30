@@ -28,6 +28,10 @@ impl Latest {
         })
     }
 
+    pub(super) fn is_queued(&self) -> bool {
+        self.state == JobState::Queued
+    }
+
     fn order(&self) -> (bool, u32) {
         let active = matches!(self.state, JobState::Queued | JobState::Running);
         (active, self.input.run)
@@ -92,7 +96,7 @@ impl MarkWriter {
     }
 
     async fn failure(&self, latest: Latest) -> Option<String> {
-        let waits = latest.state == JobState::Queued;
+        let waits = latest.is_queued();
         let said = latest.error.or(latest.progress.note);
         match said {
             None if waits && !self.drafts.model_is_there().await => Some(NO_MODEL.to_owned()),

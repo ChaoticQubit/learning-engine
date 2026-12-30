@@ -4,6 +4,7 @@ use contract::{BookId, JobId, MarkState, Scope};
 use gateway_store::{Store, StoreError};
 use uuid::Uuid;
 
+use super::held_back::HeldBack;
 use super::job::{Input, Progress, new_job};
 use crate::lines::Lines;
 use crate::{Clock, Drafts, EngineError};
@@ -16,6 +17,7 @@ pub struct MarkWriter {
     pub(super) drafts: Drafts,
     /// Who is having an answer ruled on.
     pub(super) rulings: Lines,
+    pub(super) held_back: HeldBack,
 }
 
 impl MarkWriter {
@@ -30,6 +32,7 @@ impl MarkWriter {
             clock,
             drafts,
             rulings,
+            held_back: HeldBack::default(),
         }
     }
 
