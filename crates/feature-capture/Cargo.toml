@@ -10,6 +10,7 @@ test = false
 doctest = false
 
 [dependencies]
+align = { path = "../align" }
 capture = { path = "../capture" }
 contract = { path = "../contract" }
 gateway-ocr = { path = "../gateway-ocr" }
