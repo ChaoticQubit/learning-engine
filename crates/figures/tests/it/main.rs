@@ -1,3 +1,5 @@
+//! Figures found on pages made by hand.
+
 mod captions;
 mod fixtures;
 mod frames;
