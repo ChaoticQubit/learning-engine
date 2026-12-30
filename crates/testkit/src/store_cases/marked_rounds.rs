@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use contract::{BookId, HighlightId, MarkState, PageIndex, Place};
+use contract::{BookId, HighlightId, MarkState, PageIndex, Place, Scope};
 use gateway_store::{FilmedPage, PageReading, Part, Question, QuestionState, Span, Store};
 
-use super::case::{Case, Outcome, Why, cases, equal, mine};
+use super::case::{Case, Outcome, Why, cases, equal, memory, mine, other};
 use super::marks::{filmed, keep, mark};
 use super::rounds::standing;
 use crate::samples;
@@ -12,6 +12,10 @@ pub(super) fn cases() -> Vec<Case> {
     cases![
         a_marks_round_has_the_questions_of_kept_marks,
         a_marks_round_may_be_of_a_part_of_a_book,
+        a_question_that_names_no_mark_is_tied_and_only_its_mark_changes,
+        a_question_that_names_a_mark_keeps_it,
+        a_question_is_tied_only_to_a_mark_of_its_book,
+        another_learners_question_and_mark_are_not_tied,
     ]
 }
 
@@ -124,4 +128,70 @@ async fn a_marks_round_may_be_of_a_part_of_a_book(store: Arc<dyn Store>) -> Outc
         ..part(book(), true)
     };
     draws(&*store, &[spans], &[1]).await
+}
+
+async fn held(store: &dyn Store, scope: &Scope, number: u128) -> Result<Question, Why> {
+    let found = store.question(scope, samples::id(number)).await?;
+    found.ok_or_else(|| Why(format!("question {number} is gone")))
+}
+
+async fn ties(store: &dyn Store, scope: &Scope, question: u128, mark: u128, want: bool) -> Outcome {
+    let tied = store.tie_mark(scope, samples::id(question), samples::id(mark));
+    equal(tied.await?, want, "whether it tied")
+}
+
+async fn a_question_that_names_no_mark_is_tied_and_only_its_mark_changes(
+    store: Arc<dyn Store>,
+) -> Outcome {
+    marked(&*store).await?;
+    let before = held(&*store, &mine(), 4).await?;
+    let answered = samples::answer(1, before.id);
+    store
+        .record_answer(&mine(), &answered, Some(memory(5)?))
+        .await?;
+    let remembered = store.memory(&mine(), before.id).await?;
+    draws(&*store, &[part(book(), true)], &[1, 6]).await?;
+
+    ties(&*store, &mine(), 4, 1, true).await?;
+    let named = Question {
+        mark: Some(samples::id(1)),
+        ..before
+    };
+    equal(held(&*store, &mine(), 4).await?, named, "the question")?;
+    let kept = store.memory(&mine(), samples::id(4)).await?;
+    equal(kept, remembered, "the memory")?;
+    draws(&*store, &[part(book(), true)], &[4, 1, 6]).await?;
+    ties(&*store, &mine(), 4, 1, false).await
+}
+
+async fn a_question_that_names_a_mark_keeps_it(store: Arc<dyn Store>) -> Outcome {
+    marked(&*store).await?;
+    for question in [1, 2] {
+        let before = held(&*store, &mine(), question).await?;
+        ties(&*store, &mine(), question, 3, false).await?;
+        equal(held(&*store, &mine(), question).await?, before, "kept")?;
+    }
+    Ok(())
+}
+
+async fn a_question_is_tied_only_to_a_mark_of_its_book(store: Arc<dyn Store>) -> Outcome {
+    marked(&*store).await?;
+    let before = held(&*store, &mine(), 4).await?;
+    ties(&*store, &mine(), 4, 4, false).await?;
+    ties(&*store, &mine(), 4, 99, false).await?;
+    ties(&*store, &mine(), 99, 1, false).await?;
+    equal(held(&*store, &mine(), 4).await?, before, "not tied")
+}
+
+async fn another_learners_question_and_mark_are_not_tied(store: Arc<dyn Store>) -> Outcome {
+    marked(&*store).await?;
+    ties(&*store, &other(), 4, 1, false).await?;
+    let theirs = naming(7, 1, None)?;
+    store
+        .add_questions(&other(), std::slice::from_ref(&theirs), &[])
+        .await?;
+    ties(&*store, &other(), 7, 1, false).await?;
+    ties(&*store, &mine(), 7, 1, false).await?;
+    equal(held(&*store, &other(), 7).await?, theirs, "not tied")?;
+    equal(held(&*store, &mine(), 4).await?.mark, None, "mine")
 }

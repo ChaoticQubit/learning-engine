@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
+use contract::{BookId, HighlightId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{
     Answer, Drawn, NewJob, Part, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
 };
@@ -58,6 +58,15 @@ impl StudyStore for SqliteStore {
         id: QuestionId,
     ) -> Result<Option<Question>, StoreError> {
         self.step(READ, |connection| find(connection, scope, id))
+    }
+
+    async fn tie_mark(
+        &self,
+        scope: &Scope,
+        question: QuestionId,
+        mark: HighlightId,
+    ) -> Result<bool, StoreError> {
+        self.step(WRITE, |connection| tie(connection, scope, question, mark))
     }
 
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
@@ -188,6 +197,30 @@ fn already_asked(
         });
         Ok(restated.as_ref() == Some(new))
     })
+}
+
+fn tie(
+    connection: &Connection,
+    scope: &Scope,
+    question: QuestionId,
+    mark: HighlightId,
+) -> Result<bool, StoreError> {
+    let Some(old) = find(connection, scope, question)?.filter(|old| old.mark.is_none()) else {
+        return Ok(false);
+    };
+    let named = Question {
+        mark: Some(mark),
+        ..old
+    };
+    match book_marks::named_by(connection, scope, &named) {
+        Err(StoreError::NotFound) => return Ok(false),
+        other => other?,
+    }
+    let sql = "UPDATE questions SET mark = ?4
+               WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
+    let (tenant, learner) = owner(scope);
+    let values = params![tenant, learner, blob(question), blob(mark)];
+    run(connection, sql, values).map(|_| true)
 }
 
 /// Saves a question that is not known yet, and says whether it did.

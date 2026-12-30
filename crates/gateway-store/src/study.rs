@@ -124,6 +124,16 @@ pub trait StudyStore: Send + Sync {
         state: QuestionState,
     ) -> Result<(), StoreError>;
 
+    /// Names `mark` on a question that names none, and says whether it did:
+    /// only for a mark the learner has of the book of the question. Nothing
+    /// else of the question changes.
+    async fn tie_mark(
+        &self,
+        scope: &Scope,
+        question: QuestionId,
+        mark: HighlightId,
+    ) -> Result<bool, StoreError>;
+
     /// The learner's questions of `book`, in any state, by id. An unknown book
     /// gives an empty list.
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError>;

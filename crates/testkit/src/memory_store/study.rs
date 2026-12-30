@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 use async_trait::async_trait;
-use contract::{BookId, Grade, Memory, QuestionId, Scope, Timestamp};
+use contract::{BookId, Grade, HighlightId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{
     Answer, Drawn, NewJob, Part, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
 };
@@ -27,6 +27,15 @@ impl StudyStore for MemoryStore {
         id: QuestionId,
     ) -> Result<Option<Question>, StoreError> {
         self.step(|state| Ok(find(&state.questions, scope, &id).cloned()))
+    }
+
+    async fn tie_mark(
+        &self,
+        scope: &Scope,
+        question: QuestionId,
+        mark: HighlightId,
+    ) -> Result<bool, StoreError> {
+        self.step(|state| tie(state, scope, question, mark))
     }
 
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
@@ -151,6 +160,28 @@ fn add_questions(
         add_jobs(state, scope, announce)?;
     }
     Ok(())
+}
+
+fn tie(
+    state: &mut State,
+    scope: &Scope,
+    question: QuestionId,
+    mark: HighlightId,
+) -> Result<bool, StoreError> {
+    let old = find(&state.questions, scope, &question);
+    let Some(old) = old.filter(|old| old.mark.is_none()) else {
+        return Ok(false);
+    };
+    let named = Question {
+        mark: Some(mark),
+        ..old.clone()
+    };
+    match named_mark(state, scope, &named) {
+        Err(StoreError::NotFound) => return Ok(false),
+        other => other?,
+    }
+    state.questions.insert(question, (*scope, named));
+    Ok(true)
 }
 
 /// `NotFound` when the question names a mark that is not one of the learner's

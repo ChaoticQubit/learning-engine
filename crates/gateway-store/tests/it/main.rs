@@ -5,8 +5,8 @@ use std::task::{Context, Poll, Waker};
 
 use async_trait::async_trait;
 use contract::{
-    AnswerId, BookId, CharRange, ConceptId, EventKind, Grade, JobId, Memory, Origin, PageIndex,
-    QuestionId, Quote, Reading, Rect, Ruling, Scope, Timestamp,
+    AnswerId, BookId, CharRange, ConceptId, EventKind, Grade, HighlightId, JobId, Memory, Origin,
+    PageIndex, QuestionId, Quote, Reading, Rect, Ruling, Scope, Timestamp,
 };
 use gateway_store::{
     Answer, Book, Claim, ContentHash, Drawn, FileStore, Grader, InvalidContentHash, Job, JobState,
@@ -50,6 +50,10 @@ impl StudyStore for Fake {
 
     async fn questions(&self, _: &Scope, _: BookId) -> Result<Vec<Question>, StoreError> {
         Ok(Vec::new())
+    }
+
+    async fn tie_mark(&self, _: &Scope, _: QuestionId, _: HighlightId) -> Result<bool, StoreError> {
+        Err(StoreError::NotFound)
     }
 
     async fn set_state(
