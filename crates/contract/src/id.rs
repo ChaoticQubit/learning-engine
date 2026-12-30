@@ -95,4 +95,6 @@ ids! {
     NoteId marks Note,
     JobId marks Job,
     AnswerId marks Answer,
+    EntryId marks Entry,
+    FactId marks Fact,
 }

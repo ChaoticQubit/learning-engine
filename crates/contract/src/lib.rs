@@ -1,17 +1,22 @@
 mod ask;
+mod batch;
 mod book;
 mod caller;
 mod card;
 mod content;
 mod dashboard;
+mod details;
 mod drafts;
+mod entry;
 mod error;
 mod event;
 mod feature;
 mod id;
 mod label;
+mod log;
 mod longest_side;
 mod measure;
+pub mod names;
 mod period;
 mod picture;
 mod picture_error;
@@ -28,22 +33,26 @@ mod time;
 mod top;
 
 pub use ask::{Ask, Help};
+pub use batch::{Batch, MOST_ENTRIES, Refusal};
 pub use book::{AddedBook, BookCard, BookView, PageSize, PageView, PageWord};
 pub use caller::{KEY_ADDRESS, KEY_HEADER, KEY_SCHEME};
 pub use card::{Card, CardError, Filter, MOST_FILTERS, MOST_SPLITS, Topic};
 pub use content::{ChoiceContent, ClozeContent, Content, TypedContent};
 pub use dashboard::{AskedCards, CardAnswer, CardRefusal};
+pub use details::{Detail, Details, MOST_DETAIL_BYTES};
 pub use drafts::{
     DraftLine, DraftQuestions, DraftsRequest, ModelState, QuestionKind, Wanted, WantedError,
 };
+pub use entry::{Entry, EntryError, EntryKind, EntryParts, MOST_TOPICS};
 pub use error::{Code, ErrorBody};
 pub use event::{Event, EventKind};
 pub use feature::Feature;
 pub use id::{
-    AnswerId, BookId, CaptureId, ConceptId, HighlightId, Id, JobId, LearnerId, NoteId, QuestionId,
-    TenantId, kind,
+    AnswerId, BookId, CaptureId, ConceptId, EntryId, FactId, HighlightId, Id, JobId, LearnerId,
+    NoteId, QuestionId, TenantId, kind,
 };
 pub use label::{Label, LabelError};
+pub use log::{KeptEntry, LogPage, RefusedEntry, TakenBatch};
 pub use longest_side::LongestSide;
 pub use measure::{Measure, Shape, Unit};
 pub use period::{Day, DayError, MOST_DAYS, Period, PeriodError};
