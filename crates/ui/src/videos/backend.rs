@@ -1,5 +1,8 @@
 use async_trait::async_trait;
-use contract::{BookId, CaptureId, Mark, MarkQuestions, VideoCard, VideoProgress, VideosState};
+use contract::{
+    BookId, CaptureId, HighlightId, Mark, MarkQuestions, VideoCard, VideoPage, VideoProgress,
+    VideosState,
+};
 
 use crate::error::BackendError;
 
@@ -12,6 +15,12 @@ pub trait VideoBackend {
     async fn video(&self, video: CaptureId) -> Result<VideoProgress, BackendError>;
     async fn stop_video(&self, video: CaptureId) -> Result<(), BackendError>;
     async fn resume_video(&self, video: CaptureId) -> Result<(), BackendError>;
+    async fn video_pages(&self, video: CaptureId) -> Result<Vec<VideoPage>, BackendError>;
+    async fn keep_mark(&self, mark: HighlightId) -> Result<(), BackendError>;
+    async fn remove_mark(&self, mark: HighlightId) -> Result<(), BackendError>;
+    /// Writes questions for every kept mark that has none.
+    async fn write_mark_questions(&self, book: BookId) -> Result<(), BackendError>;
+    async fn stop_mark_questions(&self, book: BookId) -> Result<(), BackendError>;
     async fn marks(&self, book: BookId) -> Result<Vec<Mark>, BackendError>;
     async fn mark_questions(&self, book: BookId) -> Result<MarkQuestions, BackendError>;
 }
