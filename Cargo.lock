@@ -44,6 +44,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "analytics-local"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "contract",
+ "gateway-analytics",
+ "testkit",
+ "testkit-shared",
+ "uuid",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

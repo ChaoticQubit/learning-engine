@@ -1,0 +1,23 @@
+[package]
+name = "analytics-local"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+async-trait = "0.1"
+contract = { path = "../contract" }
+gateway-analytics = { path = "../gateway-analytics" }
+uuid = "1"
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+testkit-shared = { path = "../testkit-shared" }
+
+[lints]
+workspace = true
