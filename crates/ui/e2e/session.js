@@ -26,7 +26,8 @@ async (page, given) => {
   const note = (kind, url, what) => problems.push(`${kind} ${url.replace(base, '')} ${what}`);
   app.on('console', (m) => m.type() === 'error' && note('console', m.location().url, m.text()));
   app.on('pageerror', (e) => note('thrown', '', e.message));
-  app.on('requestfailed', (r) => note('failed', r.url(), r.failure().errorText));
+  const icon = (r) => r.url().endsWith('/favicon.svg') && r.failure().errorText === 'net::ERR_ABORTED';
+  app.on('requestfailed', (r) => icon(r) || note('failed', r.url(), r.failure().errorText));
   app.on('response', (r) => r.status() >= 400 && note('status', r.url(), r.status()));
 
   const ensure = (ok, what) => {
