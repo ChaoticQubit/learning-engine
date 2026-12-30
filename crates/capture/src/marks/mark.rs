@@ -35,6 +35,7 @@ pub fn find_marks(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<Vec<Mark
     let said: Vec<_> = reads.iter().flat_map(|r| r.under.iter().copied()).collect();
     let marks = underlines(&said, page.count)
         .into_iter()
+        .filter(|(words, _)| !words.clone().all(|word| page.furniture.contains(&word)))
         .map(|(words, sure)| Mark {
             kind: MarkKind::Underline,
             outline: Outline::of(frames, &words),
@@ -82,7 +83,7 @@ pub(crate) struct FrameRead {
 pub(crate) fn read(frame: &Frame<'_>) -> FrameRead {
     let ink = Ink::new(frame.picture, letter_of(frame.lines) * paper::LETTER_OF_BOX);
     let lines = lay_all(&ink, frame.lines);
-    let measures = measure_all(&ink, &lines);
+    let measures = measure_all(&ink, &lines, frame.lines);
     FrameRead {
         under: underline_evidence(frame.lines, &measures),
     }

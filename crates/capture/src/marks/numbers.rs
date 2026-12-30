@@ -125,6 +125,11 @@ pub(crate) mod word {
     pub(crate) const UNLIKE_HEIGHT: f32 = 0.6;
     pub(crate) const CLOSEST_NEXT_LINE: f32 = 1.5;
     pub(crate) const NO_NEXT_LINE: f32 = 9.0;
+    pub(crate) const FEWEST_SAMPLES: usize = 4;
+    pub(crate) const MOST_SAMPLES: [usize; 2] = [200, 80];
+    pub(crate) const PAPER_SAMPLES: [usize; 2] = [24, 10];
+    /// How far from a word its paper is looked at too, in heights of its box.
+    pub(crate) const BESIDE: f32 = 0.1;
 }
 
 /// How the measures of a word speak for or against a mark.
@@ -151,6 +156,15 @@ pub(crate) mod evidence {
     pub(crate) const NEAR_GAP_EVEN: f32 = 0.04;
     pub(crate) const NEAR_GAP_GAIN: f32 = 45.0;
     pub(crate) const GAP_LIMITS: [f32; 2] = [-2.5, 0.8];
+    /// What a word says at most where its stroke can be no mark.
+    pub(crate) const NO_MARK: f32 = -0.1;
+    /// A stroke that runs this many letter heights past the text is a rule.
+    pub(crate) const RULE: f32 = 5.0;
+    /// Paper darker than this against the page holds print in white.
+    pub(crate) const DARK_PAPER: f32 = 0.75;
+    /// Print and stroke of one colour, unlike the print of the page.
+    pub(crate) const COLOURED: f32 = 0.12;
+    pub(crate) const SAME_COLOUR: f32 = 0.005;
 }
 
 /// How the words of a page are joined into marked runs.
@@ -163,4 +177,14 @@ pub(crate) mod run {
     pub(crate) const AROUND_HOLE: usize = 4;
     /// What a word that no frame shows counts as.
     pub(crate) const UNSEEN: f32 = -0.3;
+}
+
+/// How a stroke is followed past the ends of its line, in letter heights.
+pub(crate) mod past {
+    pub(crate) const OUT: f32 = 0.3;
+    pub(crate) const FAR: f32 = 9.0;
+    pub(crate) const BREAK: f32 = 0.8;
+    /// Rows that the stroke may move from one column to the next.
+    pub(crate) const WANDER: f32 = 0.75;
+    pub(crate) const SEEN: f32 = 0.025;
 }

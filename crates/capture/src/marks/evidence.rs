@@ -21,6 +21,8 @@ struct Page<'a> {
     /// The usual darkness along the baseline, and where that starts to count.
     usual: f32,
     even: f32,
+    /// The usual colour of print, red against blue.
+    print: f32,
 }
 
 pub(crate) fn underline_evidence(lines: &[ReadLine], measures: &[Measure]) -> Vec<Said> {
@@ -31,6 +33,7 @@ pub(crate) fn underline_evidence(lines: &[ReadLine], measures: &[Measure]) -> Ve
         by_place: measures.iter().map(|m| (m.place, m)).collect(),
         usual,
         even: (base + gain * usual).clamp(low, high),
+        print: median(measures.iter().map(|m| m.colours.print[0]).collect()).unwrap_or(0.0),
     };
     let word_of = |line: usize, word: usize| {
         let read = lines.get(line).and_then(|l| l.words.get(word));
@@ -43,6 +46,10 @@ pub(crate) fn underline_evidence(lines: &[ReadLine], measures: &[Measure]) -> Ve
             Some(next) if next == word + 1 => page.gap(m),
             Some(_) => None,
             None => Some(0.0),
+        };
+        let onward = match page.print_alone(m) {
+            true => onward.map(|g| g.min(number::NO_MARK)),
+            false => onward,
         };
         Some(Said {
             word,
@@ -67,7 +74,34 @@ impl Page<'_> {
             far *= number::DEEP_WEIGHT;
         }
         let limit = number::WORD_LIMIT;
-        far.max(above * gain).clamp(-limit, limit) * weight
+        let said = if self.no_mark(m) {
+            far.min(above * gain).min(number::NO_MARK)
+        } else {
+            far.max(above * gain)
+        };
+        said.clamp(-limit, limit) * weight
+    }
+
+    /// Whether the word may carry no mark of its own: a rule, a link or print
+    /// in white on black.
+    fn no_mark(&self, m: &Measure) -> bool {
+        let rule = m.past[0].max(m.past[1]) >= number::RULE;
+        rule || self.link(m) || m.colours.paper < number::DARK_PAPER
+    }
+
+    /// Whether not even the gap after the word may carry one: a rule past
+    /// both ends of the text, or a link on both sides of it.
+    fn print_alone(&self, m: &Measure) -> bool {
+        let rule = m.past[0].min(m.past[1]) >= number::RULE;
+        let (line, word) = m.place;
+        let next = self.by_place.get(&(line, word + 1));
+        rule || (self.link(m) && next.is_some_and(|next| self.link(next)))
+    }
+
+    /// A coloured word with a line of its own colour, as a link has.
+    fn link(&self, m: &Measure) -> bool {
+        let coloured = m.colours.print[0] - self.print;
+        coloured.abs() > number::COLOURED && m.stroke[0] * coloured > number::SAME_COLOUR
     }
 
     fn deep(&self, m: &Measure) -> bool {

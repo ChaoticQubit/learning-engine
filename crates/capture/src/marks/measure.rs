@@ -1,7 +1,12 @@
+use std::ops::Range;
+
 use super::baseline::TextLine;
+use super::colour::{Colours, of_stroke};
 use super::ink::Ink;
 use super::numbers::{track as tracking, word as number};
+use super::past::past_ends;
 use super::quantile::{middle, quantile};
+use super::reading::ReadLine;
 use super::track::{Track, dark_near_baseline, stroke_below};
 
 /// What shows under one read word.
@@ -22,22 +27,41 @@ pub(crate) struct Measure {
     pub(crate) wide: f32,
     /// The room to the next line of text in letter heights.
     pub(crate) room: f32,
+    /// How far the stroke of the line runs past each end of the text, in
+    /// letter heights.
+    pub(crate) past: [f32; 2],
+    pub(crate) colours: Colours,
+    /// The colour of the stroke under the word.
+    pub(crate) stroke: [f32; 2],
 }
 
 /// Measures every word of the lines of one frame.
-pub(crate) fn measure_all(ink: &Ink, lines: &[TextLine]) -> Vec<Measure> {
+pub(crate) fn measure_all(ink: &Ink, lines: &[TextLine], read: &[ReadLine]) -> Vec<Measure> {
+    let white = white(ink, lines);
     let lines_of = |(i, line): (usize, &TextLine)| {
         let under = Under::new(ink, line, to_next_line(lines, i));
-        (0..line.words.len())
-            .map(|word| under.word(word))
+        let words = read[line.source].words.iter().enumerate();
+        words
+            .map(|(word, shown)| under.word(word, Colours::of(ink, &shown.corners, white)))
             .collect::<Vec<_>>()
     };
     lines.iter().enumerate().flat_map(lines_of).collect()
 }
 
+/// The usual paper of the page, from the middle of each line.
+fn white(ink: &Ink, lines: &[TextLine]) -> f32 {
+    let middles = lines.iter().map(|line| {
+        let [x, y] = line.point(line.length * 0.5, -0.5 * line.letter);
+        ink.paper[ink.pixel(x, y)][1]
+    });
+    middle(middles.collect())
+}
+
 /// The strokes followed under one line of text.
 struct Under<'a> {
+    ink: &'a Ink,
     line: &'a TextLine,
+    past: [f32; 2],
     stroke: Track,
     near: Track,
     faintest: f32,
@@ -45,26 +69,43 @@ struct Under<'a> {
 }
 
 impl<'a> Under<'a> {
-    fn new(ink: &Ink, line: &'a TextLine, room: f32) -> Self {
+    fn new(ink: &'a Ink, line: &'a TextLine, room: f32) -> Self {
         let to = tracking::TO
             .min(room - tracking::ABOVE_NEXT_LINE)
             .max(tracking::SHALLOWEST_TO);
+        let stroke = stroke_below(ink, line, to);
         Self {
+            ink,
             line,
-            stroke: stroke_below(ink, line, to),
+            past: past_ends(ink, line, &stroke),
+            stroke,
             near: dark_near_baseline(ink, line),
             faintest: (number::NOISE_GAIN * ink.noise).max(number::FAINTEST_STROKE),
             room,
         }
     }
 
-    fn word(&self, word: usize) -> Measure {
+    /// The colour of the stroke where it shows under the columns of a word.
+    fn stroke_colour(&self, columns: Range<usize>) -> [f32; 2] {
+        let strong = columns.filter(|&k| self.stroke.strength[k] > self.faintest);
+        let pixels: Vec<usize> = strong
+            .map(|k| {
+                let u = self.stroke.start + k as f32;
+                let [x, y] = self.line.point(u, self.stroke.depth[k]);
+                self.ink.pixel(x, y)
+            })
+            .collect();
+        of_stroke(self.ink, &pixels)
+    }
+
+    fn word(&self, word: usize, colours: Colours) -> Measure {
         let letter = self.line.letter;
         let [left, right] = self.line.words[word];
         let inset = (number::INSET * letter).min((right - left) * number::INSET);
         let first = self.stroke.column(left + inset);
         let past = self.stroke.column(right - inset).max(first + 1);
         let span = first..past.min(self.stroke.strength.len()).max(first);
+        let inner = first..past.min(self.stroke.strength.len()).max(first);
         let under = &self.stroke.strength[span.clone()];
         let strong = under.iter().filter(|&&s| s > self.faintest).count();
         let next = self.line.words.get(word + 1);
@@ -81,6 +122,9 @@ impl<'a> Under<'a> {
             near_gap: gap.map_or(-1.0, |g| g.1),
             wide: (right - left) / letter,
             room: self.room,
+            past: self.past,
+            colours,
+            stroke: self.stroke_colour(inner),
         }
     }
 
