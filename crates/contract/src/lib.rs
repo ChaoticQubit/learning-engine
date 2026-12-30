@@ -15,6 +15,7 @@ mod id;
 mod label;
 mod log;
 mod longest_side;
+mod mark;
 mod measure;
 pub mod names;
 mod period;
@@ -31,6 +32,7 @@ mod study;
 mod table;
 mod time;
 mod top;
+mod video;
 
 pub use ask::{Ask, Help};
 pub use batch::{Batch, MOST_ENTRIES, Refusal};
@@ -54,6 +56,10 @@ pub use id::{
 pub use label::{Label, LabelError};
 pub use log::{KeptEntry, LogPage, RefusedEntry, TakenBatch};
 pub use longest_side::LongestSide;
+pub use mark::{
+    MOST_RANGES, MOST_WORDS, Mark, MarkError, MarkKind, MarkRanges, MarkState, MarkWords, NewMark,
+    Sureness,
+};
 pub use measure::{Measure, Shape, Unit};
 pub use period::{Day, DayError, MOST_DAYS, Period, PeriodError};
 pub use picture::{Colour, Grey, Picture, PixelKind};
@@ -65,7 +71,8 @@ pub use scope::Scope;
 pub use score::BookScore;
 pub use section::{Place, Section, SectionRole};
 pub use session::{JudgeRequest, Judgement, Reply, StudyCard, StudyCards, Verdict};
-pub use study::{Grade, Memory, MemoryError, Origin, PageState, QualityIssue, Reading, Ruling};
+pub use study::{Grade, Memory, MemoryError, Origin, Reading, Ruling};
 pub use table::{Cell, Column, MOST_COLUMNS, MOST_ROWS, Table, TableError};
 pub use time::{MOST_OFFSET_MINUTES, OffsetError, Timestamp, UtcOffset};
 pub use top::{RowCount, RowCountError, Top};
+pub use video::{PageState, VideoCard, VideoPage};
