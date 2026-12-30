@@ -143,6 +143,10 @@ pub trait JobStore: Send + Sync {
         until: Timestamp,
     ) -> Result<Option<Taken>, StoreError>;
 
+    /// Ends every claim as `take` ends one whose time ran out. Only a program
+    /// that knows no other one works on this database may call it.
+    async fn release_claims(&self) -> Result<(), StoreError>;
+
     /// Saves `progress` and moves the end of the job's time to `until`.
     /// `ClaimLost` once the claim is lost, or `finish` or `fail` has ended it.
     async fn save_progress(

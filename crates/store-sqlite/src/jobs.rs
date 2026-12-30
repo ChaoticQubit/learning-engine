@@ -49,10 +49,13 @@ impl JobStore for SqliteStore {
         until: Timestamp,
     ) -> Result<Option<Taken>, StoreError> {
         self.step(WRITE, |connection| {
-            let values = params![now.as_millis(), ATTEMPTS, OUT_OF_TIME];
-            run(connection, EXPIRE, values)?;
+            expire(connection, now.as_millis())?;
             take(connection, wanted, now, until)
         })
+    }
+
+    async fn release_claims(&self) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| expire(connection, i64::MAX))
     }
 
     async fn save_progress(
@@ -114,6 +117,12 @@ impl JobStore for SqliteStore {
             all(connection, sql, owner(scope), job_from)
         })
     }
+}
+
+/// Applies the end of every claim that lasts until `now` or less.
+fn expire(connection: &Connection, now: i64) -> Result<(), StoreError> {
+    let values = params![now, ATTEMPTS, OUT_OF_TIME];
+    run(connection, EXPIRE, values).map(drop)
 }
 
 /// The one way a job is added, also for `announce` and `follow_ups`.

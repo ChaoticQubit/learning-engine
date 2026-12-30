@@ -94,6 +94,10 @@ impl JobStore for Fuse {
         self.store().take(wanted, now, until).await
     }
 
+    async fn release_claims(&self) -> Result<(), StoreError> {
+        self.store().release_claims().await
+    }
+
     async fn save_progress(
         &self,
         claim: Claim,

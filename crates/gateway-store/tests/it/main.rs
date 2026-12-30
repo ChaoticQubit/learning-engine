@@ -123,6 +123,10 @@ impl JobStore for Fake {
         Ok(None)
     }
 
+    async fn release_claims(&self) -> Result<(), StoreError> {
+        Ok(())
+    }
+
     async fn save_progress(&self, _: Claim, _: &str, _: Timestamp) -> Result<(), StoreError> {
         Err(StoreError::ClaimLost)
     }
