@@ -11,6 +11,8 @@ pub struct Video {
     pub book: BookId,
     pub hash: ContentHash,
     pub added: Timestamp,
+    /// The learner stopped the reading of it.
+    pub stopped: bool,
 }
 
 /// The videos of each learner and what was found in them. A write repeated
@@ -25,6 +27,16 @@ pub trait MarkStore: Send + Sync {
         &self,
         scope: &Scope,
         video: &Video,
+        announce: &[NewJob],
+    ) -> Result<(), StoreError>;
+
+    /// Keeps whether the video is stopped and saves the `announce` jobs, all or
+    /// nothing. `NotFound` for an unknown video.
+    async fn set_video_stopped(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        stopped: bool,
         announce: &[NewJob],
     ) -> Result<(), StoreError>;
 

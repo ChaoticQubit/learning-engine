@@ -10,6 +10,16 @@ impl MarkStore for Fake {
         Ok(())
     }
 
+    async fn set_video_stopped(
+        &self,
+        _: &Scope,
+        _: CaptureId,
+        _: bool,
+        _: &[NewJob],
+    ) -> Result<(), StoreError> {
+        Ok(())
+    }
+
     async fn video(&self, _: &Scope, _: CaptureId) -> Result<Option<Video>, StoreError> {
         Ok(None)
     }

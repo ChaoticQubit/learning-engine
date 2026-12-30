@@ -14,7 +14,11 @@ pub(crate) fn add(
     let book = find_book(connection, scope, video.book)?;
     require(book.is_some(), StoreError::NotFound)?;
     let taken = "SELECT 1 FROM videos WHERE id = ?1";
-    let same = || Ok(find(connection, scope, video.id)? == Some(*video));
+    let same = || {
+        let old = find(connection, scope, video.id)?;
+        let stopped = video.stopped;
+        Ok(old.map(|old| Video { stopped, ..old }) == Some(*video))
+    };
     if known(connection, taken, blob(video.id), same)? {
         return Ok(false);
     }
@@ -25,8 +29,8 @@ pub(crate) fn add(
     let values = params![tenant, learner, blob(video.book), hash];
     let held = exists(connection, same_file, values)?;
     require(!held, StoreError::Duplicate)?;
-    let insert = "INSERT INTO videos (id, tenant, learner, book, hash, added)
-                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    let insert = "INSERT INTO videos (id, tenant, learner, book, hash, added, stopped)
+                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
     let added = video.added.as_millis();
     let values = params![
         blob(video.id),
@@ -34,10 +38,25 @@ pub(crate) fn add(
         learner,
         blob(video.book),
         hash,
-        added
+        added,
+        video.stopped
     ];
     run(connection, insert, values)?;
     Ok(true)
+}
+
+pub(crate) fn set_stopped(
+    connection: &Connection,
+    scope: &Scope,
+    video: CaptureId,
+    stopped: bool,
+) -> Result<(), StoreError> {
+    let sql = "UPDATE videos SET stopped = ?4
+               WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
+    let (tenant, learner) = owner(scope);
+    let values = params![tenant, learner, blob(video), stopped];
+    let changed = run(connection, sql, values)?;
+    require(changed > 0, StoreError::NotFound)
 }
 
 pub(crate) fn find(
@@ -82,5 +101,6 @@ fn video_from(row: &Row<'_>) -> Result<Video, StoreError> {
         book: id(row, "book")?,
         hash: ContentHash::from_bytes(column(row, "hash")?),
         added: Timestamp::from_millis(column(row, "added")?),
+        stopped: column(row, "stopped")?,
     })
 }

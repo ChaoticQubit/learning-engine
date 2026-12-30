@@ -43,6 +43,16 @@ impl MarkStore for MemoryStore {
         self.step(|state| add_video(state, scope, video, announce))
     }
 
+    async fn set_video_stopped(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        stopped: bool,
+        announce: &[NewJob],
+    ) -> Result<(), StoreError> {
+        self.step(|state| set_stopped(state, scope, video, stopped, announce))
+    }
+
     async fn video(&self, scope: &Scope, id: CaptureId) -> Result<Option<Video>, StoreError> {
         self.step(|state| Ok(find(&state.videos, scope, &id).copied()))
     }
@@ -117,7 +127,11 @@ fn add_video(
     announce: &[NewJob],
 ) -> Result<(), StoreError> {
     find(&state.books, scope, &video.book).ok_or(StoreError::NotFound)?;
-    if known(&state.videos, scope, &video.id, |old| old == video)? {
+    let same = |old: &Video| {
+        let stopped = video.stopped;
+        Video { stopped, ..*old } == *video
+    };
+    if known(&state.videos, scope, &video.id, same)? {
         return Ok(());
     }
     let same_file = |old: &Video| old.book == video.book && old.hash == video.hash;
@@ -125,6 +139,20 @@ fn add_video(
         return Err(StoreError::Duplicate);
     }
     state.videos.insert(video.id, (*scope, *video));
+    add_jobs(state, scope, announce).map(drop)
+}
+
+fn set_stopped(
+    state: &mut State,
+    scope: &Scope,
+    video: CaptureId,
+    stopped: bool,
+    announce: &[NewJob],
+) -> Result<(), StoreError> {
+    find(&state.videos, scope, &video).ok_or(StoreError::NotFound)?;
+    if let Some((_, saved)) = state.videos.get_mut(&video) {
+        saved.stopped = stopped;
+    }
     add_jobs(state, scope, announce).map(drop)
 }
 

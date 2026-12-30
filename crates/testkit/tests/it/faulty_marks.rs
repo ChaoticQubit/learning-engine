@@ -18,6 +18,20 @@ impl MarkStore for Faulty {
             .await
     }
 
+    async fn set_video_stopped(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        stopped: bool,
+        announce: &[NewJob],
+    ) -> Result<(), StoreError> {
+        let announce = self.announced(announce);
+        let scope = self.scope(scope);
+        self.real
+            .set_video_stopped(&scope, video, stopped, announce)
+            .await
+    }
+
     async fn video(&self, scope: &Scope, id: CaptureId) -> Result<Option<Video>, StoreError> {
         self.real.video(&self.scope(scope), id).await
     }
