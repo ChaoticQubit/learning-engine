@@ -120,6 +120,7 @@ fn parts(learner: &Scope, chosen: &[(u64, Option<u32>)]) -> Result<Vec<Part>, Li
     let chosen = chosen.iter().map(|&(book, section)| Chosen {
         book: samples::book(book).id,
         section,
+        marked: false,
     });
     let choice = StudyScope(chosen.collect());
     run(shelf().parts(learner, &choice))
@@ -127,7 +128,11 @@ fn parts(learner: &Scope, chosen: &[(u64, Option<u32>)]) -> Result<Vec<Part>, Li
 
 fn part(book: u64, spans: Option<Vec<Span>>) -> Part {
     let book: BookId = samples::book(book).id;
-    Part { book, spans }
+    Part {
+        book,
+        spans,
+        marked: false,
+    }
 }
 
 #[test]
@@ -174,4 +179,27 @@ fn a_thousand_things_may_be_chosen_and_no_more() {
 
     assert!(parts(&scope(1), &chosen[..1000]).is_ok());
     assert_eq!(parts(&scope(1), &chosen), Err(LibraryError::TooMuchChosen));
+}
+
+#[test]
+fn the_questions_of_marks_are_chosen_apart_from_the_rest_of_their_book() {
+    let book = samples::book(1).id;
+    let chosen = |section, marked| Chosen {
+        book,
+        section,
+        marked,
+    };
+    let choice = StudyScope(vec![
+        chosen(None, true),
+        chosen(None, false),
+        chosen(None, true),
+    ]);
+
+    let got = run(shelf().parts(&scope(1), &choice)).expect("parts");
+
+    let marks = Part {
+        marked: true,
+        ..part(1, None)
+    };
+    assert_eq!(got, [part(1, None), marks]);
 }

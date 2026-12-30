@@ -12,10 +12,12 @@ fn a_round_is_asked_for_with_books_and_sections_of_books() {
             Chosen {
                 book: book(),
                 section: None,
+                marked: false,
             },
             Chosen {
                 book: book(),
                 section: Some(3),
+                marked: false,
             },
         ]),
         limit: None,
@@ -23,6 +25,17 @@ fn a_round_is_asked_for_with_books_and_sections_of_books() {
 
     let json = format!(r#"{{"scope":[{{"book":"{A}"}},{{"book":"{A}","section":3}}]}}"#);
     pinned(request, &json);
+}
+
+#[test]
+fn a_book_may_be_asked_for_the_questions_of_its_marks() {
+    let chosen = Chosen {
+        book: book(),
+        section: None,
+        marked: true,
+    };
+
+    pinned(chosen, &format!(r#"{{"book":"{A}","marked":true}}"#));
 }
 
 #[test]

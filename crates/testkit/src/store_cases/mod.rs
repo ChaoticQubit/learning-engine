@@ -7,6 +7,7 @@ mod files;
 mod jobs;
 mod labels;
 mod library;
+mod marked_rounds;
 mod marks;
 mod places;
 mod removal;

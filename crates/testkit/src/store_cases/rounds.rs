@@ -4,12 +4,13 @@ use contract::{BookId, CharRange, Grade, PageIndex, Place, QuestionState, Quote,
 use gateway_store::{Drawn, Part, Question, Span, Store};
 
 use super::case::{Case, Outcome, Why, at, cases, equal, memory, mine, other};
+use super::marked_rounds;
 use crate::samples;
 
 const NOW: Timestamp = Timestamp::from_millis(100_000);
 
 pub(super) fn cases() -> Vec<Case> {
-    cases![
+    let mut all = cases![
         a_round_has_what_is_due_and_then_the_weakest,
         an_unsure_answer_does_not_make_a_question_stronger,
         only_active_questions_are_in_a_round,
@@ -18,14 +19,16 @@ pub(super) fn cases() -> Vec<Case> {
         a_question_chosen_twice_comes_once,
         no_choice_is_everything_that_is_due,
         the_limit_cuts_the_questions_and_not_the_counts,
-    ]
+    ];
+    all.extend(marked_rounds::cases());
+    all
 }
 
 fn book() -> BookId {
     samples::id(1)
 }
 
-fn standing(number: u128, page: u32, character: u32) -> Result<Question, Why> {
+pub(super) fn standing(number: u128, page: u32, character: u32) -> Result<Question, Why> {
     Ok(Question {
         book: Some(book()),
         quotes: vec![Quote {
@@ -70,11 +73,16 @@ fn spans(pairs: &[(Place, Option<Place>)]) -> Part {
     Part {
         book: book(),
         spans: Some(pairs.iter().map(span).collect()),
+        marked: false,
     }
 }
 
 fn whole(book: BookId) -> Part {
-    Part { book, spans: None }
+    Part {
+        book,
+        spans: None,
+        marked: false,
+    }
 }
 
 fn numbers(drawn: &Drawn) -> Vec<u128> {

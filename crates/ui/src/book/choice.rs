@@ -151,7 +151,11 @@ impl Choice {
 
     fn add(&mut self, book: BookId, section: Option<u32>, title: &str) {
         self.0.push(Picked {
-            chosen: Chosen { book, section },
+            chosen: Chosen {
+                book,
+                section,
+                marked: false,
+            },
             title: title.to_owned(),
         });
     }

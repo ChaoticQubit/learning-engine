@@ -188,7 +188,7 @@ fn round(state: &State, scope: &Scope, chosen: &[Part], now: Timestamp, limit: u
     };
     let is_in = |question: &&Question| match chosen {
         [] => is_due(question),
-        parts => parts.iter().any(|part| holds(part, question)),
+        parts => parts.iter().any(|part| holds(state, scope, part, question)),
     };
     let mut found: Vec<&Question> = owned(&state.questions, scope)
         .filter(|question| question.state == QuestionState::Active)
@@ -207,8 +207,9 @@ fn round(state: &State, scope: &Scope, chosen: &[Part], now: Timestamp, limit: u
     }
 }
 
-fn holds(part: &Part, question: &Question) -> bool {
-    if question.book != Some(part.book) {
+fn holds(state: &State, scope: &Scope, part: &Part, question: &Question) -> bool {
+    if question.book != Some(part.book) || (part.marked && !of_a_kept_mark(state, scope, question))
+    {
         return false;
     }
     let Some(spans) = &part.spans else {
@@ -219,6 +220,13 @@ fn holds(part: &Part, question: &Question) -> bool {
             |span: &gateway_store::Span| span.from <= place && span.to.is_none_or(|to| place < to);
         spans.iter().any(takes)
     })
+}
+
+fn of_a_kept_mark(state: &State, scope: &Scope, question: &Question) -> bool {
+    let held = question
+        .mark
+        .and_then(|mark| find(&state.marks, scope, &mark));
+    held.is_some_and(|held| held.is_kept())
 }
 
 /// Where a question stands in the order of a round.

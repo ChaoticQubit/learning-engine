@@ -52,11 +52,13 @@ pub struct Span {
 }
 
 /// What is chosen of one book: the questions that stand in `spans`, or with
-/// `None` all of them, also those without a place.
+/// `None` all of them, also those without a place. With `marked` only those of
+/// them that name a mark the learner keeps.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Part {
     pub book: BookId,
     pub spans: Option<Vec<Span>>,
+    pub marked: bool,
 }
 
 /// The first questions of a round. `total` counts the active questions of the
