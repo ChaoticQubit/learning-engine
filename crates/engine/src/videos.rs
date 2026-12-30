@@ -7,7 +7,7 @@ use contract::{
 };
 use feature_capture::{Capture, Parts, Ran};
 use gateway_ocr::TextReader;
-use gateway_store::Store;
+use gateway_store::{Question, Store, StudyStore};
 use gateway_video::VideoReader;
 use ocr_apple::AppleReader;
 use uuid::Uuid;
@@ -50,6 +50,7 @@ impl VideoTools {
 #[derive(Clone)]
 pub struct Videos {
     capture: Capture,
+    questions: Arc<dyn StudyStore>,
     reader: Arc<dyn TextReader>,
     missing: Option<String>,
 }
@@ -60,7 +61,7 @@ impl Videos {
             jobs: store.clone(),
             marks: store.clone(),
             books: store.clone(),
-            files: store,
+            files: store.clone(),
             videos: tools.videos,
             reader: tools.reader.clone(),
             now: Arc::new(move || clock.now()),
@@ -68,6 +69,7 @@ impl Videos {
         };
         Self {
             capture: Capture::new(parts),
+            questions: store,
             reader: tools.reader,
             missing: tools.missing,
         }
@@ -135,7 +137,12 @@ impl Videos {
     }
 
     pub async fn marks(&self, scope: &Scope, book: BookId) -> Result<Vec<Mark>, EngineError> {
-        Ok(self.capture.marks(scope, book).await?)
+        let mut marks = self.capture.marks(scope, book).await?;
+        let questions = self.questions.questions(scope, book).await?;
+        for mark in &mut marks {
+            mark.questions = naming(&questions, mark.found.id);
+        }
+        Ok(marks)
     }
 
     pub async fn set_mark(
@@ -171,4 +178,10 @@ impl Videos {
     pub async fn read_next(&self) -> Result<Ran, EngineError> {
         Ok(self.capture.run_next().await?)
     }
+}
+
+fn naming(questions: &[Question], mark: HighlightId) -> u32 {
+    let named = |one: &&Question| one.mark == Some(mark);
+    let count = questions.iter().filter(named).count();
+    u32::try_from(count).unwrap_or(u32::MAX)
 }

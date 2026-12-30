@@ -40,7 +40,7 @@ fn scripted(replies: impl IntoIterator<Item = Result<String, ModelError>>) -> Ar
 
 /// A page wide enough for `line`, which is written small so that no word of
 /// it falls off.
-fn wide_page(line: &str) -> Vec<u8> {
+pub(crate) fn wide_page(line: &str) -> Vec<u8> {
     let content = format!("BT /F1 1 Tf 10 50 Td ({line}) Tj ET");
     let objects = [
         "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
