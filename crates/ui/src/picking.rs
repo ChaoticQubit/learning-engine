@@ -1,4 +1,4 @@
-use contract::PageView;
+use contract::{PageView, PageWord};
 
 use crate::selection::{Point, Selection, Step};
 
@@ -7,6 +7,39 @@ const TAP: f64 = 0.03;
 
 fn strayed(from: Point, at: Point) -> bool {
     (from.x - at.x).hypot(from.y - at.y) >= TAP
+}
+
+/// Half of the 24 points a finger needs: a word this near to it is meant.
+const FINGER: f64 = 12.0;
+
+/// How far a finger reaches from where it comes down, in fractions of a page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reach {
+    pub x: f64,
+    pub y: f64,
+}
+
+impl Reach {
+    /// The reach on a page shown `width` by `height` points.
+    pub fn on(width: f64, height: f64) -> Self {
+        Self {
+            x: FINGER / width,
+            y: FINGER / height,
+        }
+    }
+
+    /// The word nearest to `at`, if the finger reaches it.
+    fn word(self, page: &PageView, at: Point) -> Option<usize> {
+        let far = |word: &PageWord| {
+            let place = word.place;
+            let across = at.x - at.x.clamp(place.left(), place.right());
+            let down = at.y - at.y.clamp(place.top(), place.bottom());
+            (across / self.x).hypot(down / self.y)
+        };
+        let measured = page.words.iter().map(far).enumerate();
+        let (index, far) = measured.min_by(|a, b| a.1.total_cmp(&b.1))?;
+        (far <= 1.0).then_some(index)
+    }
 }
 
 /// How far a pointer on the page is in choosing words.
@@ -64,11 +97,12 @@ impl Picking {
 
     /// The finger has rested where it came down, long enough to pick.
     #[must_use]
-    pub fn held(self, page: &PageView) -> Self {
+    pub fn held(self, page: &PageView, reach: Reach) -> Self {
         let Hold::Tapping(at) = self.hold else {
             return self;
         };
-        let selection = Selection::drag(page, at, at);
+        let meant = reach.word(page, at);
+        let selection = meant.and_then(|word| Selection::word(page, word));
         let hold = selection.map_or(Hold::Free, |_| Hold::Dragging(at));
         Self { selection, hold }
     }
@@ -88,10 +122,15 @@ impl Picking {
         }
     }
 
+    /// A tap takes the word the finger meant, and lets a chosen one go.
     #[must_use]
-    pub fn release(self, page: &PageView, at: Point) -> Self {
+    pub fn release(self, page: &PageView, at: Point, reach: Reach) -> Self {
+        let chosen = |word: &usize| self.selection.is_some_and(|held| held.contains(*word));
         let selection = match self.hold {
-            Hold::Tapping(from) if !strayed(from, at) => None,
+            Hold::Tapping(from) if !strayed(from, at) => {
+                let meant = reach.word(page, at).filter(|word| !chosen(word));
+                meant.and_then(|word| Selection::word(page, word))
+            }
             Hold::Tapping(_) | Hold::Free => self.selection,
             Hold::Dragging(_) => self.over(page, at).selection,
         };
