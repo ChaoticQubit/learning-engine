@@ -1,4 +1,4 @@
-use contract::{BookId, PageIndex, QuestionId};
+use contract::{BookId, CaptureId, PageIndex, QuestionId};
 use uuid::Uuid;
 
 const ID: &str = "00000000-0000-0000-0000-000000000007";
@@ -73,4 +73,17 @@ fn a_title_cannot_change_the_address() {
 fn the_routes_of_the_tree_and_of_a_round() {
     assert_eq!(ui::sections(book()), format!("/v1/books/{ID}/sections"));
     assert_eq!(ui::rounds(), "/v1/study/rounds");
+}
+
+#[test]
+fn the_routes_of_videos_and_marks() {
+    let video = CaptureId::from_uuid(Uuid::from_u128(7));
+    assert_eq!(ui::videos_state(), "/v1/videos/state");
+    assert_eq!(ui::videos(book()), format!("/v1/books/{ID}/videos"));
+    assert_eq!(ui::video(video), format!("/v1/videos/{ID}"));
+    assert_eq!(ui::stop_video(video), format!("/v1/videos/{ID}/stop"));
+    assert_eq!(ui::resume_video(video), format!("/v1/videos/{ID}/resume"));
+    assert_eq!(ui::book_marks(book()), format!("/v1/books/{ID}/marks"));
+    let asked = format!("/v1/books/{ID}/marks/questions");
+    assert_eq!(ui::mark_questions(book()), asked);
 }

@@ -6,11 +6,12 @@ use contract::{
 };
 
 use crate::error::BackendError;
+use crate::videos::backend::VideoBackend;
 
 /// Everything a screen asks the program for. A browser has one thread, so the
 /// calls need not be `Send`.
 #[async_trait(?Send)]
-pub trait Backend {
+pub trait Backend: VideoBackend {
     async fn add_book(&self, title: &str, pdf: Vec<u8>) -> Result<AddedBook, BackendError>;
     async fn books(&self) -> Result<Vec<BookCard>, BackendError>;
     async fn book(&self, book: BookId) -> Result<BookView, BackendError>;

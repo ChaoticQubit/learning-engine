@@ -13,6 +13,8 @@ use contract::{
 };
 use ui::{Backend, BackendError};
 
+use crate::fake_videos::Held;
+
 /// How the next answer or judgement goes.
 #[derive(Clone, Copy)]
 pub(crate) enum Fault {
@@ -26,6 +28,7 @@ pub(crate) enum Fault {
 /// A program kept in memory. It saves an id once, as the real one does.
 #[derive(Default)]
 pub(crate) struct Fake {
+    pub(crate) videos: RefCell<Held>,
     pub(crate) faults: RefCell<VecDeque<Fault>>,
     pub(crate) saved: RefCell<HashMap<AnswerId, String>>,
     pub(crate) sent: RefCell<Vec<AnswerId>>,

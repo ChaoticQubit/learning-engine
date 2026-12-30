@@ -154,15 +154,18 @@ impl Backend for HttpBackend {
     }
 }
 
-async fn get<T: DeserializeOwned>(path: &str) -> Result<T, BackendError> {
+pub(crate) async fn get<T: DeserializeOwned>(path: &str) -> Result<T, BackendError> {
     read(Request::get(path).build()).await
 }
 
-async fn post<T: DeserializeOwned>(path: &str, body: &impl Serialize) -> Result<T, BackendError> {
+pub(crate) async fn post<T: DeserializeOwned>(
+    path: &str,
+    body: &impl Serialize,
+) -> Result<T, BackendError> {
     read(Request::post(path).json(body)).await
 }
 
-async fn post_nothing(path: &str) -> Result<(), BackendError> {
+pub(crate) async fn post_nothing(path: &str) -> Result<(), BackendError> {
     let request = Request::post(path).header("content-type", JSON);
     sent(request.build()).await.map(drop)
 }
