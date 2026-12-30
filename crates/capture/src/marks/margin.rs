@@ -3,7 +3,7 @@ use super::ends::Ends;
 use super::ink::Ink;
 use super::numbers::margin as number;
 use super::quantile::{median, middle};
-use super::reading::{Point, ReadLine};
+use super::reading::{PageSpan, Point, ReadLine};
 use super::upright::{Upright, uprights};
 use super::words::{Run, Words};
 
@@ -151,7 +151,8 @@ fn add(marks: &mut MarginLines, one: &Beside, lines: &[TextLine], read: &[ReadLi
         .lines
         .iter()
         .flat_map(|&i| &read[lines[i].source].words)
-        .filter_map(|word| word.page_word)
+        .filter_map(|word| word.page_words)
+        .flat_map(PageSpan::words)
         .collect();
     words.sort_unstable();
     words.dedup();

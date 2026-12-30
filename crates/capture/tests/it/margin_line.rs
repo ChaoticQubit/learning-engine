@@ -1,4 +1,4 @@
-use capture::MarkKind;
+use capture::{MarkKind, PageSpan};
 
 use crate::page::{Page, WORDS, upright, words};
 use crate::underline::{marks_of, only};
@@ -76,10 +76,10 @@ fn a_short_margin_line_beside_a_long_one_stays_its_own_mark() {
 fn words_beside_one_line_that_are_apart_in_the_page_are_one_mark() {
     let mut page = beside([2, 4], 82.0, 0.0);
     for word in &mut page.lines[8].words {
-        word.page_word = None;
+        word.page_words = None;
     }
     for (at, word) in page.lines[4].words.iter_mut().enumerate() {
-        word.page_word = (at < 3).then(|| 60 + at as u32);
+        word.page_words = (at < 3).then(|| 60 + at as u32).and_then(PageSpan::one);
     }
     let marks = marks_of(&[&page]);
     assert_eq!(marks.len(), 1);

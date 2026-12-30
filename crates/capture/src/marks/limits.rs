@@ -18,7 +18,8 @@ pub(crate) fn check(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<(), Ca
     let read = frames.iter().flat_map(|frame| frame.lines);
     let mut named = read
         .flat_map(|line| &line.words)
-        .filter_map(|word| word.page_word)
+        .filter_map(|word| word.page_words)
+        .map(|span| span.words().end - 1)
         .chain(page.furniture.iter().copied());
     match named.find(|&word| word >= page.count) {
         Some(word) => Err(CaptureError::PageWord { word }),

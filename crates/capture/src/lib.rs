@@ -13,8 +13,8 @@ mod thresholds;
 pub use capture_error::CaptureError;
 pub use finder::Finder;
 pub use marks::{
-    Corners, FlatMap, Flattened, Frame, Mark, MarkKind, Outline, PageWords, Point, ReadLine,
-    ReadWord, find_marks, flatten,
+    Corners, FlatMap, Flattened, Frame, Mark, MarkKind, Outline, PageSpan, PageWords, Point,
+    ReadLine, ReadWord, find_marks, flatten,
 };
 pub use stretch::{Moment, Stretch, Weakness};
 pub use thresholds::Thresholds;

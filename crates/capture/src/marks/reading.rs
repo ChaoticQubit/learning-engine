@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use contract::Picture;
 
 use super::quantile::middle;
@@ -8,12 +10,41 @@ pub type Point = [f32; 2];
 /// Top left, top right, bottom right and bottom left of what was read.
 pub type Corners = [Point; 4];
 
+/// The most words of a page that one read word stands for.
+const MOST_WORDS: u32 = 8;
+
+/// The words of a page that one read word stands for, never none: one, or a
+/// few that the reading ran together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PageSpan {
+    first: u32,
+    end: u32,
+}
+
+impl PageSpan {
+    /// Nothing when `words` is empty or holds more than a read word can.
+    pub fn of(words: Range<u32>) -> Option<Self> {
+        let (first, end) = (words.start, words.end);
+        let fits = (1..=MOST_WORDS).contains(&end.saturating_sub(first));
+        fits.then_some(Self { first, end })
+    }
+
+    pub fn one(word: u32) -> Option<Self> {
+        Self::of(word..word.saturating_add(1))
+    }
+
+    /// The numbers of the words, counted from 0.
+    pub fn words(self) -> Range<u32> {
+        self.first..self.end
+    }
+}
+
 /// A word as it was read in a picture.
 #[derive(Clone, Copy, Debug)]
 pub struct ReadWord {
     pub corners: Corners,
-    /// Which word of the page it is, counted from 0, if it is one.
-    pub page_word: Option<u32>,
+    /// Which words of the page it is, if it is any.
+    pub page_words: Option<PageSpan>,
 }
 
 /// The words that were read as one line, left to right.

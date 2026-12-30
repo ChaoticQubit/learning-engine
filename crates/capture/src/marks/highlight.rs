@@ -1,7 +1,7 @@
 use super::measure::Measure;
 use super::numbers::highlight as number;
 use super::quantile::median;
-use super::reading::{Point, ReadLine};
+use super::reading::{PageSpan, Point, ReadLine};
 use super::runs::runs;
 use super::words::{Run, Words};
 
@@ -9,7 +9,7 @@ use super::words::{Run, Words};
 struct Placed<'a> {
     at: Point,
     measure: &'a Measure,
-    page_word: Option<u32>,
+    page_words: Option<PageSpan>,
 }
 
 /// The highlighted runs that one frame shows.
@@ -18,18 +18,21 @@ pub(crate) fn highlights(lines: &[ReadLine], measures: &[Measure], count: u32) -
     let print = median(measures.iter().map(|m| m.colours.print[0]).collect()).unwrap_or(0.0);
     let mut said = vec![number::UNSEEN; count as usize];
     for word in &words {
-        let Some(page_word) = word.page_word else {
+        let Some(span) = word.page_words else {
             continue;
         };
         let apart = apart(&words, word);
         let plain = word.measure.colours.print[0] - print > -number::COLOURED_PRINT
             || apart > number::BEYOND_DOUBT;
         let speaks = (apart - number::EVEN) * number::GAIN;
-        said[page_word as usize] = if plain {
+        let says = if plain {
             speaks.clamp(-number::LIMIT, number::LIMIT)
         } else {
             -number::LIMIT
         };
+        for page_word in span.words() {
+            said[page_word as usize] = says;
+        }
     }
     let onward = vec![0.0; said.len()];
     runs(&said, &onward)
@@ -52,7 +55,7 @@ fn place<'a>(lines: &[ReadLine], measure: &'a Measure) -> Option<Placed<'a>> {
     Some(Placed {
         at,
         measure,
-        page_word: word.page_word,
+        page_words: word.page_words,
     })
 }
 
