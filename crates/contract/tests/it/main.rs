@@ -8,6 +8,7 @@ mod error;
 mod label;
 mod local_day;
 mod log;
+mod mark;
 mod names;
 mod period;
 mod picture;
@@ -15,13 +16,14 @@ mod question;
 mod round;
 mod section;
 mod session;
+mod video;
 
 use std::collections::HashSet;
 
 use contract::{
     AnswerId, BookId, CaptureId, CharRange, ConceptId, Event, EventKind, Feature, Grade,
-    HighlightId, JobId, LearnerId, Memory, MemoryError, NoteId, Origin, PageIndex, PageState,
-    QualityIssue, QuestionId, Quote, QuoteError, Rect, Scope, TenantId, Timestamp,
+    HighlightId, JobId, LearnerId, Memory, MemoryError, NoteId, Origin, PageIndex, QuestionId,
+    Quote, QuoteError, Rect, Scope, TenantId, Timestamp,
 };
 use pinned::{A, B, C, D, pinned, refusal, uuid};
 
@@ -162,17 +164,6 @@ fn study_values_are_pinned() {
     pinned(Grade::Again, r#""again""#);
     pinned(Grade::Good, r#""good""#);
     pinned(Grade::Unsure, r#""unsure""#);
-    pinned(QualityIssue::Blurred, r#""blurred""#);
-    pinned(QualityIssue::Glare, r#""glare""#);
-    pinned(QualityIssue::CutOff, r#""cut-off""#);
-    pinned(QualityIssue::TooDark, r#""too-dark""#);
-    pinned(PageState::Captured, r#""captured""#);
-    pinned(
-        PageState::LowQuality(QualityIssue::CutOff),
-        r#"{"low-quality":"cut-off"}"#,
-    );
-    pinned(PageState::NotMatched, r#""not-matched""#);
-    pinned(PageState::NoUsableFrame, r#""no-usable-frame""#);
 }
 
 #[test]

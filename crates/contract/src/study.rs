@@ -49,26 +49,6 @@ pub struct Reading {
     pub reason: String,
 }
 
-/// What became of one page of a capture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum PageState {
-    Captured,
-    LowQuality(QualityIssue),
-    NotMatched,
-    NoUsableFrame,
-}
-
-/// What is wrong with a page image.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum QualityIssue {
-    Blurred,
-    Glare,
-    CutOff,
-    TooDark,
-}
-
 /// How well a learner holds one question, and when to ask it next.
 /// `stability` and `difficulty` are finite and above 0.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
