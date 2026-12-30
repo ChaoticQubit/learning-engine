@@ -11,6 +11,8 @@ mod mark_failing;
 mod mark_probing;
 mod mark_reasons;
 mod mark_replies;
+mod mark_ruling;
+mod mark_runs;
 mod mark_second;
 mod mark_start;
 mod mark_turns;
