@@ -103,7 +103,7 @@ impl MemorySearch {
     }
 
     /// Each fitting piece with the count of the searched words it holds.
-    fn counted(&self, scope: &Scope, sought: &Sought) -> Vec<(usize, PieceId)> {
+    fn counted(&self, scope: &Scope, sought: &Sought) -> Vec<(usize, Piece)> {
         let asked = self.keys(&sought.text);
         let pieces = self.lock();
         let fitting = pieces
@@ -111,35 +111,35 @@ impl MemorySearch {
             .filter(|(owner, piece)| self.inside(owner, scope) && self.narrowed(piece, sought));
         let counted = fitting.map(|(_, piece)| {
             let held = self.keys(&piece.text);
-            (asked.intersection(&held).count(), piece.id)
+            (asked.intersection(&held).count(), piece)
         });
         let all = self.has(Fault::FindsEverything);
-        counted.filter(|(count, _)| all || *count > 0).collect()
+        counted
+            .filter(|(count, _)| all || *count > 0)
+            .map(|(count, piece)| (count, piece.clone()))
+            .collect()
     }
 
-    fn order(&self, counted: &mut [(usize, PieceId)]) {
+    fn order(&self, counted: &mut [(usize, Piece)]) {
         if self.has(Fault::OrderOfArrival) {
             counted.sort_by_key(|(count, _)| Reverse(*count));
         } else if self.has(Fault::FewerWordsFirst) {
-            counted.sort();
+            counted.sort_by_key(|(count, piece)| (*count, piece.id));
         } else {
-            counted.sort_by_key(|(count, id)| (Reverse(*count), *id));
+            counted.sort_by_key(|(count, piece)| (Reverse(*count), piece.id));
         }
     }
 
-    fn hit(&self, scope: &Scope, id: PieceId, rank: u32) -> Hit {
-        let pieces = self.lock();
-        let mine = |(owner, piece): &&(Scope, Piece)| self.inside(owner, scope) && piece.id == id;
-        let (_, piece) = pieces.iter().find(mine).expect("a counted piece is kept");
-        let mut topics = piece.topics.clone();
+    fn hit(&self, piece: Piece, rank: u32) -> Hit {
+        let mut topics = piece.topics;
         if self.has(Fault::ForgetsTopicsOfHits) {
             topics.clear();
         }
         Hit {
-            id,
+            id: piece.id,
             rank,
             why: Why::Words,
-            kind: piece.kind.clone(),
+            kind: piece.kind,
             topics,
         }
     }
@@ -225,7 +225,7 @@ impl SearchIndex for MemorySearch {
         let best = counted.into_iter().take(sought.most);
         let hits = (first..).zip(best);
         Ok(hits
-            .map(|(rank, (_, id))| self.hit(scope, id, rank))
+            .map(|(rank, (_, piece))| self.hit(piece, rank))
             .collect())
     }
 }

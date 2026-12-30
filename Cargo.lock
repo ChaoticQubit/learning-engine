@@ -3969,6 +3969,7 @@ dependencies = [
  "gateway-search",
  "testkit",
  "testkit-shared",
+ "unicode-normalization",
 ]
 
 [[package]]

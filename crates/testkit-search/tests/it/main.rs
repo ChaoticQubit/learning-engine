@@ -1,7 +1,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use gateway_search::SearchIndex;
-use testkit_search::{Fault, MemorySearch};
+use testkit_search::{Fault, MemorySearch, matching, me, piece, put};
 
 testkit_search::engine_tests!(MemorySearch::new());
 
@@ -65,4 +65,21 @@ fn each_check_of_the_notes_fails_on_an_engine_broken_its_way() {
         Fault::KeepsNotesOfRemoved,
         check::a_removed_topic_or_learner_takes_the_notes,
     );
+}
+
+#[test]
+fn a_piece_removed_during_a_search_is_found_or_not() {
+    let index = MemorySearch::new();
+    std::thread::scope(|threads| {
+        threads.spawn(|| {
+            for _ in 0..2_000 {
+                testkit::run(put(&index, &me(), vec![piece(1, "cell")]));
+                testkit::run(index.forget(&me())).expect("forgotten");
+            }
+        });
+        for _ in 0..2_000 {
+            let found = testkit::run(matching(&index, &me(), "cell"));
+            assert!(found.is_empty() || found == [1], "{found:?}");
+        }
+    });
 }

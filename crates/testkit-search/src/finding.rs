@@ -84,6 +84,7 @@ pub async fn capitals_and_accents_do_not_matter(index: &dyn SearchIndex) {
         piece(1, "Caf\u{e9} M\u{fc}ller"),
         piece(2, "Cafe\u{301} noir"),
         piece(3, "THE CELL"),
+        piece(4, "Ma\u{f1}ana \u{17d}ivot"),
     ];
     put(index, &me(), pieces).await;
     for text in ["cafe", "CAF\u{c9}", "cafe\u{301}"] {
@@ -91,6 +92,9 @@ pub async fn capitals_and_accents_do_not_matter(index: &dyn SearchIndex) {
     }
     assert_eq!(matching(index, &me(), "muller").await, [1]);
     assert_eq!(matching(index, &me(), "Cell").await, [3]);
+    for text in ["manana", "man\u{303}ana", "zivot"] {
+        assert_eq!(matching(index, &me(), text).await, [4], "{text}");
+    }
 }
 
 pub async fn other_writing_systems_are_found(index: &dyn SearchIndex) {
