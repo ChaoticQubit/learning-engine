@@ -5,6 +5,7 @@ use async_trait::async_trait;
 use axum::http::StatusCode;
 use engine::{Completion, Model, ModelError, Prompt, Usage};
 use serde_json::{Value, json};
+use testkit::agreeing;
 
 use crate::{Answer, App, ByHeader};
 
@@ -12,14 +13,15 @@ const LINE: &str = "Habit is the enormous fly-wheel of society";
 const PASSAGE: &str =
     r#"{"page":0,"range":{"start":0,"end":42},"wanted":{"kinds":["typed"],"count":1}}"#;
 
-/// A model that gives the same reply to every call.
+/// A model that writes the same reply every time and agrees to every check.
 struct Saying(String);
 
 #[async_trait]
 impl Model for Saying {
-    async fn complete(&self, _: &Prompt) -> Result<Completion, ModelError> {
+    async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
+        let checked = agreeing(prompt, std::slice::from_ref(&self.0));
         Ok(Completion {
-            json: self.0.clone(),
+            json: checked.unwrap_or_else(|| self.0.clone()),
             model: "saying".into(),
             usage: Usage::default(),
         })
