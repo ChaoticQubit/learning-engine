@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use contract::PageIndex;
-use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader};
+use gateway_pdf::{PageWords, PdfDocument, PdfError, PdfReader, Reopening};
 use gateway_store::{ContentHash, PageText, StoredSection};
 use sha2::{Digest, Sha256};
 
@@ -16,10 +16,6 @@ const MOST_PAGES: u32 = 5000;
 pub(crate) const MOST_TEXT: usize = 100_000_000;
 /// The time for reading all of one book.
 pub(crate) const READING_TIME: Duration = Duration::from_secs(600);
-/// A page that loses its document each time costs two, so three such pages do
-/// not refuse a book.
-const MOST_REOPENINGS: u32 = 6;
-
 /// A file that has been read and is ready to be added.
 pub struct ReadBook {
     pub(crate) pdf: Arc<[u8]>,
@@ -73,7 +69,7 @@ fn pages_of(
     most_text: usize,
 ) -> Result<Pages, LibraryError> {
     let mut book = Reading::open(reader, pdf, end)?;
-    let count = book.document.page_count();
+    let count = book.page_count();
     if count == 0 {
         return Err(LibraryError::NoPages);
     }
@@ -116,13 +112,7 @@ fn in_time(end: Instant) -> Result<(), LibraryError> {
 }
 
 /// A file while its pages are read.
-pub(crate) struct Reading<'a> {
-    reader: &'a dyn PdfReader,
-    pdf: &'a Arc<[u8]>,
-    document: Box<dyn PdfDocument>,
-    reopenings: u32,
-    end: Instant,
-}
+pub(crate) struct Reading<'a>(Reopening<'a>);
 
 impl<'a> Reading<'a> {
     pub(crate) fn open(
@@ -130,22 +120,16 @@ impl<'a> Reading<'a> {
         pdf: &'a Arc<[u8]>,
         end: Instant,
     ) -> Result<Self, LibraryError> {
-        Ok(Self {
-            reader,
-            pdf,
-            document: reader.open_until(Arc::clone(pdf), end)?,
-            reopenings: 0,
-            end,
-        })
+        Ok(Self(Reopening::open(reader, pdf, end)?))
     }
 
     pub(crate) fn page_count(&self) -> u32 {
-        self.document.page_count()
+        self.0.document().page_count()
     }
 
     /// Refuses the book once its time is up.
     pub(crate) fn in_time(&self) -> Result<(), LibraryError> {
-        in_time(self.end)
+        in_time(self.0.end())
     }
 
     /// The words of `page`, if it can be read.
@@ -157,8 +141,8 @@ impl<'a> Reading<'a> {
     /// it another time.
     pub(crate) fn labels(&mut self) -> Result<Option<Vec<Option<String>>>, LibraryError> {
         let mut labels = Vec::new();
-        for page in (0..self.document.page_count()).map(PageIndex::new) {
-            in_time(self.end)?;
+        for page in (0..self.page_count()).map(PageIndex::new) {
+            self.in_time()?;
             match self.asked(|document| document.label(page))? {
                 Err(PdfError::Lost) => return Ok(None),
                 label => labels.push(label.ok().flatten()),
@@ -167,31 +151,16 @@ impl<'a> Reading<'a> {
         Ok(Some(labels))
     }
 
-    /// A document may be lost for a reason that is not the page, so the page is
-    /// then asked for once more.
+    /// A book is given up as too slow when its time is up, whatever lost the
+    /// document.
     pub(crate) fn asked<T>(
         &mut self,
         ask: impl Fn(&dyn PdfDocument) -> Result<T, PdfError>,
     ) -> Result<Result<T, PdfError>, LibraryError> {
-        let mut answer = ask(self.document.as_ref());
-        if matches!(answer, Err(PdfError::Lost)) {
-            self.reopen()?;
-            answer = ask(self.document.as_ref());
-            if matches!(answer, Err(PdfError::Lost)) {
-                self.reopen()?;
-            }
-        }
-        Ok(answer)
-    }
-
-    /// A lost document gives nothing more, so it is replaced by a new one.
-    fn reopen(&mut self) -> Result<(), LibraryError> {
-        in_time(self.end)?;
-        if self.reopenings == MOST_REOPENINGS {
-            return Err(PdfError::Lost.into());
-        }
-        self.reopenings += 1;
-        self.document = self.reader.open_until(Arc::clone(self.pdf), self.end)?;
-        Ok(())
+        let answer = self.0.ask(ask);
+        answer.or_else(|why| {
+            self.in_time()?;
+            Err(why.into())
+        })
     }
 }

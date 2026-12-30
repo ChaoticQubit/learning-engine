@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use contract::{LongestSide, PageIndex, PageSize, Picture};
 
-use crate::{Outline, PageWords, PdfError};
+use crate::{Outline, PageMarks, PageWords, Part, PartPicture, PdfError};
 
 /// The most characters of a page label.
 pub const LONGEST_LABEL: usize = 32;
@@ -46,6 +46,17 @@ pub trait PdfDocument: Send + Sync {
 
     fn words(&self, page: PageIndex) -> Result<PageWords, PdfError>;
 
+    /// The letters of the page and where everything else drawn on it stands,
+    /// read without drawing it.
+    fn marks(&self, _page: PageIndex) -> Result<PageMarks, PdfError> {
+        Ok(PageMarks::NotOffered)
+    }
+
     /// The page as it is shown, after rotation and cropping.
     fn picture(&self, page: PageIndex, longest_side: LongestSide) -> Result<Picture, PdfError>;
+
+    /// One part of the page as it is shown, its covers painted over.
+    fn picture_of(&self, _page: PageIndex, _part: &Part) -> Result<PartPicture, PdfError> {
+        Ok(PartPicture::NotOffered)
+    }
 }
