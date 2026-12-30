@@ -5,9 +5,11 @@ use super::numbers::run as number;
 use super::quantile::median;
 use super::runs::{fill_holes, runs};
 
-/// The underlined runs of a page from what all its frames say, with how sure
-/// each is.
-pub(crate) fn underlines(said: &[Said], count: u32) -> Vec<(Range<u32>, f32)> {
+/// Marked words of a page and how sure their mark is, from 0 to 1.
+pub(crate) type Run = (Range<u32>, f32);
+
+/// The underlined runs of a page from what all its frames say.
+pub(crate) fn underlines(said: &[Said], count: u32) -> Vec<Run> {
     let mut under = vec![Vec::new(); count as usize];
     let mut onward = vec![Vec::new(); count as usize];
     for one in said {
