@@ -10,6 +10,7 @@ test = false
 doctest = false
 
 [dependencies]
+contract = { path = "../contract" }
 gateway-pdf = { path = "../gateway-pdf" }
 
 [lints]

@@ -1403,6 +1403,7 @@ dependencies = [
 name = "figures"
 version = "0.0.0"
 dependencies = [
+ "contract",
  "gateway-pdf",
  "testkit",
 ]
