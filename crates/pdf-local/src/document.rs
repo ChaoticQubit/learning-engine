@@ -1,7 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
 use contract::{LongestSide, PageIndex, PageSize, Picture};
-use gateway_pdf::{Outline, PageMarks, PageWords, PdfDocument, PdfError};
+use gateway_pdf::{Outline, PageMarks, PageWords, Part, PartPicture, PdfDocument, PdfError};
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page;
 
@@ -9,7 +9,7 @@ use crate::claims::refuse_large_pictures;
 use crate::outline::outline;
 use crate::page_labels::PageLabels;
 use crate::page_thread::PageThread;
-use crate::picture::draw;
+use crate::picture::{draw, draw_part};
 use crate::shielded::shielded;
 
 /// The longest side of a page in points that is read or drawn.
@@ -110,5 +110,9 @@ impl PdfDocument for LocalDocument {
 
     fn picture(&self, page: PageIndex, longest_side: LongestSide) -> Result<Picture, PdfError> {
         shielded(|| draw(self.page(page)?, longest_side))
+    }
+
+    fn picture_of(&self, page: PageIndex, part: &Part) -> Result<PartPicture, PdfError> {
+        shielded(|| draw_part(self.page(page)?, part).map(PartPicture::Drawn))
     }
 }

@@ -8,6 +8,7 @@ mod outline;
 mod outline_file;
 mod outline_limits;
 mod outline_titles;
+mod part;
 mod pdf_file;
 mod sizes;
 mod words;
