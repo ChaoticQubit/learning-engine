@@ -8,6 +8,7 @@ mod sections;
 mod site;
 mod study;
 mod videos;
+mod videos_state;
 mod waiting;
 
 use api::{Access, Refused, RequestParts, Router, router};

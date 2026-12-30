@@ -33,7 +33,7 @@ fn drawn_book() -> Vec<u8> {
 }
 
 /// An app that reads drawn videos, one of its learners' books, and its engine.
-async fn app(missing: Option<&str>) -> (App, Engine, String, TempDir) {
+pub(crate) async fn app(missing: Option<&str>) -> (App, Engine, String, TempDir) {
     app_with(missing, |engine| engine).await
 }
 

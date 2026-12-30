@@ -69,3 +69,10 @@ pub struct VideoProgress {
     /// Why the last try failed, with no text of the book.
     pub failure: Option<String>,
 }
+
+/// Whether videos can be read here now, and when not, why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideosState {
+    pub ready: bool,
+    pub why: Option<String>,
+}

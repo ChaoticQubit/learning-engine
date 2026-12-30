@@ -6,7 +6,7 @@ use axum::body::HttpBody;
 use axum::extract::{Extension, State};
 use axum::http::StatusCode;
 use axum::routing::{MethodRouter, post};
-use contract::{CaptureId, Scope, VideoCard, VideoPage, VideoProgress};
+use contract::{CaptureId, Scope, VideoCard, VideoPage, VideoProgress, VideosState};
 use engine::Engine;
 
 use crate::error::ApiError;
@@ -28,6 +28,10 @@ pub(crate) async fn add(
         }
     }
     Ok(Json(videos.add(&scope, book, upload).await?))
+}
+
+pub(crate) async fn state(State(engine): State<Engine>) -> Json<VideosState> {
+    Json(engine.videos_state())
 }
 
 pub(crate) async fn list(
