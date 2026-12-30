@@ -16,7 +16,7 @@ pub use filmed_page::{
     FilmedPage, FilmedPageError, MOST_PAGE_MARKS, MOST_VIDEO_PAGES, PageReading,
 };
 pub use jobs::{
-    Claim, Job, JobState, JobStore, NewJob, OUT_OF_TIME, Taken, TaskKind, Wanted, Work,
+    Claim, Job, JobState, JobStore, NewJob, OUT_OF_TIME, Taken, TaskKind, Wanted, Work, unless_lost,
 };
 pub use library::{Book, ContentHash, LibraryStore, PageText};
 pub use marks::{MarkStore, Video};

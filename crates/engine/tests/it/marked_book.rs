@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use contract::{BookId, HighlightId, MarkState, PageIndex};
 use engine::{Engine, VideoTools};
-use gateway_store::{FilmedPage, MarkStore, PageReading, Video};
+use gateway_store::{FilmedPage, MarkStore, PageReading, Question, StudyStore, Video};
 use store_sqlite::SqliteStore;
 use testkit::samples::{self, scope};
 
@@ -48,6 +48,11 @@ impl Marked {
             kept.expect("a kept mark");
         }
         Self { store, book, marks }
+    }
+
+    pub(crate) async fn questions(&self) -> Vec<Question> {
+        let found = self.store.questions(&scope(1), self.book).await;
+        found.expect("the questions of the book")
     }
 }
 

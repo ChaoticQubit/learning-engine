@@ -7,6 +7,7 @@ use store_sqlite::SqliteStore;
 use testkit::ScriptedModel;
 use testkit::samples::scope;
 
+use crate::marked_book::{Marked, with_marks};
 use crate::{add_pdf, engine};
 
 const LINE: &str = "Habit is the enormous fly-wheel of society.";
@@ -126,4 +127,28 @@ async fn a_mark_is_told_its_section_when_no_full_stop_precedes_the_heading() {
     let line = "Oder Ingrained Ways Habit.";
 
     assert_eq!(told_after_the_heading(line).await, "Ingrained Ways");
+}
+
+#[tokio::test]
+async fn a_kept_mark_is_told_the_section_it_starts_in() {
+    let line = "Oder Ingrained Ways Habit.";
+    let nothing = || Ok(r#"{"questions":[]}"#.to_owned());
+    let model = ScriptedModel::saying([nothing(), nothing(), nothing()]).agreeing();
+    let model = Arc::new(model);
+    let (dir, engine, _clock) = engine();
+    let engine = with_marks(engine.with_model(model.clone()), dir.path());
+    let made = Marked::new(&engine, dir.path(), line, &[&[(20, 25)]]).await;
+    let sections = [("Rivers", 0, 0, 0), ("Ingrained Ways", 0, 0, 5)];
+    let sections: Vec<_> = sections.iter().map(stored).collect();
+    let learner = scope(1);
+    let set = made.store.set_sections(&learner, made.book, &sections);
+    set.await.expect("the sections are saved");
+    let writer = engine.mark_writer().expect("switched on");
+    writer.start(&scope(1), made.book).await.expect("started");
+
+    writer.write_next().await.expect("one mark is written");
+
+    let input = model.writes()[0].input().to_owned();
+    let (_, after) = input.split_once("-SECTION\n").expect("a section is told");
+    assert_eq!(after.lines().next(), Some("Ingrained Ways"));
 }

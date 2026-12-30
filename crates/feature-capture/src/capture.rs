@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use contract::Timestamp;
 use gateway_ocr::TextReader;
-use gateway_store::{FileStore, JobStore, LibraryStore, MarkStore, StoreError, Taken, Wanted};
+use gateway_store::{
+    FileStore, JobStore, LibraryStore, MarkStore, StoreError, Taken, Wanted, unless_lost,
+};
 use gateway_video::VideoReader;
 
 use crate::film::remove_copy;
@@ -106,11 +108,8 @@ impl Capture {
     }
 
     async fn finished(&self, claim: gateway_store::Claim, ran: Ran) -> Result<Ran, StoreError> {
-        match self.parts.jobs.finish(claim, &[]).await {
-            Ok(()) => Ok(ran),
-            Err(StoreError::ClaimLost) => Ok(Ran::Lost),
-            Err(why) => Err(why),
-        }
+        let ending = self.parts.jobs.finish(claim, &[]).await;
+        unless_lost(ending, ran, Ran::Lost)
     }
 
     async fn end(&self, claim: gateway_store::Claim, halt: Halt) -> Result<Ran, StoreError> {
@@ -122,10 +121,7 @@ impl Capture {
         };
         let at = (self.parts.now)().as_millis() + RETRY_MILLIS;
         let at = Timestamp::from_millis(at);
-        match self.parts.jobs.fail(claim, &why, at).await {
-            Ok(()) => Ok(Ran::Failed(why)),
-            Err(StoreError::ClaimLost) => Ok(Ran::Lost),
-            Err(why) => Err(why),
-        }
+        let ending = self.parts.jobs.fail(claim, &why, at).await;
+        unless_lost(ending, Ran::Failed(why), Ran::Lost)
     }
 }

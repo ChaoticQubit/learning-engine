@@ -2,7 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use contract::{
-    BookId, Code, Content, DraftsRequest, NewQuestion, Place, QuestionState, Scope, Wanted,
+    BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, Place,
+    QuestionState, Scope, Wanted,
 };
 use feature_drafts::{Book, Coin, DraftsError, Material};
 use gateway_model::Model;
@@ -10,7 +11,7 @@ use tokio::sync::mpsc;
 use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
-use crate::passage_material::material;
+use crate::passage_material::{marked_material, material, one_of_any_kind};
 use crate::quoting::{Quoting, Sending};
 use crate::section_name::section_name;
 use crate::turns::{Turn, Turns};
@@ -86,8 +87,7 @@ impl Drafts {
             range,
             wanted,
         } = request;
-        let opened = timeout_at(until, self.books.page(scope, book, page));
-        let view = opened.await.map_err(|_| slow())??;
+        let view = self.opened(scope, book, page, until).await?;
         let material = material(page, &view, range, self.title(scope, book).await?)?;
         let character = range.start();
         let place = Place { page, character };
@@ -101,9 +101,50 @@ impl Drafts {
         Ok(writing(model, wish, quoting, until))
     }
 
+    /// One question about a run of the ranges of a mark, asked as a reader
+    /// asks, but it takes no turn of the learner.
+    pub(crate) async fn write_marked(
+        &self,
+        scope: &Scope,
+        run: MarkedRun<'_>,
+    ) -> Result<Vec<NewQuestion>, EngineError> {
+        let model = self.model.clone().ok_or_else(no_model)?;
+        let until = Instant::now() + LONGEST_REQUEST;
+        let MarkedRun {
+            book,
+            page,
+            ranges,
+            held,
+        } = run;
+        let view = self.opened(scope, book, page, until).await?;
+        let title = self.title(scope, book).await?;
+        let material = marked_material(page, &view, ranges, title)?;
+        let character = ranges[0].start();
+        let place = Place { page, character };
+        let wish = Wished {
+            material: self.placed(scope, book, place, material).await?,
+            wanted: one_of_any_kind(),
+            held: held.to_vec(),
+            turn: None,
+        };
+        let quoting = Quoting { book, page, view };
+        collect(writing(model, wish, quoting, until)).await
+    }
+
     /// `NoModel` when none is set up.
     pub(crate) fn has_model(&self) -> Result<(), EngineError> {
         self.model.as_ref().map(drop).ok_or_else(no_model)
+    }
+
+    async fn opened(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        page: PageIndex,
+        until: Instant,
+    ) -> Result<PageView, EngineError> {
+        let opened = timeout_at(until, self.books.page(scope, book, page));
+        opened.await.map_err(|_| slow())?
     }
 
     /// The material with the chapter and section it stands in.
@@ -128,13 +169,25 @@ impl Drafts {
     }
 
     /// The questions of the book that the learner has not rejected.
-    async fn held(&self, scope: &Scope, book: BookId) -> Result<Vec<Content>, EngineError> {
+    pub(crate) async fn held(
+        &self,
+        scope: &Scope,
+        book: BookId,
+    ) -> Result<Vec<Content>, EngineError> {
         let cards = self.questions.of_book(scope, book).await?.cards;
         let live = cards
             .into_iter()
             .filter(|card| card.state != QuestionState::Rejected);
         Ok(live.map(|card| card.content).collect())
     }
+}
+
+/// One run of the ranges of a mark, and the questions the book holds.
+pub(crate) struct MarkedRun<'a> {
+    pub(crate) book: BookId,
+    pub(crate) page: PageIndex,
+    pub(crate) ranges: &'a [CharRange],
+    pub(crate) held: &'a [Content],
 }
 
 /// What one request is written from and for.

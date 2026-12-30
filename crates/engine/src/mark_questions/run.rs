@@ -1,0 +1,126 @@
+use contract::{BookId, HighlightId, JobId, Scope, Timestamp};
+use feature_questions::Questions;
+use gateway_store::{Claim, StoreError, Taken, Wanted, unless_lost};
+use uuid::Uuid;
+
+use super::held::{Halt, Held};
+use super::job::{Input, Without, kind, new_job, read};
+use super::one::Written;
+use super::writer::MarkWriter;
+use crate::{EngineError, Ran};
+
+/// How long after a failure, or after the model was gone, it is tried again.
+const RETRY_MILLIS: i64 = 30 * 1000;
+
+impl MarkWriter {
+    /// Takes the next book that waits and writes the questions of its marks.
+    /// Nothing is taken while there is no model, so that this costs no attempt.
+    pub async fn write_next(&self) -> Result<Ran, EngineError> {
+        if !self.drafts.model_is_there().await {
+            return Ok(Ran::Nothing);
+        }
+        let wanted = Wanted {
+            events: false,
+            kinds: vec![kind()],
+        };
+        let now = self.clock.now();
+        let until = Held::claimed_until(now);
+        match self.store.take(&wanted, now, until).await? {
+            Some(taken) => Ok(self.run(taken).await?),
+            None => Ok(Ran::Nothing),
+        }
+    }
+
+    async fn run(&self, taken: Taken) -> Result<Ran, StoreError> {
+        let claim = taken.claim;
+        let Some((input, progress)) = read(&taken.job) else {
+            return self
+                .failed(claim, "the job cannot be read".to_owned())
+                .await;
+        };
+        let mut held = Held {
+            jobs: self.store.clone(),
+            clock: self.clock.clone(),
+            claim,
+            scope: taken.job.scope,
+            progress,
+        };
+        let halt = match self.go_on(&mut held, input.book).await {
+            Ok(()) => return self.finished(claim, Ran::Done).await,
+            Err(halt) => halt,
+        };
+        match halt {
+            Halt::Lost => Ok(Ran::Lost),
+            Halt::Gone => self.finished(claim, Ran::Done).await,
+            Halt::ModelGone(why) => self.put_off(held, input, why).await,
+            Halt::Failed(why) => self.failed(claim, why).await,
+        }
+    }
+
+    async fn go_on(&self, held: &mut Held, book: BookId) -> Result<(), Halt> {
+        held.progress.note = None;
+        held.save().await?;
+        while let Some(&mark) = held.progress.marks.get(held.progress.done) {
+            let written = tokio::select! {
+                written = self.one(&held.scope, book, mark) => written?,
+                halt = held.keep() => return Err(halt),
+            };
+            match written {
+                Written::Questions(made) => {
+                    held.save().await?;
+                    self.save_marked(&held.scope, book, mark, made).await?;
+                }
+                Written::Without(why) => held.progress.without.push(Without { mark, why }),
+                Written::Skipped => {}
+            }
+            held.progress.done += 1;
+            held.save().await?;
+        }
+        Ok(())
+    }
+
+    /// Saves the questions unless the mark was removed while they were written.
+    async fn save_marked(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        mark: HighlightId,
+        made: Vec<contract::NewQuestion>,
+    ) -> Result<(), Halt> {
+        if self.waiting(scope, book, mark).await?.is_none() {
+            return Ok(());
+        }
+        let questions = Questions::new(self.store.clone());
+        let saved = questions.add_marked(scope, mark, made).await;
+        saved.map_err(|why| Halt::Failed(EngineError::from(why).message))
+    }
+
+    /// Ends the job and saves it anew for later, which counts no attempt.
+    async fn put_off(&self, held: Held, input: Input, why: String) -> Result<Ran, StoreError> {
+        let mut start = held.progress;
+        start.note = Some(why);
+        start.waiting = false;
+        let next = Input {
+            book: input.book,
+            run: input.run + 1,
+            start,
+        };
+        let id = JobId::from_uuid(Uuid::new_v4());
+        let next = new_job(&next, id, self.later());
+        let ending = self.store.finish(held.claim, &[next]).await;
+        unless_lost(ending, Ran::Nothing, Ran::Lost)
+    }
+
+    fn later(&self) -> Timestamp {
+        Timestamp::from_millis(self.clock.now().as_millis() + RETRY_MILLIS)
+    }
+
+    async fn finished(&self, claim: Claim, ran: Ran) -> Result<Ran, StoreError> {
+        unless_lost(self.store.finish(claim, &[]).await, ran, Ran::Lost)
+    }
+
+    async fn failed(&self, claim: Claim, why: String) -> Result<Ran, StoreError> {
+        let ending = self.store.fail(claim, &why, self.later()).await;
+        unless_lost(ending, Ran::Failed(why), Ran::Lost)
+    }
+}
