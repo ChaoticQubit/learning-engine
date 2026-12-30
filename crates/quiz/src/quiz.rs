@@ -60,6 +60,12 @@ impl Quiz {
         self.question().matches(reply)
     }
 
+    /// Whether `reply` needs someone to judge it, however much help it was
+    /// given with.
+    pub fn cannot_tell(&self, reply: &str) -> bool {
+        self.question().cannot_tell(reply)
+    }
+
     fn question(&self) -> &dyn Format {
         match self {
             Self::Choice(choice) => choice,

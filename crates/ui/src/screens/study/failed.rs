@@ -1,4 +1,3 @@
-use contract::{Grade, Ruling, Verdict};
 use dioxus::prelude::*;
 
 use crate::error::BackendError;
@@ -8,6 +7,7 @@ use crate::pending::{Back, Pending};
 use crate::refusal::refusal;
 use crate::screens::study::focus::take_focus;
 use crate::session::Session;
+use crate::study::result::Tone;
 
 /// What was sent got no verdict.
 #[component]
@@ -20,7 +20,7 @@ pub(crate) fn SendFailed(
     let overrule = matches!(pending.back, Some(Back::Shown(_)));
     let ruling = matches!(pending.outgoing, Outgoing::Ruling { .. });
     let amend = match &pending.back {
-        Some(Back::Shown(shown)) => keeping(shown),
+        Some(Back::Shown(shown)) => Tone::of(shown).kept(),
         _ if ruling => "Compare it yourself",
         _ => "Change my answer",
     };
@@ -47,15 +47,5 @@ pub(crate) fn SendFailed(
                 }
             }
         }
-    }
-}
-
-/// The button that gives up saying otherwise than the mark shown.
-fn keeping(shown: &Verdict) -> &'static str {
-    let ruling = shown.reading.as_ref().map(|reading| reading.ruling);
-    match (ruling, shown.grade) {
-        (Some(Ruling::Partly), _) => "Keep it as partly right",
-        (_, Grade::Good) => "Keep it as right",
-        _ => "Keep it as wrong",
     }
 }
