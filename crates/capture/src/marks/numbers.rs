@@ -3,7 +3,11 @@ pub(crate) mod limit {
     pub(crate) const PIXELS: u64 = 12_000_000;
     pub(crate) const SHORTEST_SIDE: u32 = 32;
     pub(crate) const WORDS: usize = 4_000;
-    pub(crate) const CORNER: f32 = 100_000.0;
+    pub(crate) const LINES: usize = 1_000;
+    /// How far outside a picture a corner may lie, in its longest sides.
+    pub(crate) const OUTSIDE: f32 = 0.25;
+    /// A line box taller than this share of the picture is no line of text.
+    pub(crate) const BOX_OF_HEIGHT: f32 = 0.25;
     pub(crate) const FRAMES: usize = 3;
     pub(crate) const PAGE_WORDS: usize = 20_000;
 }
@@ -31,6 +35,10 @@ pub(crate) mod flat {
     pub(crate) const HALF_HEIGHT: f32 = 1.6;
     pub(crate) const STEP_ALONG_LINE: f32 = 1.2;
     pub(crate) const SHORTEST_LINE: f32 = 3.0;
+    /// A measure starts this much of its half width inside the line.
+    pub(crate) const INSET: f32 = 0.7;
+    /// The squared reach beyond which a slope counts for nothing.
+    pub(crate) const FARTHEST: f32 = 6.0;
     pub(crate) const SMALLEST_BOX: f32 = 4.0;
     pub(crate) const SLOPE_STEP: f32 = 0.02;
     pub(crate) const SLOPE_STEPS: i16 = 22;
@@ -125,6 +133,7 @@ pub(crate) mod word {
     pub(crate) const UNLIKE_HEIGHT: f32 = 0.6;
     pub(crate) const CLOSEST_NEXT_LINE: f32 = 1.5;
     pub(crate) const NO_NEXT_LINE: f32 = 9.0;
+    pub(crate) const MIDDLE_OF_LETTERS: f32 = 0.5;
     pub(crate) const FEWEST_SAMPLES: usize = 4;
     pub(crate) const MOST_SAMPLES: [usize; 2] = [200, 80];
     pub(crate) const PAPER_SAMPLES: [usize; 2] = [24, 10];
@@ -226,6 +235,8 @@ pub(crate) mod upright {
     /// In pixels, small enough to leave no hole.
     pub(crate) const MASK_STEP: f32 = 0.7;
     pub(crate) const SIDE: f32 = 0.28;
+    /// In pixels.
+    pub(crate) const NARROWEST_SIDE: f32 = 2.0;
     pub(crate) const ROWS: f32 = 0.4;
     pub(crate) const DARKEST_COUNTED: f32 = 0.6;
     pub(crate) const NOISE_GAIN: f32 = 4.0;
@@ -261,6 +272,7 @@ pub(crate) mod margin {
     pub(crate) const FIRST_INSET: f32 = 0.4;
     pub(crate) const LAST_INSET: f32 = 0.3;
     pub(crate) const PAST_ENDS: f32 = 0.35;
+    pub(crate) const MIDDLE_OF_LETTERS: f32 = 0.5;
     /// How near and how far the print beside a stroke may be.
     pub(crate) const SIDE: [f32; 2] = [-0.1, 7.0];
     pub(crate) const BEHIND: f32 = 5.0;

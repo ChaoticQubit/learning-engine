@@ -1,7 +1,7 @@
 use super::curve_fit::Profile;
 use super::curve_fit::{fit, knots};
 use super::ink::Ink;
-use super::numbers::baseline as number;
+use super::numbers::{baseline as number, limit, paper};
 use super::quantile::middle;
 use super::reading::Point;
 use super::reading::ReadLine;
@@ -34,7 +34,8 @@ fn lay_line(ink: &Ink, source: usize, line: &ReadLine, page: &[(f32, f32)]) -> O
     });
     let boxes = middle(sides.collect());
     let small = length < number::SHORTEST_LINE || boxes < number::SHORTEST_LINE;
-    if small || dx.abs() < dy.abs() {
+    let tall = boxes > ink.height as f32 * limit::BOX_OF_HEIGHT;
+    if small || tall || dx.abs() < dy.abs() {
         return None;
     }
     let along = [dx / length, dy / length];
@@ -70,7 +71,7 @@ fn around(page: &[(f32, f32)], y: f32, boxes: f32) -> Option<f32> {
     let mut near: Vec<(f32, f32)> = page.iter().map(|x| ((x.0 - y).abs(), x.1)).collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
     let usual = middle(near.iter().take(number::MOST_AROUND).map(|x| x.1).collect());
-    let own = boxes * 0.42;
+    let own = boxes * paper::LETTER_OF_BOX;
     let [low, high] = number::BELIEVED_AROUND;
     (own <= high * usual && own >= low * usual).then_some(usual)
 }

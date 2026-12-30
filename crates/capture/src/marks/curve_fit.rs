@@ -1,5 +1,5 @@
 use super::ink::Ink;
-use super::numbers::baseline as number;
+use super::numbers::{baseline as number, paper};
 use super::quantile::middle;
 use super::reading::Point;
 
@@ -20,7 +20,7 @@ pub(crate) fn fit(profile: &Profile, length: f32, around: Option<f32>) -> Fit {
     };
     let none = Fit {
         curve: [0.0; 3],
-        letter: 0.42 * boxes,
+        letter: paper::LETTER_OF_BOX * boxes,
     };
     let mut best = (f32::MIN, none);
     let shapes = shapes(length / boxes);

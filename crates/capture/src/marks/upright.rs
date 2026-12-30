@@ -84,7 +84,7 @@ fn steps(from: f32, to: f32) -> impl Iterator<Item = f32> {
 /// Pixels outside the print that are darker than both sides of them, over
 /// some rows.
 fn hits(ink: &Ink, print: &[bool], letter: f32) -> Vec<bool> {
-    let side = (number::SIDE * letter).round().max(2.0) as usize;
+    let side = (number::SIDE * letter).round().max(number::NARROWEST_SIDE) as usize;
     let half = (number::ROWS * letter).round() as usize;
     let level = columns_of_rows(ink, half);
     let threshold = (number::NOISE_GAIN * ink.noise).max(number::FAINTEST);

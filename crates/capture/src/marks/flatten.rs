@@ -3,7 +3,7 @@ use contract::Picture;
 use super::flat_map::FlatMap;
 use super::ink::Ink;
 use super::limits::check_frame;
-use super::numbers::{flat as number, paper};
+use super::numbers::{flat as number, limit, paper};
 use super::quantile::middle;
 use super::reading::{Frame, ReadLine, letter_of};
 use super::slope::Window;
@@ -22,9 +22,9 @@ pub struct Flattened {
 /// of the measure, unless none holds one.
 pub fn flatten(frame: &Frame<'_>, fine: bool) -> Result<Flattened, CaptureError> {
     check_frame(frame)?;
-    let lines = measured(frame.lines);
-    let boxes = middle(lines.iter().map(|line| box_height(line)).collect());
     let picture = frame.picture;
+    let lines = measured(frame.lines, picture.height() as f32 * limit::BOX_OF_HEIGHT);
+    let boxes = middle(lines.iter().map(|line| box_height(line)).collect());
     if boxes < number::SMALLEST_BOX {
         return Ok(Flattened {
             picture: picture.clone(),
@@ -49,8 +49,10 @@ pub fn flatten(frame: &Frame<'_>, fine: bool) -> Result<Flattened, CaptureError>
     })
 }
 
-fn measured(lines: &[ReadLine]) -> Vec<&ReadLine> {
-    let read = lines.iter().filter(|line| !line.words.is_empty());
+fn measured(lines: &[ReadLine], tallest: f32) -> Vec<&ReadLine> {
+    let read = lines
+        .iter()
+        .filter(|line| !line.words.is_empty() && box_height(line) <= tallest);
     let of_page: Vec<&ReadLine> = read
         .clone()
         .filter(|line| line.words.iter().any(|word| word.page_word.is_some()))
