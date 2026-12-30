@@ -25,6 +25,16 @@ impl Spread {
         }
     }
 
+    /// The number that the word of the letter at `at` has on its own page.
+    pub(crate) fn number(&self, at: usize) -> u32 {
+        let word = self.letters.word[at] as usize;
+        (if word >= self.second {
+            word - self.second
+        } else {
+            word
+        }) as u32
+    }
+
     /// Where the word of the letter at `at` stands: on the first or the second
     /// page, and from which of its characters to which.
     pub(crate) fn place(&self, at: usize) -> (usize, (u32, u32)) {

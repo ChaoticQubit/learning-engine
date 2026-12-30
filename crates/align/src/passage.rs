@@ -25,6 +25,16 @@ pub(crate) struct Heard {
     letters: u32,
     same: u32,
     at: Spans,
+    now: Tally,
+    most: Tally,
+}
+
+/// How many letters in a row stand in one word: the slot of its page, its
+/// number on that page and the letters.
+#[derive(Clone, Copy, Debug, Default)]
+struct Tally {
+    word: (usize, u32),
+    letters: u32,
 }
 
 impl Heard {
@@ -46,6 +56,23 @@ impl Heard {
         self.same += u32::from(on.letters.signs[at] == sign);
         let (page, span) = on.place(at);
         self.at[page] = Some(reach(self.at[page], span));
+        self.count((page, on.number(at)));
+    }
+
+    fn count(&mut self, word: (usize, u32)) {
+        if self.now.word != word {
+            self.now = Tally { word, letters: 0 };
+        }
+        self.now.letters += 1;
+        if self.now.letters > self.most.letters {
+            self.most = self.now;
+        }
+    }
+
+    pub(crate) fn word(&self, slot: usize) -> Option<u32> {
+        let (page, number) = self.most.word;
+        let enough = f64::from(self.same) >= f64::from(self.letters) * LEAST_SHARE;
+        (self.most.letters > 0 && enough && page == slot).then_some(number)
     }
 }
 

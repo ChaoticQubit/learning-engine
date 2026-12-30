@@ -1,4 +1,7 @@
-use contract::PageIndex;
+use std::ops::Range;
+
+use contract::{CharRange, PageIndex};
+use text::{Spelled, spelled};
 
 use crate::choose::{candidates, decide};
 use crate::found::Found;
@@ -30,6 +33,28 @@ impl BookText {
     /// decides only between pages that the words fit equally well.
     pub fn page_near(&self, read: &[&str], last: PageIndex) -> Found {
         self.found(read, Some(last.get()))
+    }
+
+    /// How many words a page has, as [`PageMatch::word_of`] numbers them. A word
+    /// cut by a hyphen at a line end is one.
+    ///
+    /// [`PageMatch::word_of`]: crate::PageMatch::word_of
+    pub fn word_count(&self, page: PageIndex) -> Option<u32> {
+        Some(self.words_of(page)?.len() as u32)
+    }
+
+    /// The characters of a page from the start of the first of `words` to the
+    /// end of the last. Nothing when the page does not have them all.
+    pub fn chars_of(&self, page: PageIndex, words: Range<u32>) -> Option<CharRange> {
+        let all = self.words_of(page)?;
+        let wanted = all.get(words.start as usize..words.end as usize)?;
+        CharRange::new(wanted.first()?.start, wanted.last()?.end).ok()
+    }
+
+    fn words_of(&self, page: PageIndex) -> Option<Vec<Spelled>> {
+        self.pages
+            .get(page.get() as usize)
+            .map(|text| spelled(text))
     }
 
     fn found(&self, read: &[&str], last: Option<u32>) -> Found {
