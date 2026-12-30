@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::scripted::{PASSAGE, contents, drafted, good, quote, reply, scripted, typed, wish};
 
-fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
+pub(crate) fn why(questions: &[Value]) -> Vec<Option<Dropped>> {
     let json = reply(questions).expect("a reply");
     let sifted = sift(PASSAGE, &wish(5), &json).expect("the asked shape");
     sifted.into_iter().map(Result::err).collect()

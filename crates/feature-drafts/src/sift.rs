@@ -5,21 +5,10 @@ use quiz::{Quiz, QuizError};
 use text::stands_in;
 
 use crate::reply::{Proposed, Reply};
+use crate::rules::{options, wording};
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
-const POINTING: [&str; 9] = [
-    "provided text",
-    "the passage",
-    "this passage",
-    "the text",
-    "this text",
-    "the author",
-    "according to the page",
-    "on the page",
-    "this page",
-];
-
 /// Why a proposed question never reaches the learner.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Dropped {
@@ -33,6 +22,10 @@ pub enum Dropped {
     AnswerInQuestion,
     Refused(QuizError),
     Repeated,
+    /// A word that leaves open what is meant.
+    Unnamed,
+    Options,
+    RightIsLongest,
 }
 
 /// A kept question with what the model showed for it.
@@ -82,8 +75,11 @@ fn judge(passage: &str, wanted: &Wanted, proposed: Proposed) -> Result<Content, 
     }
     proved(passage, &proposed.proof)?;
     one_line(&proposed)?;
-    if points_at_the_text(&proposed.question) {
-        return Err(Dropped::PointsAtText);
+    if proposed.kind != QuestionKind::Blank {
+        wording(&proposed.question)?;
+    }
+    if proposed.kind == QuestionKind::Choice {
+        options(&proposed.answer, &proposed.wrong)?;
     }
     if stands_in(&proposed.question, &proposed.answer) {
         return Err(Dropped::AnswerInQuestion);
@@ -110,12 +106,6 @@ fn one_line(proposed: &Proposed) -> Result<(), Dropped> {
     whole.then_some(()).ok_or(Dropped::NotOneLine)
 }
 
-fn points_at_the_text(question: &str) -> bool {
-    let question = format!(" {} ", plain(question));
-    let holds = |words: &&str| question.contains(&format!(" {words} "));
-    POINTING.iter().any(holds)
-}
-
 /// A question without its case, its spacing, the length of its gap and the
 /// mark at its end. Signs within it stay, because they can make it another
 /// question.
@@ -126,14 +116,6 @@ fn asked_as(question: &str) -> String {
         line = line.replace("__", "_");
     }
     line.trim_end_matches(['?', '.', ' ']).to_owned()
-}
-
-/// The words of a text in small letters, one space between them.
-fn plain(text: &str) -> String {
-    let lowered = text.to_lowercase();
-    let words = lowered.split(|letter: char| !letter.is_alphanumeric());
-    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    words.join(" ")
 }
 
 fn content(proposed: Proposed) -> Result<Content, Dropped> {
