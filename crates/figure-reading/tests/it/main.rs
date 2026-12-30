@@ -1,10 +1,12 @@
 mod asked;
 mod asked_properties;
+mod asked_public;
 mod cover;
 mod drawing;
 mod graph;
 mod halves;
 mod properties;
+mod public;
 mod replies;
 mod unsure;
 mod values;
