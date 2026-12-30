@@ -41,11 +41,12 @@ pub(crate) fn WordBar(page: u32, loaded: Rc<Loaded>) -> Element {
 }
 
 /// Asks for questions about the picked words, or about all of the page `at`
-/// when there are none, or none on a page that is still loaded.
+/// when no page in the window has any.
 pub(crate) fn ask_here(reader: Reader, at: u32) {
     let picked = *reader.picked.peek();
-    let here = |page| reader.loaded(page).is_some();
-    let on = picked.filter(|(on, picking)| picking.settled().is_some() && here(*on));
+    let (first, last) = *reader.seen.peek();
+    let on = picked
+        .filter(|(page, picking)| (first..=last).contains(page) && picking.settled().is_some());
     let page = on.map_or(at, |(page, _)| page);
     if let Some(loaded) = reader.loaded(page) {
         ask(reader, page, loaded, false);

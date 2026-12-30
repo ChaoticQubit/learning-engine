@@ -41,15 +41,14 @@ impl Keys {
         event.prevent_default();
     }
 
-    /// Moves or lengthens the picked words, or picks the first one in sight.
+    /// Moves or lengthens the picked words, or picks the first one in sight
+    /// when there are none or their page was left far behind.
     fn step(self, step: Step) {
         let mut picked = self.reader.picked;
         let chosen = *picked.peek();
-        let next = match chosen {
-            Some((page, picking)) => self.view(page, |view| (page, picking.step(view, step))),
-            None => self.first_in_sight(),
-        };
-        if let Some((page, picking)) = next {
+        let next = chosen
+            .and_then(|(page, picking)| self.view(page, |view| (page, picking.step(view, step))));
+        if let Some((page, picking)) = next.or_else(|| self.first_in_sight()) {
             picked.set(Some((page, picking)));
             reveal(page, picking, self);
         }

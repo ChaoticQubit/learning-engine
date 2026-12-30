@@ -150,3 +150,16 @@ fieldset {
 .drafting p.unseen:empty {
   display: block;
 }
+
+.proposals .options {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--gap-small);
+}
+
+.proposals .options:has(> li:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.proposals .opt:not(.yes) {
+  border: 1px solid var(--rule);
+}

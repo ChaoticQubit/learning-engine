@@ -2,14 +2,15 @@
 // --ollama, one at `bare` without it. Settings for compose.sh:
 // { base, bare, pdf, videos }. `pdf` has running text on page `number`, and
 // 484 words in over 2,000 characters on page 42. It
-// gives back the proposals the model made.
+// gives back the proposals the model made, and whether the model was still
+// writing when one was kept.
 async (kit) => {
   const { app, ensure, button, field } = kit;
   const { base, bare, pdf, videos, number = 20 } = kit.settings;
   const made = [];
   const step = () => app.waitForTimeout(1200);
   const see = (text) => app.getByText(text).first().waitFor({ timeout: 90000 });
-  const cards = app.locator('.proposals li');
+  const cards = app.locator('.proposals li.question');
   const focused = (text) =>
     app.waitForFunction(
       (wanted) => document.activeElement.textContent.startsWith(wanted),
@@ -63,7 +64,7 @@ async (kit) => {
     await answered();
     await focused('Proposed questions');
     const passage = await quoted.first().innerText();
-    made.push({ passage, proposals: await app.locator('.proposals li > p').allInnerTexts() });
+    made.push({ passage, proposals: await app.locator('.proposals li.question > p').allInnerTexts() });
   };
   kit.expect(/(failed|console) .*\/v1\/.*ERR_FAILED/);
   kit.expect(/failed .*\/drafts net::ERR_ABORTED/);
@@ -134,6 +135,7 @@ async (kit) => {
   await app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
 
   await choose(40, 80);
+  await app.route('**/drafts', () => {}, { times: 1 });
   await propose();
   await shoot('waiting');
   await button('Stop waiting').press('Enter');
@@ -146,7 +148,7 @@ async (kit) => {
     await kit.unfold();
     await cards.nth(0).getByRole('button', { name: /^Remove: / }).press('Enter');
     await focused(left > 1 ? 'Proposed questions' : 'Make questions');
-    ensure((await cards.count()) === left - 1, 'not removed');
+    await cards.nth(left - 1).waitFor({ state: 'detached' });
     await step();
   }
 
@@ -164,8 +166,9 @@ async (kit) => {
   await step();
 
   await choose(40, 2);
-  await propose();
-  await answered();
+  const nothing = { contentType: 'application/x-ndjson', body: '{"end":{"made":0}}\n' };
+  await app.route('**/drafts', (route) => route.fulfill(nothing), { times: 1 });
+  await ask.press('Enter');
   await see('The AI found no good question here.');
   await focused('Make questions');
   await shoot('none');
@@ -182,6 +185,82 @@ async (kit) => {
   await shoot('long');
   await step();
 
+  const firstCard = cards.first();
+  const onStop = () => app.evaluate(() => document.activeElement.id === 'stop-proposing');
+  const place = () => firstCard.evaluate((card) => card.offsetTop);
+  const whole = button('Make questions from this page');
+  const writing = async (press) => {
+    await press.press('Enter');
+    await firstCard.waitFor({ timeout: 130000 });
+  };
+
+  await kit.toPage(number);
+  await choose(40, 80);
+  await propose();
+  await button('Stop waiting').press('Enter');
+  await app.locator('.how-many select').evaluate((select) => select.closest('details').open = true);
+  await app.locator('.how-many select').selectOption('5');
+  await writing(ask);
+  ensure(await onStop(), 'the arrival moved the focus');
+  await app.getByText(/^Question \d is ready\.$/).waitFor({ state: 'attached' });
+  await see('More questions are coming.');
+  const top = await place();
+  await kit.unfold();
+  await firstCard.getByRole('button', { name: /^Change: / }).press('Enter');
+  await field('Question').fill('Half way');
+  await field('Question').evaluate((input) => input.setSelectionRange(2, 2));
+  const before = await cards.count();
+  await cards.nth(before).waitFor({ timeout: 130000 });
+  const kept = await field('Question').evaluate((input) => [
+    input === document.activeElement,
+    input.value,
+    input.selectionStart,
+  ]);
+  ensure(`${kept}` === 'true,Half way,2', `an arrival disturbed the edit: ${kept}`);
+  await button('Cancel').press('Enter');
+  await focused('Change');
+  await firstCard.getByRole('button', { name: /^Keep: / }).press('Enter');
+  await firstCard.getByText('Kept.').waitFor();
+  const keptWhileWriting = (await button('Stop waiting').count()) === 1;
+  await answered();
+  ensure((await place()) === top, 'the first card moved');
+
+  await writing(ask);
+  await button('Stop waiting').press('Enter');
+  await focused('Proposed questions');
+  const stopped = await cards.count();
+  await app.waitForTimeout(3000);
+  ensure(stopped > 0 && (await cards.count()) === stopped, 'a question came after stopping');
+  await writing(ask);
+
+  await app.getByRole('link', { name: 'Back to the book' }).press('Enter');
+  await app.locator('.proposals').waitFor({ state: 'detached' });
+  await app.goBack();
+  await app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
+  await writing(app.locator('#ask-page'));
+  await button('Stop waiting').press('Enter');
+
+  const content = { format: 'typed', prompt: 'Half an answer?', accepted: ['yes'], wrong: [] };
+  const late = { code: 'unavailable', message: 'the model took too long' };
+  const breaks = [
+    [whole, '', 'The writing broke off.'],
+    [button('Try again'), `${JSON.stringify({ error: late })}\n`, 'The model took too long.'],
+  ];
+  for (const [press, last, words] of breaks) {
+    const broken = (route) => {
+      const book = route.request().url().split('/').at(-2);
+      const question = { id: crypto.randomUUID(), book, content, quotes: [] };
+      const body = `${JSON.stringify({ question })}\n${last}`;
+      return route.fulfill({ contentType: 'application/x-ndjson', body });
+    };
+    await app.route('**/drafts', broken, { times: 1 });
+    await press.press('Enter');
+    await see(words);
+    await button('Try again').waitFor();
+    ensure((await cards.count()) === 1, 'the question that came was lost');
+    await shoot('broken');
+  }
+
   await open(bare);
   await choose(40, 20);
   await app.locator('#word-bar button', { hasText: 'Make questions' }).press('Enter');
@@ -189,5 +268,5 @@ async (kit) => {
   ensure((await ask.count()) === 0, 'a button without a model');
   await shoot('bare');
   await step();
-  return { made };
+  return { made, keptWhileWriting };
 }
