@@ -1540,6 +1540,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gateway-analytics"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "contract",
+ "testkit",
+]
+
+[[package]]
 name = "gateway-model"
 version = "0.0.0"
 dependencies = [
