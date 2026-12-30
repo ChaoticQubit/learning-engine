@@ -1,8 +1,8 @@
 use contract::{
-    CharRange, DraftQuestions, DraftsRequest, ModelState, PageIndex, QuestionKind, Wanted,
-    WantedError,
+    CharRange, Code, DraftLine, DraftQuestions, DraftsRequest, ErrorBody, ModelState, NewQuestion,
+    PageIndex, QuestionKind, Wanted, WantedError,
 };
-use pinned::{pinned, refusal};
+use pinned::{A, B, pinned, read, refusal};
 
 fn wanted() -> Wanted {
     let kinds = vec![
@@ -53,4 +53,19 @@ fn a_wish_names_one_to_five_questions_of_some_kind() {
 #[test]
 fn whether_a_model_is_there_is_pinned() {
     pinned(ModelState { ready: true }, r#"{"ready":true}"#);
+}
+
+#[test]
+fn the_lines_of_a_wish_are_pinned() {
+    let content = r#"{"format":"typed","prompt":"2 + 2","accepted":["4"],"wrong":[]}"#;
+    let held = format!(r#"{{"id":"{A}","book":"{B}","content":{content},"quotes":[]}}"#);
+    let json = format!(r#"{{"question":{held}}}"#);
+    pinned(DraftLine::Question(read::<NewQuestion>(&held)), &json);
+    pinned(DraftLine::End { made: 2 }, r#"{"end":{"made":2}}"#);
+    let why = ErrorBody {
+        code: Code::NoModel,
+        message: "gone".into(),
+    };
+    let json = r#"{"error":{"code":"no-model","message":"gone"}}"#;
+    pinned(DraftLine::Error(why), json);
 }
