@@ -10,4 +10,5 @@ pub use honest::agreeing;
 pub use memory_store::MemoryStore;
 pub use model::ScriptedModel;
 pub use run::run;
-pub use store_cases::{FailedCase, FailedCases, check_store};
+pub use store_cases::check_store;
+pub use testkit_shared::{FailedCase, FailedCases};

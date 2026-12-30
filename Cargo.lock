@@ -3948,6 +3948,15 @@ dependencies = [
  "gateway-model",
  "gateway-store",
  "serde_json",
+ "testkit-shared",
+]
+
+[[package]]
+name = "testkit-shared"
+version = "0.0.0"
+dependencies = [
+ "contract",
+ "uuid",
 ]
 
 [[package]]

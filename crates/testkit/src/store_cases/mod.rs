@@ -11,4 +11,4 @@ mod rounds;
 mod sections;
 mod study;
 
-pub use case::{FailedCase, FailedCases, check_store};
+pub use case::check_store;

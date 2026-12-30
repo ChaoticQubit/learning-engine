@@ -1,81 +1,20 @@
-use std::error::Error;
 use std::fmt;
-use std::future::{Future, poll_fn};
-use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::pin::Pin;
 use std::sync::Arc;
-use std::task::Poll;
 
 use contract::{Memory, Scope, Timestamp};
 use gateway_store::{Answer, Book, Job, JobState, NewJob, Question, Store, StoreError};
+use testkit_shared::{FailedCases, check_each};
+pub(super) use testkit_shared::{Outcome, Why, cases, equal, mine};
 
 use super::{
     answers, attempts, claims, files, jobs, labels, library, places, rounds, sections, study,
 };
 use crate::samples;
 
-/// One case that a store did not pass.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FailedCase {
-    pub name: &'static str,
-    pub why: String,
-}
-
-/// Every case that a store did not pass.
-#[derive(Clone, PartialEq, Eq)]
-pub struct FailedCases(pub Vec<FailedCase>);
-
-impl fmt::Display for FailedCases {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "{} store cases failed", self.0.len())?;
-        self.0
-            .iter()
-            .try_for_each(|case| writeln!(f, "{}: {}", case.name, case.why))
-    }
-}
-
-impl fmt::Debug for FailedCases {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
-}
-
-impl Error for FailedCases {}
-
-/// Why one case failed.
-pub(super) struct Why(pub(super) String);
-
-impl<E: Error> From<E> for Why {
-    fn from(error: E) -> Self {
-        Self(format!("unexpected error: {error}"))
-    }
-}
-
-pub(super) type Outcome = Result<(), Why>;
-
-type Running = Pin<Box<dyn Future<Output = Outcome> + Send>>;
+pub(super) type Running = testkit_shared::Running;
 
 /// One behaviour every store must have, named for what must hold.
-pub(super) struct Case {
-    name: &'static str,
-    run: fn(Arc<dyn Store>) -> Running,
-}
-
-impl Case {
-    pub(super) fn new(name: &'static str, run: fn(Arc<dyn Store>) -> Running) -> Self {
-        Self { name, run }
-    }
-}
-
-macro_rules! cases {
-    ($($case:ident),+ $(,)?) => {
-        vec![$($crate::store_cases::case::Case::new(
-            stringify!($case),
-            |store| Box::pin($case(store)),
-        )),+]
-    };
-}
-pub(super) use cases;
+pub(super) type Case = testkit_shared::Case<Arc<dyn Store>>;
 
 fn all() -> Vec<Case> {
     [
@@ -98,32 +37,9 @@ fn all() -> Vec<Case> {
 
 /// Runs every case on a fresh store from `open`, next to a bystander whose
 /// data must stay as it was. Says which cases failed and why, all of them.
-pub async fn check_store(mut open: impl AsyncFnMut() -> Arc<dyn Store>) -> Result<(), FailedCases> {
-    let mut failed = Vec::new();
-    for case in all() {
-        let store = open().await;
-        let run = Box::pin(beside_a_bystander(case.run, store));
-        if let Err(Why(why)) = caught(run).await {
-            failed.push(FailedCase {
-                name: case.name,
-                why,
-            });
-        }
-    }
-    if failed.is_empty() {
-        Ok(())
-    } else {
-        Err(FailedCases(failed))
-    }
-}
-
-/// Turns a panic of the store into a failure of this one case.
-async fn caught(mut run: Pin<Box<impl Future<Output = Outcome>>>) -> Outcome {
-    poll_fn(|context| {
-        catch_unwind(AssertUnwindSafe(|| run.as_mut().poll(context)))
-            .unwrap_or_else(|_| Poll::Ready(Err(Why("the store panicked".to_owned()))))
-    })
-    .await
+pub async fn check_store(open: impl AsyncFnMut() -> Arc<dyn Store>) -> Result<(), FailedCases> {
+    let start = |run, store| Box::pin(beside_a_bystander(run, store));
+    check_each(all(), open, start).await
 }
 
 async fn beside_a_bystander(run: fn(Arc<dyn Store>) -> Running, store: Arc<dyn Store>) -> Outcome {
@@ -190,10 +106,6 @@ impl Belongings {
     }
 }
 
-pub(super) fn mine() -> Scope {
-    samples::scope(1)
-}
-
 pub(super) fn other() -> Scope {
     samples::scope(2)
 }
@@ -205,13 +117,6 @@ pub(super) const fn at(millis: i64) -> Timestamp {
 /// A memory whose question is due at `due`.
 pub(super) fn memory(due: i64) -> Result<Memory, Why> {
     Ok(Memory::new(1.5, 5.0, at(due))?)
-}
-
-pub(super) fn equal<T: PartialEq + fmt::Debug>(got: T, want: T, what: &str) -> Outcome {
-    if got == want {
-        return Ok(());
-    }
-    Err(Why(format!("{what}: expected {want:?}, got {got:?}")))
 }
 
 pub(super) fn refused<T: fmt::Debug>(
