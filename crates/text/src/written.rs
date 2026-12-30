@@ -7,6 +7,18 @@ pub fn composed(text: &str) -> String {
     text.trim().nfc().collect()
 }
 
+/// One line of NFC text to show: every run of white space is one space, and
+/// control characters and invisible ones are gone.
+pub fn one_line(text: &str) -> String {
+    let seen = |letter: char| !(letter.is_control() || is_invisible(letter));
+    let shown: String = text
+        .chars()
+        .filter(|&letter| letter.is_whitespace() || seen(letter))
+        .nfc()
+        .collect();
+    shown.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// The text without the differences that never change what it says.
 pub(crate) fn written(text: &str) -> String {
     let shown = text.chars().filter(|&letter| !is_invisible(letter));
