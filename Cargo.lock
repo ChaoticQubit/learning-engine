@@ -1400,6 +1400,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "figures"
+version = "0.0.0"
+dependencies = [
+ "gateway-pdf",
+ "testkit",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3968,6 +3976,7 @@ dependencies = [
  "async-trait",
  "contract",
  "gateway-model",
+ "gateway-pdf",
  "gateway-store",
  "serde_json",
  "testkit-shared",
