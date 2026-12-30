@@ -3,15 +3,15 @@ use dioxus::prelude::*;
 
 use crate::place::Place;
 use crate::screens::videos::film_button::FilmButton;
-use crate::screens::videos::try_again::TryAgain;
 use crate::screens::videos::uploads::Uploads;
 use crate::screens::videos::watched::use_way;
 use crate::videos::told::step_words;
 use crate::videos::way::Way;
 
-/// On the book's screen: the way to add pencil marks, or where they are.
+/// On the book's screen: the one way to its pencil marks. It is gold only while
+/// the book has no `questions`, as practising is what to press after that.
 #[component]
-pub(crate) fn MarksEntry(book: BookId) -> Element {
+pub(crate) fn MarksEntry(book: BookId, questions: u32) -> Element {
     let uploads = use_context::<Uploads>();
     let watched = use_way(book);
     let shown = watched.read().clone();
@@ -23,6 +23,7 @@ pub(crate) fn MarksEntry(book: BookId) -> Element {
             Some(Ok(Way::Halted(_))) => Some("Your video stopped".to_owned()),
             Some(Ok(Way::Look { .. })) => Some("Look over your marks".to_owned()),
             Some(Ok(Way::Writing(_))) => Some("Questions from your marks".to_owned()),
+            Some(Ok(Way::Written { .. })) => Some("Your marks".to_owned()),
             _ => None,
         }
     };
@@ -32,14 +33,7 @@ pub(crate) fn MarksEntry(book: BookId) -> Element {
                 a { class: "button", href: Place::Marks { book }.address(), {said} }
             } else {
                 match shown {
-                    Some(Ok(Way::Add)) => rsx! { FilmButton { book } },
-                    Some(Ok(Way::Written { left, .. })) => rsx! {
-                        FilmButton { book }
-                        if left > 0 {
-                            TryAgain { book, left, watched }
-                        }
-                        a { href: Place::Marks { book }.address(), "Your marks" }
-                    },
+                    Some(Ok(Way::Add)) => rsx! { FilmButton { book, plain: questions > 0 } },
                     Some(Ok(Way::Off(why))) => rsx! {
                         p { class: "quiet", "No pencil marks here: {why}." }
                     },

@@ -40,10 +40,6 @@
   margin-block: var(--gap);
 }
 
-.marks-entry > a:not(.button) {
-  color: inherit;
-}
-
 .marks-screen {
   display: grid;
   gap: var(--space-5);

@@ -55,7 +55,7 @@ fn the_title_says_where_the_writing_is() {
     assert_eq!(title(Writing::Done), "No question came of your marks");
     let mut done = writing(Writing::Done);
     done.questions = 1;
-    assert_eq!(writing_title(&done), "1 question from your marks");
+    assert_eq!(writing_title(&done), "Questions from your marks");
 }
 
 #[test]
