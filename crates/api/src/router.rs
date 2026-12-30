@@ -13,7 +13,7 @@ use crate::access::{Access, require};
 use crate::guard::guard;
 use crate::questions::{Decision, decides};
 use crate::screens::screen;
-use crate::{books, drafts, error, marks, pages, questions, study, videos};
+use crate::{books, drafts, error, mark_questions, marks, pages, questions, study, videos};
 
 const LARGEST_JSON: usize = 1_000_000;
 
@@ -88,6 +88,14 @@ fn video_routes() -> Router<Engine> {
         )
         .route("/v1/marks/{id}/keep", marks::one(MarkState::Kept))
         .route("/v1/marks/{id}/remove", marks::one(MarkState::Removed))
+        .route(
+            "/v1/books/{id}/marks/questions",
+            mark_questions::asks(mark_questions::Wish::Start).get(mark_questions::progress),
+        )
+        .route(
+            "/v1/books/{id}/marks/questions/stop",
+            mark_questions::asks(mark_questions::Wish::Stop),
+        )
 }
 
 fn study_routes() -> Router<Engine> {

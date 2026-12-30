@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use testkit_film::{DrawnReader, DrawnVideos, Shot, film};
 
-use crate::{App, ByHeader, sent};
+use crate::{Answer, App, ByHeader, sent};
 
 /// A PDF with the first page of the drawn book, its lines under each other.
 fn drawn_book() -> Vec<u8> {
@@ -34,6 +34,14 @@ fn drawn_book() -> Vec<u8> {
 
 /// An app that reads drawn videos, one of its learners' books, and its engine.
 async fn app(missing: Option<&str>) -> (App, Engine, String, TempDir) {
+    app_with(missing, |engine| engine).await
+}
+
+/// [`app`] with what `more` adds to its engine.
+pub(crate) async fn app_with(
+    missing: Option<&str>,
+    more: impl FnOnce(Engine) -> Engine,
+) -> (App, Engine, String, TempDir) {
     let folder = TempDir::new().expect("a folder");
     let tools = VideoTools {
         videos: Arc::new(DrawnVideos),
@@ -43,7 +51,7 @@ async fn app(missing: Option<&str>) -> (App, Engine, String, TempDir) {
     };
     let mut engine = None;
     let app = App::on(|plain| {
-        let made = plain.with_videos(tools);
+        let made = more(plain).with_videos(tools);
         engine = Some(made.clone());
         router(made, ByHeader)
     });
@@ -67,21 +75,24 @@ fn video() -> Vec<u8> {
     film(&[shot])
 }
 
-async fn get(app: &App, path: &str) -> (StatusCode, Value) {
+pub(crate) async fn get(app: &App, path: &str) -> (StatusCode, Value) {
     let answer = app.get(path).await;
     (answer.status, answer.json())
 }
 
-async fn press(app: &App, path: &str) -> StatusCode {
+pub(crate) async fn press(app: &App, path: &str) -> StatusCode {
     app.post(path, "application/json", "").await.status
+}
+
+pub(crate) async fn add_video(app: &App, book: &str) -> Answer {
+    let to = format!("{book}/videos");
+    app.post(&to, "video/mp4", video()).await
 }
 
 #[tokio::test]
 async fn a_video_is_added_read_and_its_marks_are_decided() {
     let (app, engine, book, _folder) = app(None).await;
-    let added = app
-        .post(&format!("{book}/videos"), "video/mp4", video())
-        .await;
+    let added = add_video(&app, &book).await;
     assert_eq!(added.status, StatusCode::OK);
     let id = added.json()["id"].as_str().expect("an id").to_owned();
     let (_, listed) = get(&app, &format!("{book}/videos")).await;
@@ -108,9 +119,7 @@ async fn a_video_is_added_read_and_its_marks_are_decided() {
 #[tokio::test]
 async fn a_video_is_stopped_and_taken_up() {
     let (app, _, book, _folder) = app(None).await;
-    let added = app
-        .post(&format!("{book}/videos"), "video/mp4", video())
-        .await;
+    let added = add_video(&app, &book).await;
     let path = format!("/v1/videos/{}", added.json()["id"].as_str().expect("id"));
     let stopped = press(&app, &format!("{path}/stop")).await;
     assert_eq!(stopped, StatusCode::NO_CONTENT);
