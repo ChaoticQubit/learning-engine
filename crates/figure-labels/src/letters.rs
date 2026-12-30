@@ -2,14 +2,21 @@ use crate::LONGEST_LABEL;
 
 /// What two writings of a label share: its letters and digits in small letters,
 /// the signs that change what it says, and the points and commas within
-/// numbers. Case, spaces, hyphens and line breaks fall away.
+/// numbers. Case, spaces, hyphens and line breaks fall away, but not the minus
+/// of a number.
 pub(crate) fn letters(text: &str) -> String {
     let mut kept = String::new();
     let mut rest = text.chars().peekable();
+    let mut before = None;
     while let Some(sign) = rest.next() {
+        let opens = !before.replace(sign).is_some_and(char::is_alphanumeric);
+        let number_follows = rest.peek().is_some_and(|next| next.is_numeric());
+        if opens && number_follows && matches!(sign, '-' | '\u{2212}' | '\u{2013}') {
+            kept.push('-');
+        }
         let within_a_number = matches!(sign, '.' | ',')
             && kept.ends_with(|before: char| before.is_numeric())
-            && rest.peek().is_some_and(|next| next.is_numeric());
+            && number_follows;
         if sign.is_alphanumeric() || matches!(sign, '+' | '#' | '&' | '%') || within_a_number {
             kept.extend(sign.to_lowercase());
         }

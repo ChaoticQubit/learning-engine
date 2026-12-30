@@ -107,6 +107,17 @@ fn a_number_without_its_point_is_not_the_label() {
 }
 
 #[test]
+fn a_number_below_zero_is_not_the_number_above_it() {
+    for sign in ["-", "\u{2212}", "\u{2013}"] {
+        let below = format!("{sign}100 V");
+        let other = found(vec![line(&below, (300.0, 100.0))], &["100 V"]);
+        assert!(other[0].is_err(), "{below}: {other:?}");
+        let same = found(vec![line(&below, (300.0, 100.0))], &["-100 V"]);
+        assert!(same[0].is_ok(), "{below}: {same:?}");
+    }
+}
+
+#[test]
 fn a_doubtful_reading_is_refused() {
     let lines = vec![sure_line("Server", (300.0, 100.0), 0.3)];
     refused(lines, "Server", Refusal::TooUnsure);
