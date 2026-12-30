@@ -41,6 +41,15 @@ fn json(kind: &str, offset: i32, about: &str, more: &str) -> String {
     )
 }
 
+/// Why the one refused entry of `batch`, which has the id [`B`], was refused.
+fn only_refused(batch: &Batch) -> EntryError {
+    let [refused] = batch.refused() else {
+        panic!("one refusal, got {:?}", batch.refused());
+    };
+    assert_eq!(refused.id, EntryId::from_uuid(uuid(B)));
+    refused.why.clone()
+}
+
 #[test]
 fn an_entry_has_one_shape_in_json() {
     let id = EntryId::from_uuid(uuid(A));
@@ -127,11 +136,28 @@ fn one_wrong_entry_does_not_break_the_others_of_a_batch() {
     let new = json("danced", 0, "[]", "").replace(A, B);
     let batch: Batch = read(&format!("[{good},{new},{good}]"));
     assert_eq!(batch.entries().len(), 2);
-    let [refused] = batch.refused() else {
-        panic!("one refusal, got {:?}", batch.refused());
-    };
-    assert_eq!(refused.id, EntryId::from_uuid(uuid(B)));
-    assert_eq!(refused.why, EntryError::UnknownKind("danced".to_owned()));
+    let why = EntryError::UnknownKind("danced".to_owned());
+    assert_eq!(only_refused(&batch), why);
+}
+
+#[test]
+fn an_entry_of_another_shape_does_not_break_the_others_of_a_batch() {
+    let good = json("skipped", 0, "[]", "");
+    let more = json("skipped", 0, "[]", "").replace("\"at\":5", "\"at\":5,\"new\":1");
+    let others = [
+        json("skipped", 0, "[]", r#""k":1.5"#),
+        json("skipped", 0, "[]", r#""Not A Label":1"#),
+        json("skipped", 40_000, "[]", ""),
+        json("skipped", 0, r#"[{"kind":"planet"}]"#, ""),
+        more,
+    ];
+    for other in others {
+        let other = other.replace(A, B);
+        let batch: Batch = read(&format!("[{good},{other},{good}]"));
+        assert_eq!(batch.entries().len(), 2, "{other}");
+        assert_eq!(only_refused(&batch), EntryError::Shape);
+    }
+    refusal::<Batch>(&format!(r#"[{good},{{"at":5}}]"#));
 }
 
 #[test]

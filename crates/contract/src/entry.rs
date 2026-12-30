@@ -74,6 +74,8 @@ pub enum EntryError {
     Offset(OffsetError),
     TooManyTopics,
     DetailsTooLarge,
+    /// A field that is missing, not known or of another kind.
+    Shape,
 }
 
 impl fmt::Display for EntryError {
@@ -81,6 +83,7 @@ impl fmt::Display for EntryError {
         match self {
             Self::UnknownKind(name) => write!(f, "unknown kind of entry `{name}`"),
             Self::Offset(why) => why.fmt(f),
+            Self::Shape => f.write_str("an entry has a field this app cannot read"),
             Self::TooManyTopics => write!(f, "an entry has more than {MOST_TOPICS} topics"),
             Self::DetailsTooLarge => write!(
                 f,

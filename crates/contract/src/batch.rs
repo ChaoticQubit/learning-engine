@@ -15,10 +15,29 @@ pub struct Refusal {
     pub why: EntryError,
 }
 
+/// One entry of a batch as it arrives. One that cannot be read still has to say
+/// which it is.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub(crate) enum Sent {
+    Whole(UncheckedEntry),
+    Other { id: EntryId },
+}
+
+impl Sent {
+    fn checked(self) -> Result<Entry, Refusal> {
+        let (id, read) = match self {
+            Self::Whole(raw) => (raw.id, Entry::try_from(raw)),
+            Self::Other { id } => (id, Err(EntryError::Shape)),
+        };
+        read.map_err(|why| Refusal { id, why })
+    }
+}
+
 /// A list of entries as it arrives. A wrong entry is set apart and the others
-/// stay.
+/// stay. One without an id refuses the whole list.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "Vec<UncheckedEntry>")]
+#[serde(try_from = "Vec<Sent>")]
 pub struct Batch {
     entries: Vec<Entry>,
     refused: Vec<Refusal>,
@@ -44,10 +63,10 @@ impl fmt::Display for TooManyEntries {
     }
 }
 
-impl TryFrom<Vec<UncheckedEntry>> for Batch {
+impl TryFrom<Vec<Sent>> for Batch {
     type Error = TooManyEntries;
 
-    fn try_from(sent: Vec<UncheckedEntry>) -> Result<Self, TooManyEntries> {
+    fn try_from(sent: Vec<Sent>) -> Result<Self, TooManyEntries> {
         if sent.len() > MOST_ENTRIES {
             return Err(TooManyEntries);
         }
@@ -55,11 +74,10 @@ impl TryFrom<Vec<UncheckedEntry>> for Batch {
             entries: Vec::new(),
             refused: Vec::new(),
         };
-        for raw in sent {
-            let id = raw.id;
-            match Entry::try_from(raw) {
+        for one in sent {
+            match one.checked() {
                 Ok(entry) => batch.entries.push(entry),
-                Err(why) => batch.refused.push(Refusal { id, why }),
+                Err(refusal) => batch.refused.push(refusal),
             }
         }
         Ok(batch)
