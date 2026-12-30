@@ -41,6 +41,7 @@ pub fn video(number: u64, book: BookId) -> Video {
         book,
         hash: ContentHash::from_bytes(hash),
         added: Timestamp::from_millis(number.cast_signed()),
+        stopped: false,
     }
 }
 

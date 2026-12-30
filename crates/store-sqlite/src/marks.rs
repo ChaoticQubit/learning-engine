@@ -26,6 +26,19 @@ impl MarkStore for SqliteStore {
         })
     }
 
+    async fn set_video_stopped(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        stopped: bool,
+        announce: &[NewJob],
+    ) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| {
+            videos::set_stopped(connection, scope, video, stopped)?;
+            add_jobs(connection, scope, announce).map(drop)
+        })
+    }
+
     async fn video(&self, scope: &Scope, id: CaptureId) -> Result<Option<Video>, StoreError> {
         self.step(READ, |connection| videos::find(connection, scope, id))
     }

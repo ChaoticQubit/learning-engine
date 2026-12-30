@@ -121,6 +121,7 @@ impl World {
             book: book_id(),
             hash,
             added: Timestamp::from_millis(0),
+            stopped: false,
         };
         let job = new_job(video.id, id(5), video.added);
         let added = self.store.add_video(&scope(), &video, &[job]).await;

@@ -134,6 +134,18 @@ impl MarkStore for Fuse {
         self.store().add_video(scope, video, announce).await
     }
 
+    async fn set_video_stopped(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        stopped: bool,
+        announce: &[NewJob],
+    ) -> Result<(), StoreError> {
+        self.store()
+            .set_video_stopped(scope, video, stopped, announce)
+            .await
+    }
+
     async fn video(&self, scope: &Scope, id: CaptureId) -> Result<Option<Video>, StoreError> {
         self.store().video(scope, id).await
     }

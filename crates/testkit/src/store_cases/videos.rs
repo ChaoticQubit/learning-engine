@@ -13,6 +13,8 @@ pub(super) fn cases() -> Vec<Case> {
         an_id_or_a_file_used_twice_is_refused,
         another_learners_video_is_unknown,
         a_video_of_an_unknown_book_is_refused,
+        a_video_is_stopped_and_taken_up_with_its_job,
+        a_video_that_is_unknown_is_not_stopped,
     ]
 }
 
@@ -84,9 +86,15 @@ async fn an_id_or_a_file_used_twice_is_refused(store: Arc<dyn Store>) -> Outcome
     )
 }
 
-async fn another_learners_video_is_unknown(store: Arc<dyn Store>) -> Outcome {
-    let video = samples::video(1, shelved(&*store, 1).await?);
+/// A first video of a first book, without a job.
+async fn added(store: &dyn Store) -> Result<Video, StoreError> {
+    let video = samples::video(1, shelved(store, 1).await?);
     store.add_video(&mine(), &video, &[]).await?;
+    Ok(video)
+}
+
+async fn another_learners_video_is_unknown(store: Arc<dyn Store>) -> Outcome {
+    let video = added(&*store).await?;
     equal(store.video(&other(), video.id).await?, None, "my video")?;
     let listed = store.videos(&other(), video.book).await;
     refused(listed, &StoreError::NotFound, "the videos of my book")?;
@@ -108,4 +116,47 @@ async fn a_video_of_an_unknown_book_is_refused(store: Arc<dyn Store>) -> Outcome
     refused(added, &StoreError::NotFound, "adding it")?;
     equal(store.video(&mine(), video.id).await?, None, "nothing saved")?;
     equal(store.jobs(&mine()).await?, Vec::new(), "no job")
+}
+
+async fn a_video_is_stopped_and_taken_up_with_its_job(store: Arc<dyn Store>) -> Outcome {
+    let video = added(&*store).await?;
+    store
+        .set_video_stopped(&mine(), video.id, true, &[])
+        .await?;
+    let stopped = Video {
+        stopped: true,
+        ..video
+    };
+    equal(store.video(&mine(), video.id).await?, Some(stopped), "it")?;
+    let listed = store.videos(&mine(), video.book).await?;
+    equal(listed, vec![stopped], "the list")?;
+    store.add_video(&mine(), &video, &[]).await?;
+    equal(
+        store.video(&mine(), video.id).await?,
+        Some(stopped),
+        "added again",
+    )?;
+    let job = [samples::job(1)];
+    store
+        .set_video_stopped(&mine(), video.id, false, &job)
+        .await?;
+    equal(
+        store.video(&mine(), video.id).await?,
+        Some(video),
+        "taken up",
+    )?;
+    let saved = store.jobs(&mine()).await?.len();
+    equal(saved, 1, "the jobs")
+}
+
+async fn a_video_that_is_unknown_is_not_stopped(store: Arc<dyn Store>) -> Outcome {
+    let video = samples::video(1, shelved(&*store, 1).await?);
+    store.add_video(&mine(), &video, &[]).await?;
+    let job = [samples::job(1)];
+    let theirs = store
+        .set_video_stopped(&other(), video.id, true, &job)
+        .await;
+    refused(theirs, &StoreError::NotFound, "another learner")?;
+    equal(store.jobs(&other()).await?.len(), 0, "their jobs")?;
+    equal(store.video(&mine(), video.id).await?, Some(video), "mine")
 }
