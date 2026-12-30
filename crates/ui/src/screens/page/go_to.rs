@@ -1,44 +1,16 @@
 use std::rc::Rc;
 
-use contract::BookId;
 use dioxus::prelude::*;
 
-use crate::page_name::{Found, find_page, page_name, sheet_name};
-use crate::place::Place;
-use crate::screens::address::go;
+use crate::page_name::{Found, find_page, sheet_name};
 
-/// Forward, back and "go to page". The buttons stay in the tab order at the
-/// ends of the book, so that the focus is never lost.
+/// Where to type the page to go to.
 #[component]
-pub(crate) fn PageTurner(book: BookId, page: u32, labels: Rc<[Option<String>]>) -> Element {
-    let count = u32::try_from(labels.len()).unwrap_or(u32::MAX);
-    let turn = move |to: Option<u32>| {
-        if let Some(page) = to.filter(|to| *to < count) {
-            go(Place::Page { book, page });
-        }
-    };
-    rsx! {
-        nav { class: "turner", aria_label: "Pages",
-            button {
-                r#type: "button",
-                aria_disabled: page == 0,
-                onclick: move |_| turn(page.checked_sub(1)),
-                "Previous page"
-            }
-            p { role: "status", "{page_name(page, &labels)} · {count} sheets in all" }
-            button {
-                r#type: "button",
-                aria_disabled: page + 1 >= count,
-                onclick: move |_| turn(page.checked_add(1)),
-                "Next page"
-            }
-            GoTo { labels, to: move |page| turn(Some(page)) }
-        }
-    }
-}
-
-#[component]
-fn GoTo(labels: Rc<[Option<String>]>, to: EventHandler<u32>) -> Element {
+pub(crate) fn GoTo(
+    labels: Rc<[Option<String>]>,
+    to: EventHandler<u32>,
+    close: EventHandler<()>,
+) -> Element {
     let mut typed = use_signal(String::new);
     let mut missed = use_signal(|| None::<(String, Found)>);
     let numbered = labels.iter().any(Option::is_some);
@@ -46,24 +18,27 @@ fn GoTo(labels: Rc<[Option<String>]>, to: EventHandler<u32>) -> Element {
     let submit = move |event: FormEvent| {
         event.prevent_default();
         match find_page(&typed(), &labels) {
-            Found::Page(page) => {
-                missed.set(None);
-                typed.set(String::new());
-                to.call(page);
-            }
+            Found::Page(page) => to.call(page),
             other => missed.set(Some((typed().trim().to_owned(), other))),
         }
     };
     rsx! {
-        form { class: "go-to", onsubmit: submit,
+        form {
+            class: "go-to",
+            onsubmit: submit,
+            onkeydown: move |event| {
+                if event.key() == Key::Escape {
+                    close.call(());
+                }
+            },
             label { r#for: "go-to", if numbered { "Go to page" } else { "Go to sheet" } }
             input {
                 id: "go-to",
                 inputmode: if numbered { "text" } else { "numeric" },
                 value: "{typed}",
+                onmounted: move |mounted| async move { drop(mounted.set_focus(true).await) },
                 oninput: move |event| typed.set(event.value()),
             }
-            button { r#type: "submit", "Go" }
             if let Some((asked, found)) = missed() {
                 p { class: "failed", role: "alert",
                     if numbered {
@@ -75,11 +50,7 @@ fn GoTo(labels: Rc<[Option<String>]>, to: EventHandler<u32>) -> Element {
                 if let Found::Sheet(page) = found {
                     button {
                         r#type: "button",
-                        onclick: move |_| {
-                            missed.set(None);
-                            typed.set(String::new());
-                            to.call(page);
-                        },
+                        onclick: move |_| to.call(page),
                         "Show: {sheet_name(page)}"
                     }
                 }
