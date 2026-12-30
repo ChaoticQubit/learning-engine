@@ -1,5 +1,5 @@
 use contract::{CharRange, PageView, PageWord, Rect};
-use ui::{Picking, Point, Step, text_scroll};
+use ui::{Picking, Point, Step};
 
 fn word(start: u32, end: u32, left: f64) -> PageWord {
     PageWord {
@@ -109,24 +109,6 @@ fn the_keyboard_starts_at_the_first_word_and_steps_from_there() {
 fn a_page_without_words_has_nothing_to_take() {
     let picking = Picking::default().step(&empty(), Step::Next);
     assert_eq!(picking.selection(), None);
-}
-
-#[test]
-fn a_wide_page_is_scrolled_to_where_its_text_starts() {
-    assert!((text_scroll(&page(), 1000.0) - 92.0).abs() < 1e-9);
-    assert!(text_scroll(&empty(), 1000.0).abs() < 1e-9);
-    assert!(text_scroll(&page(), 50.0).abs() < 1e-9);
-}
-
-#[test]
-fn a_few_words_in_the_margin_do_not_decide_where_the_text_starts() {
-    let mut words = vec![word(0, 3, 0.02)];
-    words.extend((0..39).map(|_| word(4, 7, 0.3)));
-    let view = PageView {
-        text: String::new(),
-        words,
-    };
-    assert!((text_scroll(&view, 1000.0) - 292.0).abs() < 1e-9);
 }
 
 #[test]

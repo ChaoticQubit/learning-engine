@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use crate::screens::page::leaf::Loaded;
 use crate::screens::page::mark::Mark;
 use crate::screens::page::object_url::use_object_url;
-use crate::screens::page::pointer::{scroll_to_text, use_pointer};
+use crate::screens::page::pointer::use_pointer;
 use crate::screens::page::reader::Reader;
 use crate::screens::page::word_bar::WordBar;
 
@@ -18,7 +18,6 @@ pub(crate) fn Sheet(page: u32, loaded: Rc<Loaded>, label: String) -> Element {
     let pointer = use_pointer(reader, page, Rc::clone(&loaded));
     let (over, up) = (pointer.clone(), pointer.clone());
     let (cancel, swiped) = (pointer.clone(), pointer.clone());
-    let shown = Rc::clone(&loaded);
     rsx! {
         div {
             id: "sheet-{page}",
@@ -33,7 +32,6 @@ pub(crate) fn Sheet(page: u32, loaded: Rc<Loaded>, label: String) -> Element {
                 src: url,
                 alt: label,
                 draggable: "false",
-                onload: move |_| scroll_to_text(page, &shown),
             }
             Marks { page, loaded: Rc::clone(&loaded) }
             p { class: "unseen", "{loaded.view.text}" }
