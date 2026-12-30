@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use contract::{CharRange, Content, Quote, Wanted};
+use contract::{CharRange, Content, QuestionKind, Quote, Wanted};
 use gateway_model::{Model, ModelError, Prompt};
 
 use crate::error::DraftsError;
@@ -70,14 +70,14 @@ struct Round {
 }
 
 impl Round {
-    fn new(book: Book, wanted: u8) -> Self {
+    fn new(book: Book, wanted: usize) -> Self {
         let told = book.questions.iter().rev().take(TOLD);
         Self {
             forms: book.questions.iter().map(Form::of).collect(),
             seen: HashSet::new(),
             given: told.map(stem).collect(),
             known: Known::of(book.questions),
-            wanted: wanted.into(),
+            wanted,
             made: 0,
         }
     }
@@ -98,7 +98,9 @@ impl Drafts {
         book: Book<'_>,
         made: &mut Vec<Draft>,
     ) -> Result<(), DraftsError> {
-        match self.write(material, wanted, book, made).await {
+        let missing = usize::from(wanted.count()).saturating_sub(made.len());
+        let round = Round::new(book, missing);
+        match self.fill(material, wanted.kinds(), round, made).await {
             Err(why) if made.is_empty() => Err(why),
             _ => Ok(()),
         }
@@ -113,13 +115,24 @@ impl Drafts {
         book: Book<'_>,
         to: &mut impl Hand,
     ) -> Result<(), DraftsError> {
-        let mut round = Round::new(book, wanted.count());
+        let round = Round::new(book, wanted.count().into());
+        self.fill(material, wanted.kinds(), round, to).await
+    }
+
+    /// Asks until the `round` has made what it wants, or often enough.
+    async fn fill(
+        &self,
+        material: &Material,
+        kinds: &[QuestionKind],
+        mut round: Round,
+        to: &mut impl Hand,
+    ) -> Result<(), DraftsError> {
         for _ in 0..ASKS {
             let missing = round.wanted.saturating_sub(round.made);
             if missing == 0 {
                 break;
             }
-            let forms = open_forms(wanted.kinds(), &round.forms);
+            let forms = open_forms(kinds, &round.forms);
             let wish = Wish {
                 forms: &forms,
                 count: missing,
