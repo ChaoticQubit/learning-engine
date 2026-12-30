@@ -9,7 +9,7 @@ pub(super) use testkit_shared::{Outcome, Why, cases, equal, mine};
 use super::bystander::beside_a_bystander;
 use super::{
     answers, attempts, claims, files, jobs, labels, library, marks, places, removal, rounds,
-    sections, sources, study, videos,
+    sections, sources, stale, study, videos,
 };
 use crate::samples;
 
@@ -34,6 +34,7 @@ fn all() -> Vec<Case> {
         jobs::cases,
         attempts::cases,
         claims::cases,
+        stale::cases,
         files::cases,
     ]
     .into_iter()

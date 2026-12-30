@@ -44,6 +44,13 @@ impl JobStore for MemoryStore {
         })
     }
 
+    async fn release_claims(&self) -> Result<(), StoreError> {
+        self.step(|state| {
+            expire(state, Timestamp::from_millis(i64::MAX));
+            Ok(())
+        })
+    }
+
     async fn save_progress(
         &self,
         claim: Claim,
