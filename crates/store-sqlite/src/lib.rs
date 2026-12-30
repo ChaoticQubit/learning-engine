@@ -1,5 +1,7 @@
 mod answer_rows;
+mod book_marks;
 mod files;
+mod filmed_pages;
 mod jobs;
 mod labels;
 mod library;

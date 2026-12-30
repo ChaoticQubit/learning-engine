@@ -396,6 +396,7 @@ fn mixed_up_learners_are_caught() {
             "only_the_questions_of_the_book_are_listed",
             "another_learners_file_is_not_found",
             "another_learners_video_is_unknown",
+            "another_learners_marks_are_unknown",
             "keys_are_unique_for_one_learner_only",
         ],
     );
