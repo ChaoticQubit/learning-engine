@@ -15,7 +15,7 @@ pub(crate) async fn read_video(held: &Held<'_>, mut progress: Progress) -> Resul
     let saved = held.parts.marks.video(&held.scope, held.video).await?;
     let saved = saved.ok_or(Halt::Gone)?;
     held.save(&progress).await?;
-    let video = Arc::from(film::open(held, &saved).await?);
+    let video = Arc::from(film::open(held, &saved, &progress).await?);
     if progress.moments.is_none() {
         progress.moments = Some(find_moments(held, &video).await?);
         held.save(&progress).await?;

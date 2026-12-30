@@ -8,43 +8,73 @@ use gateway_video::Video;
 
 use crate::halt::Halt;
 use crate::held::Held;
+use crate::progress::Progress;
 
 /// Opens the video of a job from a copy of its file in the work folder, which
 /// is made when it is not there.
-pub(crate) async fn open(held: &Held<'_>, saved: &SavedVideo) -> Result<Box<dyn Video>, Halt> {
+pub(crate) async fn open(
+    held: &Held<'_>,
+    saved: &SavedVideo,
+    progress: &Progress,
+) -> Result<Box<dyn Video>, Halt> {
     let path = copy_of(&held.parts.folder, saved.id);
     if !path.exists() {
-        let bytes = held.parts.files.file(&held.scope, &saved.hash).await?;
-        let to = path.clone();
-        let written = tokio::task::spawn_blocking(move || write_whole(&to, &bytes));
-        written
-            .await
-            .map_err(Halt::failed)?
-            .map_err(|why| Halt::Failed(format!("the video cannot be copied: {}", why.kind())))?;
+        make_copy(held, saved, progress, &path).await?;
     }
     let videos = held.parts.videos.clone();
     let opened = tokio::task::spawn_blocking(move || videos.open(&path));
     opened.await.map_err(Halt::failed)?.map_err(Halt::failed)
 }
 
-pub(crate) fn remove_copy(folder: &Path, video: CaptureId) {
-    let copy = copy_of(folder, video);
-    for path in [copy.with_extension("part"), copy] {
-        let _gone = fs::remove_file(path);
+/// Writes to a file of this turn alone, as the turn before may still write.
+async fn make_copy(
+    held: &Held<'_>,
+    saved: &SavedVideo,
+    progress: &Progress,
+    path: &Path,
+) -> Result<(), Halt> {
+    let bytes = held.parts.files.file(&held.scope, &saved.hash).await?;
+    let partial = path.with_extension(format!("{}.part", held.claim.turn));
+    let to = partial.clone();
+    let written = tokio::task::spawn_blocking(move || write_closed(&to, &bytes));
+    let made = match written.await.map_err(Halt::failed)? {
+        Ok(()) => give_name(held, progress, &partial, path).await,
+        Err(why) => Err(not_copied(&why)),
+    };
+    if made.is_err() {
+        let _gone = fs::remove_file(&partial);
     }
+    made
 }
 
+/// Only the holder of the job gives a copy its name.
+async fn give_name(
+    held: &Held<'_>,
+    progress: &Progress,
+    partial: &Path,
+    path: &Path,
+) -> Result<(), Halt> {
+    held.save(progress).await?;
+    fs::rename(partial, path).map_err(|why| not_copied(&why))
+}
+
+fn not_copied(why: &io::Error) -> Halt {
+    Halt::Failed(format!("the video cannot be copied: {}", why.kind()))
+}
+
+pub(crate) fn remove_copy(folder: &Path, video: CaptureId) {
+    let _gone = fs::remove_file(copy_of(folder, video));
+}
+
+/// A copy of this name is complete.
 fn copy_of(folder: &Path, video: CaptureId) -> PathBuf {
     folder.join(format!("video-{}", video.uuid()))
 }
 
-/// A copy that is there is complete: it gets its name when all of it is written.
-fn write_whole(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let partial = path.with_extension("part");
+fn write_closed(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let folder = path.parent().unwrap_or(path);
     fs::create_dir_all(folder)?;
-    closed_file(&partial)?.write_all(bytes)?;
-    fs::rename(&partial, path)
+    closed_file(path)?.write_all(bytes)
 }
 
 /// An empty file that no other user can read.
