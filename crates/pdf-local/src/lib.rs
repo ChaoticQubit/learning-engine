@@ -1,4 +1,5 @@
 mod claims;
+mod cover;
 mod destination;
 mod document;
 mod drawn;
