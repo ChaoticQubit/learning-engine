@@ -1,3 +1,4 @@
+use super::between::Between;
 use super::numbers::flat as number;
 use super::slope::{Slope, Window};
 
@@ -29,15 +30,13 @@ impl SlopeField {
     }
 
     pub(crate) fn at(&self, x: f32, y: f32) -> f32 {
-        let fx = (x / self.step[0]).clamp(0.0, self.across as f32 - 1.001);
-        let fy = (y / self.step[1]).clamp(0.0, self.down as f32 - 1.001);
-        let (i, j) = (fx as usize, fy as usize);
-        let (a, b) = (fx - i as f32, fy - j as f32);
-        let row = |j: usize| {
-            let first = j * self.across + i;
-            self.values[first] * (1.0 - a) + self.values[first + 1] * a
+        let columns = Between::of(x / self.step[0], self.across);
+        let rows = Between::of(y / self.step[1], self.down);
+        let row = |row: usize| {
+            let at = |column: usize| self.values[row * self.across + column];
+            columns.mix(at(columns.first), at(columns.second))
         };
-        row(j) * (1.0 - b) + row(j + 1) * b
+        rows.mix(row(rows.first), row(rows.second))
     }
 }
 

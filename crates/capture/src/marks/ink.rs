@@ -1,5 +1,6 @@
 use contract::Picture;
 
+use super::between::Between;
 use super::numbers::paper as number;
 use super::quantile::quantile;
 
@@ -90,24 +91,17 @@ impl Cells {
 
     fn spread(&self, [width, height]: [usize; 2], block: usize) -> Vec<[f32; 3]> {
         let place = |pixel: usize, cells: usize| {
-            let at = (pixel as f32 + 0.5) / block as f32 - 0.5;
-            at.clamp(0.0, cells as f32 - 1.001).max(0.0)
+            Between::of((pixel as f32 + 0.5) / block as f32 - 0.5, cells)
         };
-        let cell = |x: usize, y: usize| {
-            self.values[y.min(self.down - 1) * self.across + x.min(self.across - 1)]
-        };
+        let cell = |column: usize, row: usize| self.values[row * self.across + column];
         (0..width * height)
             .map(|i| {
-                let (fx, fy) = (place(i % width, self.across), place(i / width, self.down));
-                let (x, y) = (fx as usize, fy as usize);
-                let (ax, ay) = (fx - x as f32, fy - y as f32);
-                let (a, b) = (cell(x, y), cell(x + 1, y));
-                let (c, d) = (cell(x, y + 1), cell(x + 1, y + 1));
-                std::array::from_fn(|k| {
-                    let top = a[k] * (1.0 - ax) + b[k] * ax;
-                    let bottom = c[k] * (1.0 - ax) + d[k] * ax;
-                    top * (1.0 - ay) + bottom * ay
-                })
+                let (x, y) = (place(i % width, self.across), place(i / width, self.down));
+                let [top, bottom] = [y.first, y.second].map(|row| {
+                    let (left, right) = (cell(x.first, row), cell(x.second, row));
+                    std::array::from_fn::<f32, 3, _>(|k| x.mix(left[k], right[k]))
+                });
+                std::array::from_fn(|k| y.mix(top[k], bottom[k]))
             })
             .collect()
     }

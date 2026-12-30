@@ -95,3 +95,33 @@ fn corners_that_are_no_numbers_and_too_many_words_are_refused() {
     let refused = flatten(&frame, false).unwrap_err();
     assert!(matches!(refused, CaptureError::TooManyWords { .. }));
 }
+
+#[test]
+fn the_map_never_leads_out_of_the_picture() {
+    let page = Page::curved(20.0);
+    let flat = level(&page);
+    let last = (page.picture().height() - 1) as f32;
+    for x in (0..WIDTH).map(|x| x as f32) {
+        for y in [0.0, 5.0, last - 5.0, last] {
+            let [column, row] = flat.map.to_source([x, y]);
+            assert!(column == x && (0.0..=last).contains(&row), "{x} {y} {row}");
+        }
+    }
+}
+
+#[test]
+fn a_very_tall_picture_is_read_to_its_last_row() {
+    let (width, height) = (32, 40_000);
+    let pixels = vec![200; (width * height * 4) as usize];
+    let picture = Picture::new(width, height, pixels).unwrap();
+    let corners = [[4.0, 100.0], [28.0, 100.0], [28.0, 110.0], [4.0, 110.0]];
+    let mut line = Page::new().lines[0].clone();
+    line.words.truncate(1);
+    (line.corners, line.words[0].corners) = (corners, corners);
+    let frame = Frame {
+        picture: &picture,
+        lines: &[line],
+    };
+    let flat = flatten(&frame, false).unwrap();
+    assert_eq!(flat.picture.height(), height);
+}

@@ -1,5 +1,6 @@
 use contract::Picture;
 
+use super::between::Between;
 use super::ink::Ink;
 use super::numbers::flat as number;
 use super::reading::Point;
@@ -11,6 +12,7 @@ use crate::CaptureError;
 #[derive(Clone, Debug)]
 pub struct FlatMap {
     width: usize,
+    height: usize,
     rows: Vec<f32>,
 }
 
@@ -18,6 +20,7 @@ impl FlatMap {
     pub(crate) const fn level() -> Self {
         Self {
             width: 0,
+            height: 0,
             rows: Vec::new(),
         }
     }
@@ -42,21 +45,25 @@ impl FlatMap {
             }
             rows.extend(row);
         }
-        Self { width, rows }
+        Self {
+            width,
+            height: ink.height,
+            rows,
+        }
     }
 
-    /// Where a place of the flattened picture lies in the picture before.
+    /// Where a place of the flattened picture lies in the picture before. A
+    /// place that the bend moved over an edge is taken from that edge.
     pub fn to_source(&self, [x, y]: Point) -> Point {
         if self.width == 0 {
             return [x, y];
         }
         let column = (x.round().max(0.0) as usize).min(self.width - 1);
         let count = self.rows.len() / self.width;
-        let place = (y / number::ROW_STEP as f32).clamp(0.0, count as f32 - 1.001);
-        let above = place as usize;
-        let share = place - above as f32;
+        let rows = Between::of(y / number::ROW_STEP as f32, count);
         let at = |row: usize| self.rows[row * self.width + column];
-        [x, at(above) * (1.0 - share) + at(above + 1) * share]
+        let from = rows.mix(at(rows.first), at(rows.second));
+        [x, from.clamp(0.0, (self.height - 1) as f32)]
     }
 
     pub(crate) fn render(&self, source: &Picture) -> Result<Picture, CaptureError> {
@@ -66,11 +73,10 @@ impl FlatMap {
         for y in 0..height {
             for x in 0..width {
                 let from = self.to_source([x as f32, y as f32])[1];
-                let from = from.clamp(0.0, height as f32 - 1.001);
-                let above = from as usize;
-                let share = from - above as f32;
-                let (a, b) = (above * width + x, (above + 1) * width + x);
-                out.extend((0..3).map(|c| between(pixels[a * 4 + c], pixels[b * 4 + c], share)));
+                let rows = Between::of(from, height);
+                let [a, b] = [rows.first, rows.second].map(|row| (row * width + x) * 4);
+                let mixed = |c: usize| rows.mix(pixels[a + c].into(), pixels[b + c].into());
+                out.extend((0..3).map(|c| mixed(c).round().clamp(0.0, 255.0) as u8));
                 out.push(255);
             }
         }
@@ -79,9 +85,4 @@ impl FlatMap {
             height: source.height(),
         })
     }
-}
-
-fn between(above: u8, below: u8, share: f32) -> u8 {
-    let mixed = f32::from(above) * (1.0 - share) + f32::from(below) * share;
-    mixed.round().clamp(0.0, 255.0) as u8
 }
