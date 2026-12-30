@@ -1,5 +1,5 @@
-/// A box in pixels of the picture.
-#[derive(Clone, Copy, Debug)]
+/// A box in pixels of the picture, or in points of the page.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Area {
     pub(crate) left: f32,
     pub(crate) top: f32,
@@ -8,6 +8,15 @@ pub(crate) struct Area {
 }
 
 impl Area {
+    pub(crate) fn of(frame: gateway_pdf::Frame) -> Self {
+        Self {
+            left: frame.left(),
+            top: frame.top(),
+            right: frame.right(),
+            bottom: frame.bottom(),
+        }
+    }
+
     pub(crate) fn around(points: [[f32; 2]; 4]) -> Self {
         let [first, ..] = points;
         let start = Self {

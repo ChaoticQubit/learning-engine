@@ -32,11 +32,6 @@ impl Sides {
         )
     }
 
-    /// The pixels of so many points across the page.
-    pub(crate) fn pixels(self, points: f32) -> f32 {
-        points * self.pixels_of_a_point().0
-    }
-
     /// What of the area lies in the picture, on the page.
     pub(crate) fn on_page(self, area: Area) -> Option<Frame> {
         let (across, down) = self.pixels_of_a_point();

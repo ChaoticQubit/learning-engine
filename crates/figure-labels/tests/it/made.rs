@@ -1,4 +1,4 @@
-use figure_labels::{Drawn, Refusal, places};
+use figure_labels::{Drawn, Place, Refusal, places};
 use gateway_ocr::{Corners, Line, Reading, Span};
 use gateway_pdf::Frame;
 
@@ -50,8 +50,15 @@ pub(crate) fn reading(lines: Vec<Line>) -> Reading {
     Reading::new(lines).expect("a reading")
 }
 
-pub(crate) fn found(lines: Vec<Line>, labels: &[&str]) -> Vec<Result<Frame, Refusal>> {
+pub(crate) fn placed(lines: Vec<Line>, labels: &[&str]) -> Vec<Result<Place, Refusal>> {
     places(&reading(lines), drawn(), labels).expect("within bounds")
+}
+
+pub(crate) fn found(lines: Vec<Line>, labels: &[&str]) -> Vec<Result<Frame, Refusal>> {
+    let places = placed(lines, labels).into_iter();
+    places
+        .map(|place| place.map(|place| place.cover()))
+        .collect()
 }
 
 /// Whether the frame holds the pixels from `left` and `top` to `right` and

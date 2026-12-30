@@ -1,20 +1,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use gateway_ocr::Reading;
-use gateway_pdf::Frame;
 
 use crate::area::Area;
 use crate::chains::{Chain, WORD_GAP, chains};
 use crate::letters::{LONG_ENOUGH, Sought, letters, one_slip};
 use crate::picture::Sides;
+use crate::place::{Place, apart};
 use crate::seen::{Seen, seen};
 use crate::{Drawn, LONGEST_LABEL, MOST_LABELS, Refusal, TooMuch};
 
-/// The highest space between a label and a row that is a part of it, and the
-/// room of a cover around its words, as shares of the height of the letters.
+/// The highest space between a label and a row that is a part of it, as a share
+/// of the height of the letters.
 const TIGHT_ROW: f32 = 0.5;
-const ROOM: f32 = 0.25;
-const LEAST_ROOM: f32 = 2.0;
 
 /// The fewest letters of a label that is placed: a recogniser too often misses
 /// a second copy of a shorter one.
@@ -24,17 +22,14 @@ const LEAST_LETTERS: usize = 3;
 /// second copy of a label may stand unread.
 const MOST_SLANTED: usize = 3;
 
-/// The room in points that a caller may add around a cover.
-const SPARE: f32 = 2.0;
-
-/// For each of `labels` the frame that covers it, in points of the page. Offer
+/// For each of `labels` where it stands, in points of the page. Offer
 /// only placed labels: covers may touch, and none reaches into the words of
 /// another placed one, also when grown by 2 points.
 pub fn places(
     reading: &Reading,
     drawn: Drawn,
     labels: &[&str],
-) -> Result<Vec<Result<Frame, Refusal>>, TooMuch> {
+) -> Result<Vec<Result<Place, Refusal>>, TooMuch> {
     if labels.len() > MOST_LABELS {
         return Err(TooMuch);
     }
@@ -46,8 +41,8 @@ pub fn places(
     let wanted: Vec<String> = labels.iter().map(|label| letters(label)).collect();
     let runs = chains(&words, &Sought::new(&wanted, true))?;
     let page = Page::new(&words, &runs, &wanted);
-    let found: Vec<_> = wanted.iter().map(|one| page.find(one)).collect();
-    Ok(apart(&found, sides))
+    let place = |label: &String| Place::of(page.find(label)?, sides).ok_or(Refusal::TooUnsure);
+    Ok(apart(wanted.iter().map(place).collect()))
 }
 
 struct Page<'a> {
@@ -201,40 +196,4 @@ impl<'a> Page<'a> {
         let words = runs.flatten().flat_map(|run| run.words.iter());
         words.copied().collect()
     }
-}
-
-fn cover(run: &Chain, sides: Sides) -> Option<Frame> {
-    let room = (run.tall * ROOM).max(LEAST_ROOM);
-    sides.on_page(run.around().grown(room, room))
-}
-
-/// Refuses both of two labels when the cover of one reaches into the other.
-fn apart(found: &[Result<&Chain, Refusal>], sides: Sides) -> Vec<Result<Frame, Refusal>> {
-    let spare = sides.pixels(SPARE);
-    let covers: Vec<Result<(Frame, &Chain), Refusal>> = found
-        .iter()
-        .map(|one| {
-            let run = (*one)?;
-            let place = cover(run, sides).ok_or(Refusal::TooUnsure)?;
-            Ok((place, run))
-        })
-        .collect();
-    let mut crowded = vec![false; covers.len()];
-    for (at, one) in covers.iter().enumerate() {
-        let Ok((place, _)) = one else { continue };
-        let reach = sides.in_picture(*place).grown(spare, spare);
-        for (other, two) in covers.iter().enumerate() {
-            let into = |run: &Chain| run.rows.iter().any(|&row| reach.overlaps(row));
-            if other != at && two.as_ref().is_ok_and(|(_, run)| into(run)) {
-                (crowded[at], crowded[other]) = (true, true);
-            }
-        }
-    }
-    let judged = covers.into_iter().zip(crowded);
-    judged
-        .map(|(one, crowded)| match one {
-            Ok(_) if crowded => Err(Refusal::Crowded),
-            one => one.map(|(place, _)| place),
-        })
-        .collect()
 }
