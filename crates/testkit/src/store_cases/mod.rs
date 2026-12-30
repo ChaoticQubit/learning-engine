@@ -10,5 +10,6 @@ mod places;
 mod rounds;
 mod sections;
 mod study;
+mod videos;
 
 pub use case::check_store;

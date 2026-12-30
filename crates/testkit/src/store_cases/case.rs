@@ -8,6 +8,7 @@ pub(super) use testkit_shared::{Outcome, Why, cases, equal, mine};
 
 use super::{
     answers, attempts, claims, files, jobs, labels, library, places, rounds, sections, study,
+    videos,
 };
 use crate::samples;
 
@@ -24,6 +25,7 @@ fn all() -> Vec<Case> {
         places::cases(),
         rounds::cases(),
         sections::cases(),
+        videos::cases(),
         answers::cases(),
         jobs::cases(),
         attempts::cases(),

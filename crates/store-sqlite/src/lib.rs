@@ -3,6 +3,7 @@ mod files;
 mod jobs;
 mod labels;
 mod library;
+mod marks;
 mod open;
 mod places;
 mod record;
@@ -11,6 +12,7 @@ mod sections;
 mod study;
 mod unfilled;
 mod upgrade;
+mod videos;
 
 pub use jobs::{EXPIRE, KEY_BUSY, TAKE_NEXT};
 pub use open::{Settings, SqliteStore};
