@@ -92,7 +92,7 @@ impl Page<'_> {
     /// Whether not even the gap after the word may carry one: a rule past
     /// both ends of the text, or a link on both sides of it.
     fn print_alone(&self, m: &Measure) -> bool {
-        let rule = m.past[0].min(m.past[1]) >= number::RULE;
+        let rule = m.past[0].min(m.past[1]) >= number::RULE && m.unbroken;
         let (line, word) = m.place;
         let next = self.by_place.get(&(line, word + 1));
         rule || (self.link(m) && next.is_some_and(|next| self.link(next)))

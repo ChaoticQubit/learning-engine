@@ -30,6 +30,8 @@ pub(crate) struct Measure {
     /// How far the stroke of the line runs past each end of the text, in
     /// letter heights.
     pub(crate) past: [f32; 2],
+    /// Whether the stroke shows from end to end under the words of the line.
+    pub(crate) unbroken: bool,
     pub(crate) colours: Colours,
     /// The colour of the stroke under the word.
     pub(crate) stroke: [f32; 2],
@@ -85,6 +87,20 @@ impl<'a> Under<'a> {
         }
     }
 
+    /// Whether the stroke runs under the whole line. Not told of a line whose
+    /// last word is read to stand before its first.
+    fn unbroken(&self) -> bool {
+        let (Some(first), Some(last)) = (self.line.words.first(), self.line.words.last()) else {
+            return false;
+        };
+        let span = self.stroke.column(first[0])..self.stroke.column(last[1]);
+        let Some(under) = self.stroke.strength.get(span) else {
+            return false;
+        };
+        let strong = under.iter().filter(|&&s| s > self.faintest).count();
+        strong as f32 >= number::UNBROKEN * under.len() as f32
+    }
+
     /// The colour of the stroke where it shows under the columns of a word.
     fn stroke_colour(&self, columns: Range<usize>) -> [f32; 2] {
         let strong = columns.filter(|&k| self.stroke.strength[k] > self.faintest);
@@ -123,6 +139,7 @@ impl<'a> Under<'a> {
             wide: (right - left) / letter,
             room: self.room,
             past: self.past,
+            unbroken: self.unbroken(),
             colours,
             stroke: self.stroke_colour(inner),
         }

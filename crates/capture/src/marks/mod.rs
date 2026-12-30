@@ -24,6 +24,7 @@ mod slope_field;
 mod track;
 mod underline;
 mod upright;
+mod words;
 
 pub use flat_map::FlatMap;
 pub use flatten::{Flattened, flatten};

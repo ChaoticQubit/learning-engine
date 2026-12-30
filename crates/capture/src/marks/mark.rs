@@ -10,7 +10,8 @@ use super::margin::{MarginLines, margin_lines};
 use super::measure::measure_all;
 use super::numbers::paper;
 use super::reading::{Corners, Frame, PageWords, Point, letter_of};
-use super::underline::{Run, underlines};
+use super::underline::underlines;
+use super::words::{Run, Words};
 use crate::CaptureError;
 
 /// What kind of marking a passage has.
@@ -25,7 +26,9 @@ pub enum MarkKind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mark {
     pub kind: MarkKind,
-    pub words: Range<u32>,
+    /// The words of the page, as unbroken stretches in page order. There is
+    /// more than one where the text beside a mark does not run on.
+    pub words: Vec<Range<u32>>,
     /// From 0 to 1.
     pub sure: f32,
     pub outline: Outline,
@@ -46,14 +49,14 @@ pub fn find_marks(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<Vec<Mark
         agreed(&beside),
     )
     .into_iter()
-    .filter(|(_, words, _)| !words.clone().all(|word| page.furniture.contains(&word)))
+    .filter(|(_, words, _)| !words.numbers().all(|word| page.furniture.contains(&word)))
     .map(|(kind, words, sure)| Mark {
         kind,
         outline: match kind {
             MarkKind::MarginLine => with_stroke(frames, &reads, &words),
             _ => Outline::of(frames, &words),
         },
-        words,
+        words: words.0,
         sure,
     });
     Ok(marks.collect())
@@ -69,8 +72,8 @@ pub struct Outline {
 }
 
 impl Outline {
-    /// The words of a range on the first frame that shows the most of them.
-    pub(crate) fn of(frames: &[Frame<'_>], range: &Range<u32>) -> Self {
+    /// The marked words on the first frame that shows the most of them.
+    pub(crate) fn of(frames: &[Frame<'_>], marked: &Words) -> Self {
         let mut best = Self {
             frame: 0,
             words: Vec::new(),
@@ -80,7 +83,7 @@ impl Outline {
             let read = shown.lines.iter().flat_map(|line| &line.words);
             let mut inside: Vec<(u32, Corners)> = read
                 .filter_map(|w| Some((w.page_word?, w.corners)))
-                .filter(|(word, _)| range.contains(word))
+                .filter(|&(word, _)| marked.contains(word))
                 .collect();
             inside.sort_by_key(|x| x.0);
             if inside.len() > best.words.len() {
@@ -105,14 +108,13 @@ struct FrameRead {
 
 /// The outline on the frame that shows a stroke beside the words nearest to
 /// these, the first of those that are as near.
-fn with_stroke(frames: &[Frame<'_>], reads: &[FrameRead], words: &Range<u32>) -> Outline {
+fn with_stroke(frames: &[Frame<'_>], reads: &[FrameRead], words: &Words) -> Outline {
     let shown = reads.iter().enumerate().flat_map(|(frame, read)| {
         let strokes = read.margin.strokes.iter();
         strokes.map(move |(beside, ends)| (frame, beside, *ends))
     });
-    let near = shown.filter(|(_, beside, _)| beside.start < words.end && words.start < beside.end);
-    let apart =
-        |beside: &Range<u32>| beside.start.abs_diff(words.start) + beside.end.abs_diff(words.end);
+    let near = shown.filter(|(_, beside, _)| beside.shared(words) > 0);
+    let apart = |beside: &Words| beside.count() + words.count() - 2 * beside.shared(words);
     match near.min_by_key(|(_, beside, _)| apart(beside)) {
         Some((frame, _, ends)) => Outline {
             frame,

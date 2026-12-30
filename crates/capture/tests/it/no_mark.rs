@@ -106,3 +106,28 @@ fn print_that_repeats_from_page_to_page_is_no_mark() {
         0
     );
 }
+
+#[test]
+fn a_pencil_line_that_runs_on_past_both_ends_but_breaks_is_kept() {
+    let mut page = Page::new();
+    let [_, before] = page.span(5, [0, 4]);
+    let [after, _] = page.span(5, [6, 6]);
+    draw(&mut page, 5, [10.0, before], Stroke::PENCIL);
+    draw(&mut page, 5, [after, 890.0], Stroke::PENCIL);
+    let found = underlined(&page);
+    let first = found.first().expect("the words over the stroke are marked");
+    assert_eq!(first.start, words(5, [0, 0]).start);
+    assert!(first.end >= words(5, [0, 4]).end);
+}
+
+#[test]
+fn words_given_in_another_order_than_they_stand_do_not_end_the_search() {
+    let mut page = Page::new();
+    underline(&mut page, 5, [1, 4], Stroke::PENCIL);
+    for turned in 0..WORDS {
+        page.lines[3].words.rotate_left(1);
+        page.lines[7].words.swap(0, turned);
+        page.lines[1].words.reverse();
+        assert_eq!(underlined(&page), [words(5, [1, 4])]);
+    }
+}

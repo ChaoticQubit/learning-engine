@@ -1,7 +1,7 @@
 use capture::{Mark, MarkKind};
 
 use crate::page::{Page, Stroke, highlight, underline, words};
-use crate::underline::marks_of;
+use crate::underline::{marks_of, only};
 
 const YELLOW: [f32; 3] = [1.0, 0.97, 0.45];
 const PINK: [f32; 3] = [1.0, 0.62, 0.78];
@@ -13,10 +13,7 @@ fn highlighted(line: usize, span: [usize; 2], colour: [f32; 3]) -> Page {
 }
 
 fn kinds(marks: &[Mark]) -> Vec<(MarkKind, std::ops::Range<u32>)> {
-    marks
-        .iter()
-        .map(|mark| (mark.kind, mark.words.clone()))
-        .collect()
+    marks.iter().map(|mark| (mark.kind, only(mark))).collect()
 }
 
 #[test]
