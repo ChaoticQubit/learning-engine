@@ -263,10 +263,6 @@ input[type="file"]::file-selector-button {
   cursor: pointer;
 }
 
-.source a {
-  margin-top: var(--gap-small);
-}
-
 .more summary {
   list-style: none;
 }
