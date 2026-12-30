@@ -18,7 +18,9 @@ gateway-store = { path = "../gateway-store" }
 gateway-video = { path = "../gateway-video" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 tokio = { version = "1", features = ["rt"] }
+uuid = { version = "1", default-features = false }
 
 [dev-dependencies]
 async-trait = "0.1"
@@ -26,7 +28,6 @@ tempfile = "3"
 testkit = { path = "../testkit" }
 testkit-film = { path = "../testkit-film" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-uuid = { version = "1", default-features = false }
 
 [lints]
 workspace = true

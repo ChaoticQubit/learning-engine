@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use contract::{BookId, CaptureId, PageIndex, Scope, Timestamp};
+use contract::{BookId, CaptureId, Mark, PageIndex, Scope, Timestamp, VideoPage};
 use feature_capture::{Capture, Parts, Ran, new_job};
 use gateway_store::{
     Book, ContentHash, FileStore, Job, JobStore, LibraryStore, MarkStore, PageText, Video,
@@ -36,14 +36,28 @@ pub(crate) fn video_id() -> CaptureId {
     id(VIDEO)
 }
 
-/// Three pages lying still one after another.
+/// Pages with underlines, one without, one the book lacks, an empty one, and
+/// one that is filmed twice.
 pub(crate) fn shots() -> Vec<Shot> {
-    let still = |page| Shot {
+    let marked = |page, underlines: &[[u32; 3]]| Shot {
         page,
-        tenths: 7,
+        tenths: 20,
+        underlines: underlines.to_vec(),
         ..Shot::default()
     };
-    vec![still(2), still(0), still(4)]
+    let blank = Shot {
+        blank: true,
+        tenths: 20,
+        ..Shot::default()
+    };
+    vec![
+        marked(2, &[[1, 1, 3], [5, 0, 2]]),
+        marked(0, &[[2, 2, 4]]),
+        marked(9, &[[2, 2, 4]]),
+        blank,
+        marked(4, &[]),
+        marked(2, &[[1, 1, 3], [5, 0, 2]]),
+    ]
 }
 
 #[derive(Clone)]
@@ -70,6 +84,14 @@ impl World {
 
     pub(crate) async fn new() -> Self {
         Self::with_file(film(&shots())).await
+    }
+
+    /// A video short enough to be read once for every write of a run.
+    pub(crate) async fn short() -> Self {
+        let mut shots = shots();
+        shots.truncate(3);
+        shots.iter_mut().for_each(|shot| shot.tenths = 7);
+        Self::with_file(film(&shots)).await
     }
 
     async fn add_book(&self) {
@@ -118,14 +140,30 @@ impl World {
         }
     }
 
+    pub(crate) fn capture(&self) -> Capture {
+        Capture::new(self.parts(self.store.clone(), self.store.clone()))
+    }
+
     pub(crate) async fn run(&self) -> Ran {
-        let capture = Capture::new(self.parts(self.store.clone(), self.store.clone()));
-        capture.run_next().await.expect("the store answers")
+        self.capture().run_next().await.expect("the store answers")
     }
 
     /// Lets the time of any claim run out.
     pub(crate) fn wait(&self) {
         self.millis.fetch_add(10 * 60 * 1000, Ordering::SeqCst);
+    }
+
+    pub(crate) async fn found(&self) -> (Vec<VideoPage>, Vec<Mark>) {
+        let pages = self.store.video_pages(&scope(), video_id()).await;
+        let marks = self.store.marks(&scope(), book_id()).await;
+        (pages.expect("the video"), marks.expect("the book"))
+    }
+
+    /// Reads a video of these shots to its end.
+    pub(crate) async fn read(shots: &[Shot]) -> (Vec<VideoPage>, Vec<Mark>) {
+        let world = Self::with_file(film(shots)).await;
+        assert_eq!(world.run().await, Ran::Done);
+        world.found().await
     }
 
     pub(crate) async fn job(&self) -> Job {

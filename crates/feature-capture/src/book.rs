@@ -1,4 +1,5 @@
 use align::BookText;
+use capture::RunningLines;
 use contract::{BookId, PageIndex};
 use gateway_store::StoreError;
 
@@ -10,7 +11,9 @@ const MOST_PAGES: u32 = 5000;
 
 /// The book of a video, made ready once for a job.
 pub(crate) struct Book {
+    pub(crate) texts: Vec<String>,
     pub(crate) index: BookText,
+    pub(crate) running: RunningLines,
 }
 
 impl Book {
@@ -26,9 +29,15 @@ impl Book {
         if texts.is_empty() {
             return Err(Halt::Gone);
         }
-        let ready = tokio::task::spawn_blocking(|| Self {
-            index: BookText::new(texts),
-        });
+        let ready = tokio::task::spawn_blocking(|| Self::made_ready(texts));
         ready.await.map_err(Halt::failed)
+    }
+
+    fn made_ready(texts: Vec<String>) -> Self {
+        Self {
+            index: BookText::new(texts.clone()),
+            running: RunningLines::of_book(texts.iter().map(String::as_str)),
+            texts,
+        }
     }
 }

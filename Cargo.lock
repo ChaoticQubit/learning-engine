@@ -1422,6 +1422,7 @@ dependencies = [
  "gateway-video",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "testkit",
  "testkit-film",
