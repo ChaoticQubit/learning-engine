@@ -3,14 +3,15 @@ use dioxus::prelude::*;
 
 use crate::event::Event;
 use crate::new_id::new_id;
-use crate::screens::study::compare::Compare;
+use crate::screens::study::answered::Answered;
 use crate::screens::study::focus::take_focus;
+use crate::screens::study::more::More;
+use crate::screens::study::passage::Passage;
 use crate::session::Session;
 
 /// The program cannot tell, so the learner says.
 #[component]
 pub(crate) fn Unsure(session: Signal<Session>, step: Callback<Event>, verdict: Verdict) -> Element {
-    let said = session.read().said().map(str::to_owned);
     let question = session.read().card().map(|card| card.question);
     let judge = move |knew| {
         step.call(Event::Judge {
@@ -20,27 +21,33 @@ pub(crate) fn Unsure(session: Signal<Session>, step: Callback<Event>, verdict: V
         });
     };
     rsx! {
+        Answered { session, solution: verdict.solution.clone() }
         h2 { tabindex: "-1", aria_describedby: "question", onmounted: take_focus, "Were you right?" }
-        Compare { said, verdict, question }
         div { class: "actions",
             button {
                 r#type: "button",
                 aria_keyshortcuts: "1",
                 onclick: move |_| judge(true),
-                "I knew it (1)"
+                "I knew it"
+                kbd { aria_hidden: "true", "1" }
             }
             button {
                 r#type: "button",
                 aria_keyshortcuts: "2",
                 onclick: move |_| judge(false),
-                "I did not (2)"
+                "I did not"
+                kbd { aria_hidden: "true", "2" }
             }
-            button {
-                r#type: "button",
-                aria_keyshortcuts: "3",
-                onclick: move |_| step.call(Event::Skip),
-                "Skip (3)"
+            More {
+                button {
+                    r#type: "button",
+                    aria_keyshortcuts: "3",
+                    onclick: move |_| step.call(Event::Skip),
+                    "Skip"
+                    kbd { aria_hidden: "true", "3" }
+                }
             }
         }
+        Passage { verdict, question }
     }
 }

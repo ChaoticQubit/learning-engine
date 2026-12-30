@@ -5,25 +5,13 @@ use crate::page_name::page_name;
 use crate::place::Place;
 use crate::screens::study::labels::use_labels;
 
-/// What the learner said over the solution, and the passage both come from. The
-/// link names its opener, because only then the new window gets the key of this
-/// one, and it leads nowhere but into the app.
+/// The words of the book the answer comes from. The link names its opener,
+/// because only then the new window gets the key of this one, and it leads
+/// nowhere but into the app.
 #[component]
-pub(crate) fn Compare(
-    said: Option<String>,
-    verdict: Verdict,
-    question: Option<QuestionId>,
-) -> Element {
+pub(crate) fn Passage(verdict: Verdict, question: Option<QuestionId>) -> Element {
     let labels = use_labels(verdict.book);
     rsx! {
-        dl { class: "compare",
-            if let Some(said) = said {
-                dt { "You said" }
-                dd { {said} }
-            }
-            dt { "The answer" }
-            dd { {verdict.solution} }
-        }
         for quote in verdict.quotes {
             figure { class: "source",
                 blockquote { "{quote.text}" }

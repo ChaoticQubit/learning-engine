@@ -1,25 +1,22 @@
-use contract::{Grade, Ruling, Verdict};
+use contract::Verdict;
 use dioxus::prelude::*;
 
 use crate::event::Event;
+use crate::screens::icon::{Icon, Picture};
 use crate::screens::questions::rewrite::Rewrite;
-use crate::screens::study::compare::Compare;
+use crate::screens::study::answered::Answered;
 use crate::screens::study::focus::take_focus;
 use crate::screens::study::last_word::LastWord;
+use crate::screens::study::more::More;
+use crate::screens::study::passage::Passage;
 use crate::session::Session;
+use crate::study::result::{Tone, back};
 
 /// How the reply went.
 #[component]
 pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Verdict) -> Element {
-    let said = session.read().said().map(str::to_owned);
     let is_last = session.read().outcomes().len() + 1 == session.read().total();
-    let reading = verdict.reading.clone();
-    let partly = reading.as_ref().is_some_and(|r| r.ruling == Ruling::Partly);
-    let (class, title) = match verdict.grade {
-        _ if partly => ("partly", "Partly right"),
-        Grade::Good => ("good", "Right"),
-        Grade::Again | Grade::Unsure => ("bad", "Not right"),
-    };
+    let tone = Tone::of(&verdict);
     let next = if is_last { "Finish" } else { "Next question" };
     let rewritten = use_signal(|| false);
     let overrules = session.read().can_overrule() && !rewritten();
@@ -27,25 +24,41 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
     let question = session.read().card().map(|card| card.question);
     let worn = question
         .zip(verdict.book)
-        .filter(|_| verdict.needs_rewrite && verdict.grade == Grade::Again);
+        .filter(|_| verdict.needs_rewrite && tone == Tone::Wrong);
     rsx! {
-        h2 { class, aria_describedby: "question reason", {title} }
-        if let Some(reading) = reading {
-            p { id: "reason", class: "reason", {reading.reason} }
-        }
-        Compare { said, verdict, question }
-        if let Some((question, book)) = worn {
-            Rewrite { book, question, saved: rewritten }
-        }
-        div { class: "actions",
+        Answered { session, solution: verdict.solution.clone(), tone }
+        div { class: "verdict",
+            div {
+                h2 { class: tone.class(), aria_describedby: "question reason", {tone.title()} }
+                if let Some(back) = back(verdict.due, js_sys::Date::now() as i64) {
+                    p { class: "back", {back} }
+                }
+            }
             button {
                 class: "main",
                 r#type: "button",
                 onmounted: take_focus,
                 onclick: move |_| step.call(Event::Next),
                 {next}
+                Icon { picture: Picture::Go }
             }
-            LastWord { step, right: overrules, wrong: concedes }
+        }
+        if let Some(reading) = &verdict.reading {
+            p { id: "reason", class: "reason", "{reading.reason}" }
+        }
+        Passage { verdict: verdict.clone(), question }
+        if overrules || concedes || worn.is_some() {
+            div { class: "actions",
+                LastWord { step, right: overrules, wrong: false }
+                if concedes || worn.is_some() {
+                    More {
+                        LastWord { step, right: false, wrong: concedes }
+                        if let Some((question, book)) = worn {
+                            Rewrite { book, question, saved: rewritten }
+                        }
+                    }
+                }
+            }
         }
     }
 }

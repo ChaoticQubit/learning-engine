@@ -29,6 +29,7 @@ pub(crate) fn SendFailed(
             p { {refusal(&why)} }
             div { class: "actions",
                 button {
+                    class: "main",
                     r#type: "button",
                     onmounted: take_focus,
                     onclick: move |_| step.call(Event::Retry),

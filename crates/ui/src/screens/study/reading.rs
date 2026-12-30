@@ -1,15 +1,16 @@
 use dioxus::prelude::*;
 
+use crate::screens::study::answered::Answered;
+use crate::session::Session;
+
 /// The reply is saved and the AI has it.
 #[component]
-pub(crate) fn AiReading(said: Option<String>) -> Element {
+pub(crate) fn AiReading(session: Signal<Session>) -> Element {
     rsx! {
-        if let Some(said) = said {
-            dl { class: "compare",
-                dt { "You said" }
-                dd { {said} }
-            }
+        Answered { session }
+        div {
+            p { class: "waiting", "The AI reads your answer..." }
+            progress { aria_hidden: "true" }
         }
-        p { class: "waiting", "The AI reads your answer..." }
     }
 }

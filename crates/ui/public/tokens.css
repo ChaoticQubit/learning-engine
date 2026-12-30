@@ -35,6 +35,10 @@
   --glow: #ffb300;
   --lit: #ffefbd;
   --lit-ink: #8f5500;
+  --part: #fbe2d0;
+  --part-ink: #8a3c0b;
+  --out: #e1e8ea;
+  --out-ink: #42525f;
   --mark: rgb(255 204 23 / 35%);
   --pencil: #59606c;
   --page-white: #ffffff;
@@ -148,6 +152,10 @@
     --glow: #ffc84a;
     --lit: #40361a;
     --lit-ink: #ffe09a;
+    --part: #43291a;
+    --part-ink: #ffc59b;
+    --out: #26343c;
+    --out-ink: #c0ced6;
     --sky: #16232f;
     --hill-far: #1b2f3b;
     --hill-mid: #1f3a40;

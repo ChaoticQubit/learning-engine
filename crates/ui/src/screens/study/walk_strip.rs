@@ -7,6 +7,7 @@ use crate::screens::scenery::lamp::Lamp;
 use crate::screens::scenery::land::Land;
 use crate::screens::scenery::walker::Walker;
 use crate::session::Session;
+use crate::study::result::Tone;
 use crate::study::strip::{Strip, light_of, strip};
 
 /// The way of the round at the top: a lamp for each question, and the walker at
@@ -42,9 +43,7 @@ fn shown(session: &Session) -> Strip {
         .map(|outcome| light_of(outcome.grade, outcome.partly))
         .collect();
     if let Phase::Shown(verdict) = session.phase() {
-        let ruling = verdict.reading.as_ref().map(|reading| reading.ruling);
-        let partly = ruling == Some(contract::Ruling::Partly);
-        lights.push(light_of(Some(verdict.grade), partly));
+        lights.push(Tone::of(verdict).light());
     }
     strip(&lights, at, session.total())
 }
