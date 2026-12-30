@@ -8,6 +8,7 @@ mod labels;
 mod library;
 mod marks;
 mod places;
+mod removal;
 mod rounds;
 mod sections;
 mod study;

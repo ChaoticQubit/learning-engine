@@ -57,4 +57,8 @@ impl MarkStore for Faulty {
             .set_mark_state(&self.scope(scope), mark, state)
             .await
     }
+
+    async fn remove_video(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
+        self.real.remove_video(&self.scope(scope), video).await
+    }
 }

@@ -9,6 +9,7 @@ mod marks;
 mod open;
 mod places;
 mod record;
+mod removal;
 mod round;
 mod sections;
 mod study;

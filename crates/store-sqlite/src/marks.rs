@@ -7,6 +7,7 @@ use crate::book_marks;
 use crate::filmed_pages;
 use crate::jobs::add_jobs;
 use crate::open::{READ, WRITE};
+use crate::removal;
 use crate::videos;
 
 #[async_trait]
@@ -67,5 +68,9 @@ impl MarkStore for SqliteStore {
         self.step(WRITE, |connection| {
             book_marks::set_state(connection, scope, mark, state)
         })
+    }
+
+    async fn remove_video(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| removal::video(connection, scope, video))
     }
 }

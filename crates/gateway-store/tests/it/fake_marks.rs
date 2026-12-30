@@ -38,4 +38,8 @@ impl MarkStore for Fake {
     ) -> Result<(), StoreError> {
         Ok(())
     }
+
+    async fn remove_video(&self, _: &Scope, _: CaptureId) -> Result<(), StoreError> {
+        Ok(())
+    }
 }
