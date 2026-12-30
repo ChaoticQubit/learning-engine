@@ -1,6 +1,6 @@
-use contract::{EventKind, Grade, Id, Origin, PageIndex, QuestionId, Scope, Timestamp};
+use contract::{BookId, EventKind, Grade, Id, Origin, PageIndex, QuestionId, Scope, Timestamp};
 use gateway_store::{
-    Answer, Book, ContentHash, Grader, NewJob, PageText, Question, QuestionState, Work,
+    Answer, Book, ContentHash, Grader, NewJob, PageText, Question, QuestionState, Video, Work,
 };
 
 /// The id that stands for `number`.
@@ -24,6 +24,18 @@ pub fn book(number: u64) -> Book {
     Book {
         id: id(number.into()),
         title: format!("book {number}"),
+        hash: ContentHash::from_bytes(hash),
+        added: Timestamp::from_millis(number.cast_signed()),
+    }
+}
+
+/// A video of `book` added at `number` milliseconds, with a file of its own.
+pub fn video(number: u64, book: BookId) -> Video {
+    let mut hash = [0xff; 32];
+    hash[..8].copy_from_slice(&number.to_be_bytes());
+    Video {
+        id: id(number.into()),
+        book,
         hash: ContentHash::from_bytes(hash),
         added: Timestamp::from_millis(number.cast_signed()),
     }

@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use contract::{AnswerId, BookId, JobId, Memory, QuestionId, Scope};
-use gateway_store::{Answer, ContentHash, Question, StoreError};
+use contract::{AnswerId, BookId, CaptureId, JobId, Memory, QuestionId, Scope};
+use gateway_store::{Answer, ContentHash, Question, StoreError, Video};
 
 use super::jobs::Held;
 use super::library::Shelved;
@@ -20,6 +20,7 @@ pub(super) type Records<K, V> = BTreeMap<K, (Scope, V)>;
 #[derive(Clone, Debug, Default)]
 pub(super) struct State {
     pub(super) books: Records<BookId, Shelved>,
+    pub(super) videos: Records<CaptureId, Video>,
     pub(super) questions: Records<QuestionId, Question>,
     pub(super) answers: Records<AnswerId, Answer>,
     pub(super) memories: BTreeMap<QuestionId, Memory>,
