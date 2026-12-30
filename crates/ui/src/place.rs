@@ -18,6 +18,10 @@ pub enum Place {
     Pick,
     /// Studying what was chosen.
     Chosen,
+    /// A book at the place where it was left.
+    Read {
+        book: BookId,
+    },
     /// A page of a book, counted from 0; the address counts from 1.
     Page {
         book: BookId,
@@ -45,6 +49,9 @@ impl Place {
             ["study", "chosen"] => Self::Chosen,
             ["pick"] => Self::Pick,
             ["book", book] => book_of(book).map_or_else(Self::default, |book| Self::Book { book }),
+            ["book", book, "read"] => {
+                book_of(book).map_or_else(Self::default, |book| Self::Read { book })
+            }
             ["book", book, "page", page] => page_of(book, page).unwrap_or_default(),
             ["book", book, "page", page, "question", question] => {
                 passage_of(book, page, question).unwrap_or_default()
@@ -64,6 +71,7 @@ impl Place {
             Self::Chosen => "#/study/chosen".to_owned(),
             Self::Pick => "#/pick".to_owned(),
             Self::Book { book } => format!("#/book/{}", book.uuid()),
+            Self::Read { book } => format!("#/book/{}/read", book.uuid()),
             Self::Questions { book } => format!("#/book/{}/questions", book.uuid()),
             Self::Page { book, page } => {
                 format!("#/book/{}/page/{}", book.uuid(), page.saturating_add(1))

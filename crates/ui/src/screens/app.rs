@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use contract::{BookId, QuestionId};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
@@ -47,17 +48,20 @@ fn App() -> Element {
                         QuestionList { key: "{book.uuid()}", book }
                     }
                 },
-                Place::Page { book, page } => rsx! {
-                    for book in [book] {
-                        PageScreen { key: "{book.uuid()}", book, page }
-                    }
-                },
-                Place::Passage { book, page, question } => rsx! {
-                    for book in [book] {
-                        PageScreen { key: "{book.uuid()}", book, page, question }
-                    }
-                },
+                Place::Read { book } => pages(book, None, None),
+                Place::Page { book, page } => pages(book, Some(page), None),
+                Place::Passage { book, page, question } => pages(book, Some(page), Some(question)),
             }
+        }
+    }
+}
+
+/// One screen for every address of a book's pages, so that it stays when the
+/// address follows the page that is read.
+fn pages(book: BookId, page: Option<u32>, question: Option<QuestionId>) -> Element {
+    rsx! {
+        for book in [book] {
+            PageScreen { key: "{book.uuid()}", book, page, question }
         }
     }
 }

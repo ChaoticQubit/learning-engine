@@ -108,8 +108,8 @@ fn reading_starts_at_the_open_section_and_else_where_the_book_was_left() {
     let outline = three_levels();
     let first = outline.section(1).expect("a section").start.page.get();
 
-    assert_eq!(outline.reading(None), 0);
-    assert_eq!(outline.reading(Some(1)), first);
-    assert_eq!(outline.reading(Some(99)), 0);
+    assert_eq!(outline.reading(None), None);
+    assert_eq!(outline.reading(Some(1)), Some(first));
+    assert_eq!(outline.reading(Some(99)), None);
     assert_ne!(first, 0);
 }

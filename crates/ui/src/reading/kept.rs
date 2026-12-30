@@ -24,15 +24,14 @@ impl Kept {
 }
 
 /// Where to open a book of `count` pages whose address names the page `asked`.
-/// The first page is also what a link to the book itself names, so there the
-/// reader goes on where they stopped.
-pub fn opening(asked: u32, kept: Option<Kept>, count: u32) -> Position {
+/// One that names none goes on where the reader stopped.
+pub fn opening(asked: Option<u32>, kept: Option<Kept>, count: u32) -> Position {
     let last = count.saturating_sub(1);
-    let kept = kept.filter(|kept| asked == 0 || asked == kept.at);
+    let kept = kept.filter(|kept| asked.is_none_or(|asked| asked == kept.at));
     match kept.filter(|kept| kept.spot.page <= last) {
         Some(kept) => kept.spot,
         None => Position {
-            page: asked.min(last),
+            page: asked.unwrap_or(0).min(last),
             down: 0.0,
         },
     }

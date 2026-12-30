@@ -20,7 +20,7 @@ pub(crate) fn QuestionList(book: BookId) -> Element {
         Ok(((asked, labels), again)) => rsx! {
             if rows(&asked.cards, &removed(), &labels).is_empty() {
                 p { class: "empty", "No questions yet. The AI can make them from any page of the book, or you can write your own." }
-                a { class: "button main", href: Place::Page { book, page: 0 }.address(), "Make questions with AI" }
+                a { class: "button main", href: Place::Read { book }.address(), "Make questions with AI" }
             }
             ul { class: "questions",
                 for row in rows(&asked.cards, &removed(), &labels) {
@@ -36,7 +36,7 @@ pub(crate) fn QuestionList(book: BookId) -> Element {
     rsx! {
         section { class: "listing",
             Heading { text: "Questions" }
-            a { class: "button", href: Place::Page { book, page: 0 }.address(), "Open the book" }
+            a { class: "button", href: Place::Read { book }.address(), "Open the book" }
             {shown}
         }
     }

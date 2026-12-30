@@ -19,9 +19,17 @@ use crate::screens::page::reader_bar::ReaderBar;
 use crate::screens::page::sight::Sight;
 use crate::screens::page::sought::seek;
 
-/// A book as one long scroll of its pages, opened at `page`.
+/// The page and the question that an address names.
+type Asked = (Option<u32>, Option<QuestionId>);
+
+/// A book as one long scroll of its pages, opened at `page`, or where it was
+/// left when none is named.
 #[component]
-pub(crate) fn PageScreen(book: BookId, page: u32, question: Option<QuestionId>) -> Element {
+pub(crate) fn PageScreen(
+    book: BookId,
+    #[props(!optional)] page: Option<u32>,
+    #[props(!optional)] question: Option<QuestionId>,
+) -> Element {
     let found = use_load("the book", move |backend| async move {
         let view = backend.book(book).await?;
         let labels: Rc<[Option<String>]> = backend.labels(book).await?.into();
@@ -40,8 +48,8 @@ pub(crate) fn PageScreen(book: BookId, page: u32, question: Option<QuestionId>) 
 #[component]
 fn Book(
     book: BookId,
-    page: u32,
-    question: Option<QuestionId>,
+    #[props(!optional)] page: Option<u32>,
+    #[props(!optional)] question: Option<QuestionId>,
     title: String,
     labels: Rc<[Option<String>]>,
     column: Column,
@@ -51,12 +59,13 @@ fn Book(
     use_address(reader);
     let look = use_follow(reader);
     let go = use_goto(reader, look);
-    let mut asked = use_signal(|| None::<(u32, Option<QuestionId>)>);
+    let mut asked = use_signal(|| None::<Asked>);
     let mut ready = use_signal(|| false);
     if ready() && *asked.peek() != Some((page, question)) {
         let first = asked.peek().is_none();
         asked.set(Some((page, question)));
-        if first || question.is_some() || page != *reader.at.peek() {
+        let elsewhere = page.is_some_and(|page| page != *reader.at.peek());
+        if first || question.is_some() || elsewhere {
             go.call((page, question));
         }
     }
@@ -64,7 +73,7 @@ fn Book(
         div { class: "unseen", Heading { text: title.clone() } }
         ReaderBar {
             labels: Rc::clone(&labels),
-            jump: move |page| go.call((page, None)),
+            jump: move |page| go.call((Some(page), None)),
         }
         div {
             class: "reading",
@@ -77,22 +86,22 @@ fn Book(
 
 /// Scrolls to a page, or to the passage of a question on it. A book opened for
 /// the first time goes on where it was left.
-fn use_goto(reader: Reader, look: Callback<()>) -> Callback<(u32, Option<QuestionId>)> {
+fn use_goto(reader: Reader, look: Callback<()>) -> Callback<Asked> {
     let backend = use_context::<Rc<dyn Backend>>();
     let mut opened = use_signal(|| false);
-    use_callback(move |(page, question): (u32, Option<QuestionId>)| {
+    use_callback(move |(page, question): Asked| {
         let column = reader.column.peek().clone();
         let first = !*opened.peek() && question.is_none();
         opened.set(true);
-        let spot = match first {
-            true => opening(page, left(reader.book), column.count()),
-            false => Position { page, down: 0.0 },
+        let spot = match page {
+            Some(page) if !first => Position { page, down: 0.0 },
+            _ => opening(page, left(reader.book), column.count()),
         };
         if let Some(sight) = Sight::now() {
             sight.show(&column, spot, sight.line());
         }
         look.call(());
-        if let Some(question) = question {
+        if let (Some(page), Some(question)) = (page, question) {
             let backend = Rc::clone(&backend);
             spawn(seek(backend, reader, page, question));
         }
