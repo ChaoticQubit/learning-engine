@@ -17,6 +17,8 @@ pub struct Session {
     phase: Phase,
     /// The last reply of the card being asked.
     said: Option<Reply>,
+    /// The option marked for the card being asked, not yet sent or sent last.
+    picked: Option<usize>,
     /// The verdict shown is the learner's own judgement.
     judged: bool,
 }
@@ -29,6 +31,7 @@ impl Session {
             outcomes: Vec::new(),
             phase: Phase::Asking,
             said: None,
+            picked: None,
             judged: false,
         };
         session.phase = session.next_phase();
@@ -40,6 +43,7 @@ impl Session {
     pub fn step(mut self, event: Event) -> Self {
         match event {
             Event::Next | Event::Skip => self.leave(&event),
+            Event::Pick(index) => self.pick(index),
             other => self.go(other),
         }
         self
@@ -68,6 +72,10 @@ impl Session {
 
     pub fn total(&self) -> usize {
         self.cards.len()
+    }
+
+    pub fn picked(&self) -> Option<usize> {
+        self.picked
     }
 
     /// The words the learner gave for the card being asked, if any.
@@ -177,8 +185,16 @@ impl Session {
         };
         self.outcomes.push(Outcome::of(question, verdict));
         self.said = None;
+        self.picked = None;
         self.judged = false;
         self.phase = self.next_phase();
+    }
+
+    fn pick(&mut self, index: usize) {
+        let asked = self.card().filter(|_| self.phase == Phase::Asking);
+        if asked.is_some_and(|card| reply_text(&card.ask, Given::Option(index)).is_some()) {
+            self.picked = Some(index);
+        }
     }
 
     fn go(&mut self, event: Event) {

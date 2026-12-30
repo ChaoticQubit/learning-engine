@@ -23,6 +23,7 @@ mod overrule;
 mod page_key;
 mod page_name;
 mod page_size;
+mod pick;
 mod picking;
 mod place;
 mod placed;
