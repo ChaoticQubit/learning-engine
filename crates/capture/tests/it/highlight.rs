@@ -38,6 +38,15 @@ fn a_highlight_that_is_also_underlined_is_one_mark() {
 }
 
 #[test]
+fn an_underline_joins_all_highlights_it_runs_through() {
+    let mut page = highlighted(3, [1, 2], YELLOW);
+    highlight(&mut page, 3, [4, 5], YELLOW);
+    underline(&mut page, 3, [1, 5], Stroke::PENCIL);
+    let marks = marks_of(&[&page]);
+    assert_eq!(kinds(&marks), [(MarkKind::Highlight, words(3, [1, 5]))]);
+}
+
+#[test]
 fn a_highlight_has_to_show_in_two_of_three_frames() {
     let marked = highlighted(3, [1, 4], YELLOW);
     let blank = Page::new();

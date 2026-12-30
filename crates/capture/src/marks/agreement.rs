@@ -45,16 +45,23 @@ fn unite(sorted: Vec<Run>) -> Vec<Run> {
 }
 
 /// All marks of a page in reading order. An underline that shares half of the
-/// words of a highlight is the same mark.
+/// words of a highlight is the same mark, and joins all it does so with.
 pub(crate) fn combine(
     underlines: Vec<Run>,
     mut highlights: Vec<Run>,
 ) -> Vec<(MarkKind, Range<u32>, f32)> {
     let mut alone = Vec::new();
     for (words, sure) in underlines {
-        match highlights.iter_mut().find(|h| same(&h.0, &words)) {
-            Some(highlight) => {
-                highlight.0 = highlight.0.start.min(words.start)..highlight.0.end.max(words.end);
+        let (joined, apart): (Vec<Run>, Vec<Run>) =
+            highlights.into_iter().partition(|h| same(&h.0, &words));
+        highlights = apart;
+        let one = joined.into_iter().reduce(|one, next| {
+            let whole = one.0.start.min(next.0.start)..one.0.end.max(next.0.end);
+            (whole, one.1.max(next.1))
+        });
+        match one {
+            Some((lit, sure)) => {
+                highlights.push((lit.start.min(words.start)..lit.end.max(words.end), sure));
             }
             None => alone.push((MarkKind::Underline, words, sure)),
         }
