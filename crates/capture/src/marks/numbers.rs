@@ -128,6 +128,8 @@ pub(crate) mod word {
     pub(crate) const FEWEST_SAMPLES: usize = 4;
     pub(crate) const MOST_SAMPLES: [usize; 2] = [200, 80];
     pub(crate) const PAPER_SAMPLES: [usize; 2] = [24, 10];
+    /// How far from a word its paper is looked at too, in heights of its box.
+    pub(crate) const BESIDE: f32 = 0.1;
 }
 
 /// How the measures of a word speak for or against a mark.

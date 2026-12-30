@@ -20,7 +20,7 @@ impl Colours {
         let [r, g, b] = middle_colour(ink, darkest);
         Self {
             print: [r - b, r - g],
-            paper: middle(across(ink, corners)) / white,
+            paper: middle(across(ink, corners)).max(beside(ink, corners)) / white,
         }
     }
 }
@@ -61,13 +61,26 @@ fn inside(ink: &Ink, [a, b, c, d]: &Corners) -> Vec<usize> {
 }
 
 /// The green of the pixels of the box from one corner to the opposite one.
-fn across(ink: &Ink, [a, _, c, _]: &Corners) -> Vec<f32> {
-    let [columns, rows] = number::PAPER_SAMPLES;
-    (0..columns * rows)
-        .map(|i| {
-            let x = a[0] + (c[0] - a[0]) * ((i / rows) as f32 + 0.5) / columns as f32;
-            let y = a[1] + (c[1] - a[1]) * ((i % rows) as f32 + 0.5) / rows as f32;
-            ink.colour[ink.pixel(x, y)][1]
-        })
-        .collect()
+fn across(ink: &Ink, corners: &Corners) -> Vec<f32> {
+    let [a, _, c, _] = corners;
+    let columns = number::PAPER_SAMPLES[0];
+    let place = |column| a[0] + (c[0] - a[0]) * (column as f32 + 0.5) / columns as f32;
+    let columns = (0..columns).map(place);
+    columns.flat_map(|x| column(ink, corners, x)).collect()
+}
+
+/// The green just before and just after the word, the darker of the two. Thick
+/// print can fill more than half of a box, but not the gap to the next word.
+fn beside(ink: &Ink, corners: &Corners) -> f32 {
+    let [a, _, c, _] = corners;
+    let gap = (c[1] - a[1]) * number::BESIDE;
+    let paper = |x| middle(column(ink, corners, x).collect());
+    paper(a[0] - gap).min(paper(c[0] + gap))
+}
+
+/// The green at `x` from the top of the box to its foot.
+fn column(ink: &Ink, [a, _, c, _]: &Corners, x: f32) -> impl Iterator<Item = f32> {
+    let rows = number::PAPER_SAMPLES[1];
+    let place = move |row| a[1] + (c[1] - a[1]) * (row as f32 + 0.5) / rows as f32;
+    (0..rows).map(move |row| ink.colour[ink.pixel(x, place(row))][1])
 }
