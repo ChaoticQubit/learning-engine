@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 
 use crate::questions::draft::Draft;
 use crate::questions::listing::Row;
+use crate::screens::more::More;
 use crate::screens::questions::form::{QuestionForm, Writing};
 use crate::screens::questions::removal::{Next, use_removal};
 
@@ -52,10 +53,12 @@ pub(crate) fn Item(
                 if row.removed {
                     Action { id, name: "Undo", text: row.text, busy: (removal.busy)(), focus, press: removal.flip }
                 } else {
-                    if row.card.book.is_some() {
-                        Action { id, name: "Edit", text: row.text.clone(), busy: (removal.busy)(), focus, press: move |()| editing.set(true) }
+                    More { open: matches!(*focus.peek(), Some((of, "Edit" | "Remove")) if of == id),
+                        if row.card.book.is_some() {
+                            Action { id, name: "Edit", text: row.text.clone(), busy: (removal.busy)(), focus, press: move |()| editing.set(true) }
+                        }
+                        Action { id, name: "Remove", text: row.text, busy: (removal.busy)(), focus, press: removal.flip }
                     }
-                    Action { id, name: "Remove", text: row.text, busy: (removal.busy)(), focus, press: removal.flip }
                 }
             }
         }

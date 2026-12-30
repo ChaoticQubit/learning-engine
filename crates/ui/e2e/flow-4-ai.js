@@ -31,6 +31,7 @@ async (kit) => {
   await stage('picked');
 
   const first = cards.nth(0);
+  await kit.unfold();
   await first.getByRole('button', { name: /^Change: / }).click();
   await heading('Change the proposal');
   await stage('changing');

@@ -73,11 +73,13 @@ async (kit) => {
   await see('Written by the AI on this computer. It may be wrong');
 
   const first = cards.nth(0);
+  await kit.unfold();
   await first.getByRole('button', { name: /^Change: / }).press('Enter');
   await app.getByRole('heading', { name: 'Change the proposal' }).waitFor();
   await step();
   await button('Cancel').press('Enter');
   await focused('Change');
+  await kit.unfold();
   await first.getByRole('button', { name: /^Change: / }).press('Enter');
   await app.getByRole('radio', { name: 'Blank a word' }).check();
   ensure((await app.locator('.gap-words button').count()) > 0, 'no words to blank');
@@ -136,6 +138,7 @@ async (kit) => {
   await offered();
   ensure((await app.getByText('already being written').count()) === 0, 'still busy');
   for (let left = await cards.count(); left > 0; left--) {
+    await kit.unfold();
     await cards.nth(0).getByRole('button', { name: /^Remove: / }).press('Enter');
     await focused(left > 1 ? 'Proposed questions' : 'Make questions');
     ensure((await cards.count()) === left - 1, 'not removed');

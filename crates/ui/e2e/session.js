@@ -219,8 +219,10 @@ async (page, given) => {
     const absent = expected.filter((e) => !problems.some((p) => e.test(p)));
     ensure(absent.length === 0, `expected, and did not happen: ${absent.join(' ')}`);
   };
+  // Opens what each card keeps behind its one quiet control.
+  const unfold = () => app.locator('details.more').evaluateAll((all) => all.forEach((one) => (one.open = true)));
   const kit = {
-    settings, context, app, ensure, see, button, link, field, heading, book, pause, stage,
+    settings, context, app, ensure, unfold, see, button, link, field, heading, book, pause, stage,
     picture, addBook, openBook, toPage, shown, choose, sweep, seed, program, waiting, expect, enter,
   };
   kit.run = async (script) => {

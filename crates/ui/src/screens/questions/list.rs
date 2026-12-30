@@ -34,8 +34,10 @@ pub(crate) fn QuestionList(book: BookId) -> Element {
         Err(shown) => shown,
     };
     rsx! {
-        Heading { text: "Questions" }
-        a { class: "button", href: Place::Page { book, page: 0 }.address(), "Open the book" }
-        {shown}
+        section { class: "listing",
+            Heading { text: "Questions" }
+            a { class: "button", href: Place::Page { book, page: 0 }.address(), "Open the book" }
+            {shown}
+        }
     }
 }
