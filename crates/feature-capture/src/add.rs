@@ -1,12 +1,12 @@
 use std::fmt;
 use std::fs;
 use std::io;
+use std::path::PathBuf;
 
 use contract::{BookId, CaptureId, JobId, Scope, VideoCard};
-use gateway_store::{StoreError, Video};
+use gateway_store::{ContentHash, StoreError, Video};
 
 use crate::capture::Capture;
-use crate::film::{copy_of, remove_copy};
 use crate::job::new_job;
 use crate::upload::Upload;
 
@@ -62,52 +62,56 @@ impl Capture {
         mut upload: Upload,
         job: JobId,
     ) -> Result<VideoCard, AddError> {
-        let id = upload.video;
-        let copy = copy_of(&self.parts.folder, id);
         self.parts
             .books
             .book(scope, book)
             .await?
             .ok_or(StoreError::NotFound)?;
-        let hash = upload.finish(&copy)?;
+        let hash = upload.finish()?;
         let added = (self.parts.now)();
         let video = Video {
-            id,
+            id: upload.video,
             book,
             hash,
             added,
             stopped: false,
         };
-        let saved = self.save(scope, video, job).await;
-        if saved.as_ref().map_or(true, |card| card.id != id) {
-            remove_copy(&self.parts.folder, id);
-        }
-        saved
-    }
-
-    async fn save(&self, scope: &Scope, video: Video, job: JobId) -> Result<VideoCard, AddError> {
-        let videos = self.parts.marks.videos(scope, video.book).await?;
-        if let Some(old) = videos.into_iter().find(|old| old.hash == video.hash) {
+        if let Some(old) = self.same_file(scope, &video).await? {
             return Ok(card(old));
         }
-        self.keep_file(scope, &video).await?;
-        let job = new_job(video.id, job, video.added);
+        self.keep_file(scope, &hash, upload.path.clone()).await?;
+        let job = new_job(video.id, job, added);
         let marks = &self.parts.marks;
-        marks.add_video(scope, &video, &[job]).await?;
-        Ok(card(video))
+        match marks.add_video(scope, &video, &[job]).await {
+            Err(StoreError::Duplicate) => {
+                let first = self.same_file(scope, &video).await?;
+                Ok(card(first.ok_or(StoreError::Duplicate)?))
+            }
+            saved => Ok(saved.map(|()| card(video))?),
+        }
+    }
+
+    /// The video of the book that has the file of `video` already.
+    async fn same_file(&self, scope: &Scope, video: &Video) -> Result<Option<Video>, StoreError> {
+        let videos = self.parts.marks.videos(scope, video.book).await?;
+        Ok(videos.into_iter().find(|old| old.hash == video.hash))
     }
 
     /// The store of files takes a file only as a whole, so this holds it in
     /// memory once.
-    async fn keep_file(&self, scope: &Scope, video: &Video) -> Result<(), AddError> {
-        let path = copy_of(&self.parts.folder, video.id);
+    async fn keep_file(
+        &self,
+        scope: &Scope,
+        hash: &ContentHash,
+        path: PathBuf,
+    ) -> Result<(), AddError> {
         let read = tokio::task::spawn_blocking(move || fs::read(path));
         let bytes = read
             .await
             .map_err(|why| AddError::not_written(why.into()))?;
         let bytes = bytes.map_err(AddError::not_written)?.into();
         let files = &self.parts.files;
-        Ok(files.put_file(scope, &video.hash, bytes).await?)
+        Ok(files.put_file(scope, hash, bytes).await?)
     }
 
     /// The videos of a book, the first added first.

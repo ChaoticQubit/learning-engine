@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use contract::CaptureId;
 use gateway_store::ContentHash;
@@ -15,11 +16,14 @@ pub const LARGEST_VIDEO: u64 = 900_000_000;
 /// The bytes that tell what kind of file it is.
 const HEAD: usize = 12;
 
-/// A video file that is arriving. It goes to a file as it comes, which is
-/// removed unless the video is added.
+/// Counts the uploads of this program, so that no two write to one file.
+static BEGUN: AtomicU64 = AtomicU64::new(0);
+
+/// A video file that is arriving. It goes to a file of its own as it comes,
+/// which is removed with it.
 pub struct Upload {
     pub(crate) video: CaptureId,
-    path: PathBuf,
+    pub(crate) path: PathBuf,
     file: File,
     hash: Sha256,
     written: u64,
@@ -30,7 +34,8 @@ pub struct Upload {
 impl Upload {
     pub(crate) fn begin(folder: &Path, video: CaptureId, most: u64) -> io::Result<Self> {
         fs::create_dir_all(folder)?;
-        let path = folder.join(format!("upload-{}", video.uuid()));
+        let number = BEGUN.fetch_add(1, Ordering::Relaxed);
+        let path = folder.join(format!("upload-{}-{number}", video.uuid()));
         let file = closed_file(&path)?;
         Ok(Self {
             video,
@@ -59,12 +64,11 @@ impl Upload {
         self.file.write_all(bytes).map_err(AddError::not_written)
     }
 
-    /// Gives the whole file its hash and moves it to `to`.
-    pub(crate) fn finish(&mut self, to: &Path) -> Result<ContentHash, AddError> {
+    /// The hash of the whole file.
+    pub(crate) fn finish(&mut self) -> Result<ContentHash, AddError> {
         if self.head.len() < HEAD {
             return Err(AddError::NotAVideo);
         }
-        fs::rename(&self.path, to).map_err(AddError::not_written)?;
         let hash = std::mem::take(&mut self.hash);
         Ok(ContentHash::from_bytes(hash.finalize().into()))
     }
