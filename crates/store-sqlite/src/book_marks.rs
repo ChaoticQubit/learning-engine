@@ -1,7 +1,7 @@
 use contract::{
     BookId, HighlightId, Mark, MarkState, MarkWords, NewMark, PageIndex, Scope, Sureness,
 };
-use gateway_store::{FilmedPage, StoreError, Video, in_page_order, unsaved};
+use gateway_store::{FilmedPage, Question, StoreError, Video, in_page_order, unsaved};
 use rusqlite::{Connection, Row, params};
 
 use crate::library::find as find_book;
@@ -90,6 +90,23 @@ pub(crate) fn set_state(
     let values = params![tenant, learner, blob(mark), name(&state)?];
     let changed = run(connection, sql, values)?;
     require(changed > 0, StoreError::NotFound)
+}
+
+/// `NotFound` when the question names a mark that is not one of the learner's
+/// marks of its book.
+pub(crate) fn named_by(
+    connection: &Connection,
+    scope: &Scope,
+    question: &Question,
+) -> Result<(), StoreError> {
+    let Some(mark) = question.mark else {
+        return Ok(());
+    };
+    let sql = "SELECT 1 FROM marks
+               WHERE tenant = ?1 AND learner = ?2 AND id = ?3 AND book = ?4";
+    let (tenant, learner) = owner(scope);
+    let values = params![tenant, learner, blob(mark), question.book.map(blob)];
+    require(exists(connection, sql, values)?, StoreError::NotFound)
 }
 
 fn mark_from(row: &Row<'_>) -> Result<Mark, StoreError> {

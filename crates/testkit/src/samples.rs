@@ -76,6 +76,7 @@ pub fn question(number: u128) -> Question {
         origin: Origin::Book,
         quotes: Vec::new(),
         state: QuestionState::Active,
+        mark: None,
     }
 }
 

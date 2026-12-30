@@ -204,7 +204,7 @@ async fn a_mark_mostly_like_a_saved_one_is_not_added(store: Arc<dyn Store>) -> O
 }
 
 /// A video whose first page, the page 3 of its book, gave the mark 1.
-async fn with_one_mark(store: &dyn Store) -> Result<Video, Why> {
+pub(super) async fn with_one_mark(store: &dyn Store) -> Result<Video, Why> {
     let video = filmed(store, 1).await?;
     keep(store, video.id, 0, 3, &[mark(1, &[(0, 9)])?]).await?;
     Ok(video)

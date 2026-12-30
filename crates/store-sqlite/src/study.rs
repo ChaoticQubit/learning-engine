@@ -7,6 +7,7 @@ use rusqlite::{Connection, Row, params};
 
 use crate::SqliteStore;
 use crate::answer_rows::{already_answered, answer_from, insert_answer};
+use crate::book_marks;
 use crate::jobs::add_jobs;
 use crate::open::{READ, WRITE};
 use crate::places;
@@ -194,11 +195,12 @@ fn insert_new(connection: &Connection, scope: &Scope, new: &Question) -> Result<
     if already_asked(connection, scope, new)? {
         return Ok(false);
     }
+    book_marks::named_by(connection, scope, new)?;
+    let (tenant, learner) = owner(scope);
     let sql = "INSERT INTO questions
                (id, tenant, learner, book, format, content, origin, quotes, state,
-                quote_page, quote_start)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
-    let (tenant, learner) = owner(scope);
+                quote_page, quote_start, mark)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)";
     let place = new.place();
     let values = params![
         blob(new.id),
@@ -212,6 +214,7 @@ fn insert_new(connection: &Connection, scope: &Scope, new: &Question) -> Result<
         name(&new.state)?,
         place.map(|place| place.page.get()),
         place.map(|place| place.character),
+        new.mark.map(blob),
     ];
     run(connection, sql, values).map(|_| true)
 }
@@ -260,6 +263,7 @@ fn question_from(row: &Row<'_>) -> Result<Question, StoreError> {
         origin: named(row, "origin")?,
         quotes: parsed(row, "quotes")?,
         state: named(row, "state")?,
+        mark: optional_id(row, "mark")?,
     })
 }
 
