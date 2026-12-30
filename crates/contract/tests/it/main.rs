@@ -1,5 +1,7 @@
 mod book;
+mod cards;
 mod content;
+mod dashboard;
 mod drafts;
 mod error;
 mod label;
