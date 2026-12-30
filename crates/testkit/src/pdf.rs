@@ -62,6 +62,33 @@ fn with_objects(lines: &[&str], catalog: &str, after: Vec<String>) -> Vec<u8> {
     file(&objects, "")
 }
 
+/// One page with text around a drawing of boxes and
+/// lines, and its caption, `Figure 1. Two tanks and a pump`.
+pub fn with_a_figure() -> Vec<u8> {
+    let line = |base: u32| {
+        let text = "The water runs from one tank into the other one, and the pump \
+                    brings it back again to where it was before.";
+        format!("BT /F1 8 Tf 72 {base} Td ({text}) Tj ET\n")
+    };
+    let mut content: String = [720, 706, 692, 678].map(line).concat();
+    content += "100 480 120 140 re S 380 480 120 140 re S 0.5 g 110 490 100 60 re f 0 g\n";
+    content += "220 560 m 380 560 l S 380 510 m 220 510 l S\n";
+    content += "BT /F1 9 Tf 72 450 Td (Figure 1. Two tanks and a pump) Tj ET\n";
+    content += &[400, 386, 372, 358].map(line).concat();
+    let length = content.len();
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_owned(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R \
+         /Resources << /Font << /F1 5 0 R >> >> >>"
+            .to_owned(),
+        format!("<< /Length {length} >>\nstream\n{content}\nendstream"),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+            .to_owned(),
+    ];
+    file(&objects, "")
+}
+
 /// The header, the objects numbered from 1, the table of their places and the
 /// trailer with `trailer` added. Object 1 is the catalog.
 pub fn file(objects: &[String], trailer: &str) -> Vec<u8> {
