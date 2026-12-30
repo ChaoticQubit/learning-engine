@@ -18,4 +18,12 @@ impl Lines {
         };
         line.lock_owned().await
     }
+
+    /// Whether somebody of `scope` is being served.
+    pub(crate) fn is_taken(&self, scope: Scope) -> bool {
+        let lines = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        lines
+            .get(&scope)
+            .is_some_and(|line| line.try_lock().is_err())
+    }
 }

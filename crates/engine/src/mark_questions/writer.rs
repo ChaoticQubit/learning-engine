@@ -5,6 +5,7 @@ use gateway_store::{Store, StoreError};
 use uuid::Uuid;
 
 use super::job::{Input, Progress, new_job};
+use crate::lines::Lines;
 use crate::{Clock, Drafts, EngineError};
 
 /// Writes the questions of the kept marks of a book, one mark after another.
@@ -13,14 +14,22 @@ pub struct MarkWriter {
     pub(super) store: Arc<dyn Store>,
     pub(super) clock: Arc<dyn Clock>,
     pub(super) drafts: Drafts,
+    /// Who is having an answer ruled on.
+    pub(super) rulings: Lines,
 }
 
 impl MarkWriter {
-    pub(crate) fn new(store: Arc<dyn Store>, clock: Arc<dyn Clock>, drafts: Drafts) -> Self {
+    pub(crate) fn new(
+        store: Arc<dyn Store>,
+        clock: Arc<dyn Clock>,
+        drafts: Drafts,
+        rulings: Lines,
+    ) -> Self {
         Self {
             store,
             clock,
             drafts,
+            rulings,
         }
     }
 

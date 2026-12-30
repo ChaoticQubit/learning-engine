@@ -131,6 +131,11 @@ impl Drafts {
         collect(writing(model, wish, quoting, until)).await
     }
 
+    /// Whether a request of the learner for questions is being served.
+    pub(crate) fn is_asked(&self, scope: Scope) -> bool {
+        self.turns.is_taken(scope)
+    }
+
     /// `NoModel` when none is set up.
     pub(crate) fn has_model(&self) -> Result<(), EngineError> {
         self.model.as_ref().map(drop).ok_or_else(no_model)

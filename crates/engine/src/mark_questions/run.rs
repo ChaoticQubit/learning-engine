@@ -1,6 +1,9 @@
+use std::time::Duration;
+
 use contract::{BookId, HighlightId, JobId, Scope, Timestamp};
 use feature_questions::Questions;
 use gateway_store::{Claim, StoreError, Taken, Wanted, unless_lost};
+use tokio::time::sleep;
 use uuid::Uuid;
 
 use super::held::{Halt, Held};
@@ -11,6 +14,8 @@ use crate::{EngineError, Ran};
 
 /// How long after a failure, or after the model was gone, it is tried again.
 const RETRY_MILLIS: i64 = 30 * 1000;
+/// How often it is looked whether the learner is still being served.
+const LEARNER_FIRST: Duration = Duration::from_millis(250);
 
 impl MarkWriter {
     /// Takes the next book that waits and writes the questions of its marks.
@@ -61,6 +66,7 @@ impl MarkWriter {
         held.progress.note = None;
         held.save().await?;
         while let Some(&mark) = held.progress.marks.get(held.progress.done) {
+            self.learner_first(held).await?;
             let written = tokio::select! {
                 written = self.one(&held.scope, book, mark) => written?,
                 halt = held.keep() => return Err(halt),
@@ -77,6 +83,19 @@ impl MarkWriter {
             held.save().await?;
         }
         Ok(())
+    }
+
+    /// Waits for as long as the learner asks for questions or has an answer
+    /// ruled on.
+    async fn learner_first(&self, held: &mut Held) -> Result<(), Halt> {
+        let scope = held.scope;
+        while self.drafts.is_asked(scope) || self.rulings.is_taken(scope) {
+            held.progress.waiting = true;
+            held.save().await?;
+            sleep(LEARNER_FIRST).await;
+        }
+        held.progress.waiting = false;
+        held.save().await
     }
 
     /// Saves the questions unless the mark was removed while they were written.
