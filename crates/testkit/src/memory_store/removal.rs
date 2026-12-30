@@ -27,7 +27,7 @@ pub(super) fn book(state: &mut State, scope: &Scope, id: BookId) -> Result<(), S
         .collect();
     state
         .questions
-        .retain(|_, (_, question)| question.book != Some(id));
+        .retain(|_, (owner, question)| !(owner == scope && question.book == Some(id)));
     let asked = &state.questions;
     state
         .answers

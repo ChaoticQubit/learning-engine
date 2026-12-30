@@ -17,6 +17,7 @@ pub(super) fn cases() -> Vec<Case> {
         a_removed_book_takes_all_of_it_along,
         a_removed_book_can_be_added_as_new,
         only_the_owner_removes_a_book,
+        a_removed_book_leaves_the_questions_of_others,
     ]
 }
 
@@ -208,4 +209,21 @@ async fn only_the_owner_removes_a_book(store: Arc<dyn Store>) -> Outcome {
     let kept = store.question(&mine(), question.id).await?;
     equal(kept, Some(question), "mine")?;
     equal(store.video(&mine(), video.id).await?, Some(video), "video")
+}
+
+async fn a_removed_book_leaves_the_questions_of_others(store: Arc<dyn Store>) -> Outcome {
+    let (video, question) = furnished(&*store).await?;
+    let theirs = Question {
+        id: samples::id(2),
+        ..question
+    };
+    let questions = std::slice::from_ref(&theirs);
+    store.add_questions(&other(), questions, &[]).await?;
+    let answer = samples::answer(2, theirs.id);
+    store.record_answer(&other(), &answer, None).await?;
+    store.remove_book(&mine(), video.book).await?;
+    let answers = store.answers(&other(), theirs.id).await?;
+    equal(answers, vec![answer], "their answers")?;
+    let kept = store.question(&other(), theirs.id).await?;
+    equal(kept, Some(theirs), "their question")
 }
