@@ -62,8 +62,8 @@ may_use = ["contract", "engine", "api", "ui"]
 dev_may_use = ["testkit", "pinned"]
 
 [group.testkit]
-crates = ["testkit"]
-may_use = ["contract", "registry", "gateway"]
+crates = ["testkit", "testkit-shared"]
+may_use = ["contract", "registry", "gateway", "testkit"]
 dev_may_use = ["testkit", "pinned"]
 
 [group.xtask]
