@@ -79,12 +79,7 @@ impl Selection {
         (self.first..=self.last).contains(&index)
     }
 
-    /// Whether every word of `other` is one of these.
-    pub fn covers(self, other: Self) -> bool {
-        self.contains(other.first) && self.contains(other.last)
-    }
-
-    /// The middle of the first word, to drag from.
+    /// The middle of the first word, to scroll to.
     pub fn start(self, page: &PageView) -> Option<Point> {
         let place = page.words.get(self.first)?.place;
         Some(Point {
