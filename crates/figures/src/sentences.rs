@@ -33,7 +33,13 @@ pub fn named(text: &str) -> Vec<Named> {
             continue;
         };
         let first = words[from.max(at.saturating_sub(REACH))];
-        let last = words[end_of(&words, at)];
+        let titled = end_of(&words, at, at + 2);
+        let listed = words[at..=titled].iter().any(|word| word.contains("...."));
+        let last = words[if from == at || listed {
+            titled
+        } else {
+            end_of(&words, at, at + 1)
+        }];
         let sentence = offset(first)..offset(last) + last.len();
         let labels = numbers(&words[at + 1..]).into_iter();
         found.extend(labels.map(|label| Named {
@@ -47,25 +53,42 @@ pub fn named(text: &str) -> Vec<Named> {
 
 fn naming(word: &str) -> Option<Kind> {
     let word = word.trim_start_matches(['(', '[']).trim_end_matches('.');
-    kind_of(word).or_else(|| kind_of(word.trim_end_matches('s')))
+    kind_of(word).or_else(|| kind_of(word.trim_end_matches(['s', 'S'])))
 }
 
 /// `3`, or `3 and 4`, or `3, 4 and 5`.
 fn numbers(after: &[&str]) -> Vec<String> {
-    let words = after.iter().take(MOST_NUMBERS);
-    let words = words.map(|word| word.trim_start_matches(['(', '[']));
-    let words = words.filter(|word| !AND.contains(word));
-    words
-        .map_while(|word| number_of(word).map(|(number, _)| number))
-        .collect()
+    let mut found: Vec<String> = Vec::new();
+    let mut goes_on = true;
+    for word in after.iter().take(MOST_NUMBERS) {
+        let word = word.trim_start_matches(['(', '[']);
+        if AND.contains(&word) && !found.is_empty() {
+            goes_on = true;
+            continue;
+        }
+        let Some((number, behind)) = number_of(word).filter(|_| goes_on) else {
+            break;
+        };
+        let part = found.is_empty() && number.contains(|sign: char| sign.is_ascii_digit());
+        if behind.starts_with(char::is_alphanumeric) && !part {
+            break;
+        }
+        found.push(number);
+        goes_on = [",", ";"].contains(&behind);
+        if !goes_on && !behind.is_empty() {
+            break;
+        }
+    }
+    found
 }
 
-/// The last word of the sentence that goes through `at`.
-fn end_of(words: &[&str], at: usize) -> usize {
+/// The last word of the sentence that goes through `at` and does not end
+/// before `least`.
+fn end_of(words: &[&str], at: usize, least: usize) -> usize {
     let last = (words.len() - 1).min(at + REACH);
     let closes =
         |end: usize| ends(words[end]) && words.get(end + 1).is_none_or(|next| begins(next));
-    (at + 2..last).find(|&end| closes(end)).unwrap_or(last)
+    (least..last).find(|&end| closes(end)).unwrap_or(last)
 }
 
 fn ends(word: &str) -> bool {
