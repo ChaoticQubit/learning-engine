@@ -24,6 +24,11 @@ async (kit) => {
     await step();
     await app.keyboard.press('Enter');
   };
+  const more = async () => {
+    const rest = app.locator('.more');
+    if ((await rest.count()) && !(await rest.evaluate((shown) => shown.open))) await rest.locator('summary').press('Enter');
+  };
+  const top = () => app.locator('#question').evaluate((shown) => Math.round(shown.getBoundingClientRect().top + scrollY));
   const asked = async (prompt) => {
     await step();
     ensure(await app.getByText(prompt).isVisible(), `"${prompt}" is gone after the answer`);
@@ -51,6 +56,7 @@ async (kit) => {
       await route.fulfill({ response, json: { ...verdict, needs_rewrite: true } });
     });
   const rewrite = async (prompt) => {
+    await more();
     await button('Rewrite the question').press('Enter');
     await app.getByLabel('Question', { exact: true }).fill(prompt);
     await step();
@@ -93,6 +99,7 @@ async (kit) => {
       ensure((await button('I was right').count()) === 0, 'a right answer was to overrule');
       await step();
       await app.screenshot({ path: `${videos}/right-1280.png` });
+      await more();
       await button('I was wrong').press('Enter');
       await heading('Not right');
       ensure((await button('I was right').count()) === 0, 'the last word was taken back');
@@ -102,6 +109,7 @@ async (kit) => {
       await read(prompt, 'it counts things', 'Partly right');
       await announced('Partly right. You left out that the kind is stated.');
       await button('I was right').waitFor();
+      await more();
       await button('I was wrong').waitFor();
       await step();
       await app.screenshot({ path: `${videos}/partly-1280.png` });
@@ -109,6 +117,7 @@ async (kit) => {
     'Why is the newton named?': async (prompt) => {
       await theAI(ruled('wrong', 'You said nothing of a person.'));
       await read(prompt, 'it is a force', 'Not right');
+      await more();
       ensure((await button('I was wrong').count()) === 0, 'a wrong answer was to concede');
       await step();
       await button('I was right').press('Enter');
@@ -180,6 +189,7 @@ async (kit) => {
     },
     'Which is derived?': async () => {
       await slipping();
+      await more();
       await app.getByLabel('I am guessing').press('Space');
       await step();
       const sent = app.waitForRequest('**/v1/study/answers');
@@ -239,7 +249,10 @@ async (kit) => {
   for (let turn = 1; turn <= 10; turn++) {
     await see(`Question ${turn} of 10`);
     const prompt = await app.locator('#question').innerText();
+    const stood = await top();
     await answers[prompt](prompt);
+    const stands = await top();
+    ensure(prompt !== await app.locator('#question').innerText() || stands === stood, `the question moved from ${stood} to ${stands}`);
     prompts[turn] = prompt;
     if (turn === 1) await app.screenshot({ path: `${videos}/verdict-1280.png` });
     await goOn();
