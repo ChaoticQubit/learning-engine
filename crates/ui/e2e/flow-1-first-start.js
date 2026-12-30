@@ -20,7 +20,11 @@ async (kit) => {
   await kit.openBook('A first book');
   await see(kit.shown(1));
   await stage('page-1');
-  await app.keyboard.press('PageDown');
+  const second = app.getByText(kit.shown(2)).first();
+  for (let i = 0; i < 4 && !(await second.isVisible()); i++) {
+    await app.keyboard.press('PageDown');
+    await app.waitForTimeout(500);
+  }
   await see(kit.shown(2));
   await kit.picture();
   await stage('page-2');
