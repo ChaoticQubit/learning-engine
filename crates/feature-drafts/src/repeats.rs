@@ -59,9 +59,12 @@ impl Known {
         Self(questions.iter().map(Entry::new).collect())
     }
 
-    pub(crate) fn repeats(&self, content: &Content) -> bool {
+    /// The positions of all that `content` repeats, in the order they came.
+    pub(crate) fn repeated(&self, content: &Content) -> Vec<usize> {
         let new = Entry::new(content);
-        self.0.iter().any(|known| known.repeats(&new))
+        let entries = self.0.iter().enumerate();
+        let same = entries.filter(|(_, known)| known.repeats(&new));
+        same.map(|(at, _)| at).collect()
     }
 
     pub(crate) fn add(&mut self, content: &Content) {

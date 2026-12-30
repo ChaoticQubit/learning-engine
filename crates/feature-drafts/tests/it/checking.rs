@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use contract::{Content, TypedContent};
+use contract::Content;
 use feature_drafts::{Book, Drafts, DraftsError};
 use gateway_model::{Leeway, ModelError, Shape};
 use serde_json::{Value, json};
 use testkit::ScriptedModel;
 
-use crate::scripted::{PASSAGE, Said, faultless, material, quote, reply, said, typed, wish};
+use crate::scripted::{PASSAGE, Said, faultless, held, material, quote, reply, said, typed, wish};
 
 fn answering(answer: &str) -> Said {
     said(json!({"why": "", "answer": answer, "stated": "yes"}))
@@ -192,14 +192,6 @@ async fn a_model_that_fails_in_a_check_is_an_error_when_nothing_is_there() {
     let model = Arc::new(ScriptedModel::saying([written(fly_wheel()), gone]));
     let (_, done) = wished(&model, &[]).await;
     assert_eq!(done, Err(DraftsError::Model(ModelError::Unreachable)));
-}
-
-fn held(prompt: &str, answer: &str) -> Content {
-    Content::Typed(TypedContent {
-        prompt: prompt.into(),
-        accepted: vec![answer.into()],
-        wrong: Vec::new(),
-    })
 }
 
 #[tokio::test]
