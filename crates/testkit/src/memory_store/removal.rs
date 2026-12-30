@@ -1,4 +1,4 @@
-use contract::{CaptureId, Scope};
+use contract::{BookId, CaptureId, Scope};
 use gateway_store::{ContentHash, StoreError};
 
 use super::store::{State, find, owned};
@@ -14,6 +14,36 @@ pub(super) fn video(state: &mut State, scope: &Scope, video: CaptureId) -> Resul
     state.video_pages.retain(|(of, _), _| *of != video);
     state.videos.remove(&video);
     unused_file(state, scope, hash);
+    Ok(())
+}
+
+pub(super) fn book(state: &mut State, scope: &Scope, id: BookId) -> Result<(), StoreError> {
+    let hash = find(&state.books, scope, &id)
+        .ok_or(StoreError::NotFound)?
+        .hash();
+    let videos: Vec<(CaptureId, ContentHash)> = owned(&state.videos, scope)
+        .filter(|video| video.book == id)
+        .map(|video| (video.id, video.hash))
+        .collect();
+    state
+        .questions
+        .retain(|_, (_, question)| question.book != Some(id));
+    let asked = &state.questions;
+    state
+        .answers
+        .retain(|_, (_, answer)| asked.contains_key(&answer.question));
+    state
+        .memories
+        .retain(|question, _| asked.contains_key(question));
+    state.marks.retain(|_, (_, held)| !held.is_of(id));
+    state.books.remove(&id);
+    for &(of, _) in &videos {
+        state.video_pages.retain(|(video, _), _| *video != of);
+        state.videos.remove(&of);
+    }
+    for hash in videos.into_iter().map(|(_, hash)| hash).chain([hash]) {
+        unused_file(state, scope, hash);
+    }
     Ok(())
 }
 

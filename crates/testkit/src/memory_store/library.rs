@@ -10,6 +10,7 @@ use gateway_store::{
 
 use super::MemoryStore;
 use super::jobs::add_jobs;
+use super::removal;
 use super::store::{State, find, known, owned};
 
 /// A book and its pages, which together are its content, and its labels
@@ -129,6 +130,10 @@ impl LibraryStore for MemoryStore {
         self.keep(scope, book, |shelved| {
             shelved.sections = Some(sections.to_vec());
         })
+    }
+
+    async fn remove_book(&self, scope: &Scope, id: BookId) -> Result<(), StoreError> {
+        self.step(|state| removal::book(state, scope, id))
     }
 
     async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {

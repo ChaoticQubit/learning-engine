@@ -12,6 +12,7 @@ use crate::jobs::add_jobs;
 use crate::labels;
 use crate::open::{READ, WRITE};
 use crate::record::{all, blob, column, exists, id, known, of_learner, one, owner, require, run};
+use crate::removal;
 use crate::sections;
 use crate::unfilled;
 
@@ -98,6 +99,10 @@ impl LibraryStore for SqliteStore {
         self.step(WRITE, |connection| {
             sections::keep(connection, scope, book, sections)
         })
+    }
+
+    async fn remove_book(&self, scope: &Scope, id: BookId) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| removal::book(connection, scope, id))
     }
 
     async fn unfilled(&self) -> Result<Vec<Unfilled>, StoreError> {
