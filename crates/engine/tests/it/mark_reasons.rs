@@ -6,7 +6,7 @@ use testkit::ScriptedModel;
 use testkit::samples::scope;
 
 use crate::mark_app::{App, LINE};
-use crate::mark_replies::{Reply, good, nothing, wished};
+use crate::mark_replies::{Reply, but_the_first, nothing, wished};
 use crate::marked_book::Marked;
 
 /// A question whose proof stands nowhere in the passage.
@@ -30,8 +30,8 @@ impl App {
 
 /// The reason of the first mark when every try of it gets `reply`.
 async fn reason_for(reply: fn() -> Reply) -> Vec<String> {
-    let [_, second, third] = good();
-    let replies = [reply(), reply(), reply(), second, third];
+    let every = || [reply(), reply(), reply()];
+    let replies = but_the_first(every(), every());
     wished(replies, [3, 3, 2, 1]).await.reasons().await
 }
 

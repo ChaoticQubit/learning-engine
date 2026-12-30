@@ -18,7 +18,11 @@ pub(super) struct Input {
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(super) struct Progress {
     pub(super) marks: Vec<HighlightId>,
+    /// How many marks are settled, with a question or without one.
     pub(super) done: usize,
+    /// The marks thrown out once, which are asked once more after all others.
+    #[serde(default)]
+    pub(super) again: Vec<HighlightId>,
     pub(super) without: Vec<Without>,
     /// The learner is being served, and the next mark waits for that.
     pub(super) waiting: bool,
@@ -31,6 +35,38 @@ pub(super) struct Progress {
 pub(super) struct Without {
     pub(super) mark: HighlightId,
     pub(super) why: String,
+}
+
+impl Progress {
+    /// The mark to ask about now: each in its turn, then those thrown out.
+    pub(super) fn next(&self) -> Option<HighlightId> {
+        let fresh = self.marks.get(self.done + self.again.len());
+        fresh.or_else(|| self.again.first()).copied()
+    }
+
+    fn is_second_try(&self) -> bool {
+        self.done + self.again.len() >= self.marks.len()
+    }
+
+    /// The mark of [`Self::next`] is done with.
+    pub(super) fn settle(&mut self) {
+        assert!(self.done < self.marks.len(), "no mark is left to settle");
+        if self.is_second_try() {
+            self.again.remove(0);
+        }
+        self.done += 1;
+    }
+
+    /// The mark of [`Self::next`] gave nothing: it is asked once more, and
+    /// told so only after that.
+    pub(super) fn none(&mut self, mark: HighlightId, why: String) {
+        if self.is_second_try() {
+            self.without.push(Without { mark, why });
+            self.settle();
+        } else {
+            self.again.push(mark);
+        }
+    }
 }
 
 pub(super) fn kind() -> TaskKind {
