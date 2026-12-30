@@ -83,6 +83,57 @@ fn a_short_form_the_passage_gives_is_accepted_as_well() {
     assert_eq!(made, Ok(expected));
 }
 
+/// What stands before the verb of a passage, an answer in it, and the short
+/// form that is accepted beside the answer.
+const SHORT_FORMS: &[(&str, &str, &str)] = &[
+    ("A light emitting diode (LED)", "diode", ""),
+    ("A light emitting diode (LED)", "emitting diode", ""),
+    ("A double diode (DD)", "diode", ""),
+    ("A photodiode (PD)", "diode", ""),
+    (
+        "\u{130}: a light emitting diode (LED)",
+        "light emitting diode",
+        "LED",
+    ),
+    (
+        "A light-emitting\ndiode ( LED )",
+        "Light emitting diode",
+        "LED",
+    ),
+    (
+        "A disc (new) of light emitting diodes (LEDs)",
+        "light emitting diodes",
+        "LEDs",
+    ),
+    (
+        "The hypertext markup language (HTML)",
+        "hypertext markup language",
+        "HTML",
+    ),
+    (
+        "The hypertext markup language (HTML)",
+        "markup language",
+        "",
+    ),
+    (
+        "An elastic compute cloud (EC2)",
+        "elastic compute cloud",
+        "EC2",
+    ),
+];
+
+#[test]
+fn a_short_form_is_accepted_only_for_the_whole_of_its_long_form() {
+    for &(before, answer, short) in SHORT_FORMS {
+        let passage = format!("{before} is read by the drive.");
+        let accepted = match answered(&passage, "What is it?", answer) {
+            Ok(Content::Typed(typed)) => typed.accepted[1..].join(" "),
+            other => panic!("one typed question, not {other:?}"),
+        };
+        assert_eq!(accepted, short, "{answer} in {before}");
+    }
+}
+
 #[test]
 fn a_gap_for_more_than_four_words_is_dropped() {
     let gap = json!({
