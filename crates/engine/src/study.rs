@@ -60,7 +60,8 @@ impl Study {
 
     pub async fn cards(&self, scope: &Scope, limit: u32) -> Result<StudyCards, EngineError> {
         let cards = self.inner.cards(scope, self.clock.now(), limit).await?;
-        self.warming.opened(*scope, &cards, self.judge.as_ref());
+        self.warming
+            .opened(*scope, &cards.cards, self.judge.as_ref());
         Ok(cards)
     }
 
@@ -69,7 +70,10 @@ impl Study {
         let chosen = self.library.parts(scope, &asked.scope).await?;
         let limit = asked.limit.unwrap_or(CARDS_OF_A_ROUND);
         let now = self.clock.now();
-        Ok(self.inner.round(scope, now, &chosen, limit).await?)
+        let round = self.inner.round(scope, now, &chosen, limit).await?;
+        self.warming
+            .opened(*scope, &round.cards, self.judge.as_ref());
+        Ok(round)
     }
 
     pub async fn score(&self, scope: &Scope, book: BookId) -> Result<BookScore, EngineError> {

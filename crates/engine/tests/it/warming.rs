@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use contract::{ChoiceContent, Content, Grade, NewQuestion, Scope};
+use contract::{ChoiceContent, Content, Grade, NewQuestion, RoundRequest, Scope, StudyScope};
 use engine::Engine;
 use testkit::ScriptedModel;
 use testkit::samples::{id, scope};
@@ -60,6 +60,20 @@ async fn opening_a_session_with_a_typed_question_loads_the_judge() {
     let model = Arc::new(ScriptedModel::default());
     let (_dir, engine) = studying(&model).await;
     assert_eq!(open(&engine, &scope(1)).await, 1);
+    assert_eq!(model.loads(), 1);
+}
+
+#[tokio::test]
+async fn a_round_the_learner_chose_loads_the_judge_too() {
+    let model = Arc::new(ScriptedModel::default());
+    let (_dir, engine) = studying(&model).await;
+    let everything = RoundRequest {
+        scope: StudyScope::default(),
+        limit: None,
+    };
+    let round = engine.study().round(&scope(1), &everything).await;
+    settle().await;
+    assert_eq!(round.expect("a round").cards.len(), 1);
     assert_eq!(model.loads(), 1);
 }
 
