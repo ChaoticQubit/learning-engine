@@ -10,6 +10,7 @@ use gateway_model::Model;
 use gateway_store::Store;
 
 use crate::lines::Lines;
+use crate::warming::Warming;
 use crate::{Clock, EngineError};
 
 const CARDS_OF_A_ROUND: u32 = 20;
@@ -26,6 +27,7 @@ pub struct Study {
     pub(crate) rulings: Lines,
     /// Who is saving an answer: what is read of the log stays true until saved.
     pub(crate) saving: Lines,
+    warming: Warming,
 }
 
 impl Study {
@@ -38,6 +40,7 @@ impl Study {
             judge: None,
             rulings: Lines::default(),
             saving: Lines::default(),
+            warming: Warming::default(),
         }
     }
 
@@ -50,11 +53,16 @@ impl Study {
 
     pub async fn answer(&self, scope: &Scope, reply: &Reply) -> Result<Verdict, EngineError> {
         let _saving = self.saving.wait(*scope).await;
-        Ok(self.inner.answer(scope, self.clock.now(), reply).await?)
+        let verdict = self.inner.answer(scope, self.clock.now(), reply).await?;
+        self.warming.keep(*scope, self.judge.as_ref());
+        Ok(verdict)
     }
 
     pub async fn cards(&self, scope: &Scope, limit: u32) -> Result<StudyCards, EngineError> {
-        Ok(self.inner.cards(scope, self.clock.now(), limit).await?)
+        let cards = self.inner.cards(scope, self.clock.now(), limit).await?;
+        self.warming
+            .opened(*scope, &cards.cards, self.judge.as_ref());
+        Ok(cards)
     }
 
     /// The cards of what the learner chose to practise now.
@@ -62,7 +70,10 @@ impl Study {
         let chosen = self.library.parts(scope, &asked.scope).await?;
         let limit = asked.limit.unwrap_or(CARDS_OF_A_ROUND);
         let now = self.clock.now();
-        Ok(self.inner.round(scope, now, &chosen, limit).await?)
+        let round = self.inner.round(scope, now, &chosen, limit).await?;
+        self.warming
+            .opened(*scope, &round.cards, self.judge.as_ref());
+        Ok(round)
     }
 
     pub async fn score(&self, scope: &Scope, book: BookId) -> Result<BookScore, EngineError> {
