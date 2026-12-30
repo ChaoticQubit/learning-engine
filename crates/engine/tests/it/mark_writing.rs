@@ -8,11 +8,7 @@ use testkit::samples::{id, scope};
 use tokio::time::timeout;
 
 use crate::mark_app::{App, far};
-use crate::mark_replies::{Reply, asked, good, held, nothing};
-
-fn agreeing(replies: impl IntoIterator<Item = Reply>) -> Arc<ScriptedModel> {
-    Arc::new(ScriptedModel::saying(replies).agreeing())
-}
+use crate::mark_replies::{agreeing, asked, good, held, nothing, wished};
 
 #[tokio::test]
 async fn every_kept_mark_gets_active_questions_that_name_it() {
@@ -67,9 +63,7 @@ async fn a_mark_that_a_question_names_already_is_not_asked_about() {
 async fn a_mark_with_no_good_question_is_kept_so_and_tried_only_when_asked_again() {
     let [first, second, third] = good();
     let replies = [nothing(), nothing(), nothing(), second, third, first];
-    let app = App::new(&agreeing(replies)).await;
-    app.start().await;
-    app.finishes([3, 3, 2, 1]).await;
+    let app = wished(replies, [3, 3, 2, 1]).await;
     app.asks_again([1, 1, 1, 0]).await;
 }
 

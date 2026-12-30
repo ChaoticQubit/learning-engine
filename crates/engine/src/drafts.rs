@@ -5,14 +5,14 @@ use contract::{
     BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, Place,
     QuestionState, Scope, Wanted,
 };
-use feature_drafts::{Book, Coin, DraftsError, Material};
+use feature_drafts::{Book, Coin, DraftsError, Material, Thrown};
 use gateway_model::Model;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
 use crate::passage_material::{marked_material, material, one_of_any_kind};
-use crate::quoting::{Quoting, Sending};
+use crate::quoting::{Quoting, Sending, Taking};
 use crate::section_name::section_name;
 use crate::turns::{Turn, Turns};
 use crate::writing::Writing;
@@ -95,7 +95,7 @@ impl Drafts {
             material: self.placed(scope, book, place, material).await?,
             wanted,
             held: self.held(scope, book).await?,
-            turn: Some(turn),
+            turn,
         };
         let quoting = Quoting { book, page, view };
         Ok(writing(model, wish, quoting, until))
@@ -107,7 +107,7 @@ impl Drafts {
         &self,
         scope: &Scope,
         run: MarkedRun<'_>,
-    ) -> Result<Vec<NewQuestion>, EngineError> {
+    ) -> Result<Tried, EngineError> {
         let model = self.model.clone().ok_or_else(no_model)?;
         let until = Instant::now() + LONGEST_REQUEST;
         let MarkedRun {
@@ -121,14 +121,23 @@ impl Drafts {
         let material = marked_material(page, &view, ranges, title)?;
         let character = ranges[0].start();
         let place = Place { page, character };
-        let wish = Wished {
-            material: self.placed(scope, book, place, material).await?,
-            wanted: one_of_any_kind(),
-            held: held.to_vec(),
-            turn: None,
+        let material = self.placed(scope, book, place, material).await?;
+        let mut taking = Taking {
+            quoting: Quoting { book, page, view },
+            made: Vec::new(),
+            furthest: None,
         };
-        let quoting = Quoting { book, page, view };
-        collect(writing(model, wish, quoting, until)).await
+        let drafts = feature_drafts::Drafts::new(model, coin());
+        let asked = Book { questions: held };
+        let writing = drafts.write(&material, one_of_any_kind(), asked, &mut taking);
+        let done = timeout_at(until, writing).await;
+        match done.map_err(|_| slow()).and_then(|done| Ok(done?)) {
+            Err(why) if taking.made.is_empty() => Err(why),
+            _ => Ok(Tried {
+                questions: taking.made,
+                furthest: taking.furthest.unwrap_or(Thrown::NoneProposed),
+            }),
+        }
     }
 
     /// Whether a request of the learner for questions is being served.
@@ -195,13 +204,20 @@ pub(crate) struct MarkedRun<'a> {
     pub(crate) held: &'a [Content],
 }
 
+/// What the model brought about one run of ranges.
+pub(crate) struct Tried {
+    pub(crate) questions: Vec<NewQuestion>,
+    /// The furthest check that threw a proposed question out.
+    pub(crate) furthest: Thrown,
+}
+
 /// What one request is written from and for.
 struct Wished {
     material: Material,
     wanted: Wanted,
     held: Vec<Content>,
     /// Given back when the writing ends.
-    turn: Option<Turn>,
+    turn: Turn,
 }
 
 fn writing(model: Arc<dyn Model>, wish: Wished, quoting: Quoting, until: Instant) -> Writing {
