@@ -1,6 +1,7 @@
 use std::fmt;
 
 use gateway_store::StoreError;
+use tokio::task::JoinError;
 
 /// Why a run ended before its video was read to the end.
 #[derive(Debug)]
@@ -19,12 +20,19 @@ impl From<StoreError> for Halt {
     fn from(why: StoreError) -> Self {
         match why {
             StoreError::ClaimLost => Self::Lost,
-            why => Self::Failed(why.to_string()),
+            StoreError::Unavailable(_) => Self::Failed("the database is not available".to_owned()),
+            _ => Self::Failed("the database refused a step of the reading".to_owned()),
         }
     }
 }
 
 impl Halt {
+    /// A step that broke off. What it says on the way out can hold text of a
+    /// page, so none of it is kept.
+    pub(crate) fn crashed(_: JoinError) -> Self {
+        Self::Failed("a step of the reading broke off".to_owned())
+    }
+
     pub(crate) fn failed(why: impl fmt::Display) -> Self {
         Self::Failed(why.to_string())
     }

@@ -27,6 +27,8 @@ pub(crate) enum Then {
     /// The run of this claim ends just before the learner has it read on.
     End(Claim),
     RemoveBook,
+    /// The database says why it refuses this one write.
+    Break,
 }
 
 /// The store of a world, on which something happens at one write.
@@ -65,6 +67,7 @@ impl Fuse {
         }
         match self.then {
             Then::Die | Then::End(_) => {}
+            Then::Break => return Err(StoreError::Unavailable("words of a page".to_owned())),
             Then::Steal => self.steal().await?,
             Then::Stop | Then::StopThenTakeUp => {
                 let capture = self.world.capture();

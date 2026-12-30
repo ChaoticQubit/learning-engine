@@ -32,7 +32,7 @@ impl<I: Send + 'static, T: Send + 'static> Two<I, T> {
             self.running.push_back(spawn_blocking(move || work(item)));
         }
         match self.running.pop_front() {
-            Some(running) => running.await.map(Some).map_err(Halt::failed),
+            Some(running) => running.await.map(Some).map_err(Halt::crashed),
             None => Ok(None),
         }
     }
