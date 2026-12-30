@@ -37,7 +37,7 @@ pub trait MarkStore: Send + Sync {
 
     /// Keeps what became of one page of a video, all or nothing. The waiting
     /// marks that this page gave before are replaced; kept and removed ones
-    /// stay. Which marks are added is what [`unsaved`](crate::unsaved) says.
+    /// stay, and so does one that a question names. Which marks are added is what [`unsaved`](crate::unsaved) says.
     /// `Duplicate` for the id of a mark of another page or learner.
     async fn keep_page(
         &self,
@@ -67,7 +67,7 @@ pub trait MarkStore: Send + Sync {
     ) -> Result<(), StoreError>;
 
     /// Removes the video, its pages, its waiting marks and its file if nothing
-    /// else uses it. Kept and removed marks stay, without a video. `NotFound`
-    /// for an unknown video.
+    /// else uses it. Kept and removed marks and those a question names stay,
+    /// without a video. `NotFound` for an unknown video.
     async fn remove_video(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError>;
 }

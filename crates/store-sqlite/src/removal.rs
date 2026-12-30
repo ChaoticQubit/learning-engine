@@ -16,7 +16,8 @@ pub(crate) fn video(
     let (tenant, learner) = owner(scope);
     let statements = [
         "DELETE FROM marks WHERE tenant = ?1 AND learner = ?2 AND video = ?3
-         AND state = 'waiting'",
+         AND state = 'waiting' AND id NOT IN
+         (SELECT mark FROM questions WHERE mark IS NOT NULL)",
         "UPDATE marks SET video = NULL, number = NULL
          WHERE tenant = ?1 AND learner = ?2 AND video = ?3",
         "DELETE FROM video_pages WHERE tenant = ?1 AND learner = ?2 AND video = ?3",

@@ -1,13 +1,16 @@
-use contract::{BookId, CaptureId, Scope};
+use std::collections::BTreeSet;
+
+use contract::{BookId, CaptureId, HighlightId, Scope};
 use gateway_store::{ContentHash, StoreError};
 
+use super::marks::HeldMark;
 use super::store::{State, find, owned};
 
 pub(super) fn video(state: &mut State, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
     let hash = find(&state.videos, scope, &video)
         .ok_or(StoreError::NotFound)?
         .hash;
-    state.marks.retain(|_, (_, held)| !held.waits_from(video));
+    drop_waiting(state, |held| held.waits_from(video));
     for (_, held) in state.marks.values_mut() {
         held.forget(video);
     }
@@ -45,6 +48,16 @@ pub(super) fn book(state: &mut State, scope: &Scope, id: BookId) -> Result<(), S
         unused_file(state, scope, hash);
     }
     Ok(())
+}
+
+/// Drops the waiting marks that `replaced` picks, but none that a question
+/// names.
+pub(super) fn drop_waiting(state: &mut State, replaced: impl Fn(&HeldMark) -> bool) {
+    let questions = state.questions.values();
+    let named: BTreeSet<HighlightId> = questions.filter_map(|(_, one)| one.mark).collect();
+    state
+        .marks
+        .retain(|id, (_, held)| named.contains(id) || !replaced(held));
 }
 
 /// Removes the file unless a book or a video of the learner still names it.

@@ -17,7 +17,8 @@ pub(crate) fn keep(
     let (tenant, learner) = owner(scope);
     let number = filmed.number();
     let replaced = "DELETE FROM marks WHERE tenant = ?1 AND learner = ?2
-                    AND video = ?3 AND number = ?4 AND state = 'waiting'";
+                    AND video = ?3 AND number = ?4 AND state = 'waiting'
+                    AND id NOT IN (SELECT mark FROM questions WHERE mark IS NOT NULL)";
     let values = params![tenant, learner, blob(video.id), number];
     run(connection, replaced, values)?;
     let sql = "INSERT OR REPLACE INTO video_pages

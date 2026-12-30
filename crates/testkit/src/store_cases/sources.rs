@@ -4,13 +4,15 @@ use contract::{BookId, HighlightId};
 use gateway_store::{Question, Store, StoreError};
 
 use super::case::{Case, Outcome, Why, cases, equal, mine, other, refused};
-use super::marks::with_one_mark;
+use super::marks::{keep, with_one_mark};
 use crate::samples;
 
 pub(super) fn cases() -> Vec<Case> {
     cases![
         a_question_names_the_mark_it_came_from,
         a_question_names_only_a_mark_of_its_book,
+        a_mark_that_a_question_names_is_not_dropped,
+        removing_a_book_leaves_the_questions_of_others,
     ]
 }
 
@@ -28,11 +30,18 @@ fn from_mark(number: u128, book: Option<BookId>, mark: HighlightId) -> Question 
     }
 }
 
-async fn a_question_names_the_mark_it_came_from(store: Arc<dyn Store>) -> Outcome {
-    let (book, mark) = marked(&*store).await?;
+/// Saves the question 1 about the mark of `marked`.
+async fn asked(store: &dyn Store) -> Result<(BookId, HighlightId, Question), Why> {
+    let (book, mark) = marked(store).await?;
     let question = from_mark(1, Some(book), mark);
     let questions = std::slice::from_ref(&question);
     store.add_questions(&mine(), questions, &[]).await?;
+    Ok((book, mark, question))
+}
+
+async fn a_question_names_the_mark_it_came_from(store: Arc<dyn Store>) -> Outcome {
+    let (_, _, question) = asked(&*store).await?;
+    let questions = std::slice::from_ref(&question);
     store.add_questions(&mine(), questions, &[]).await?;
     let without = Question {
         mark: None,
@@ -66,4 +75,32 @@ async fn a_question_names_only_a_mark_of_its_book(store: Arc<dyn Store>) -> Outc
     refused(added, &StoreError::NotFound, "my mark for another learner")?;
     equal(store.question(&mine(), good.id).await?, None, "none saved")?;
     equal(store.jobs(&mine()).await?, Vec::new(), "no job")
+}
+
+async fn a_mark_that_a_question_names_is_not_dropped(store: Arc<dyn Store>) -> Outcome {
+    let (book, mark, _) = asked(&*store).await?;
+    let video = samples::video(1, book).id;
+    keep(&*store, video, 0, 3, &[]).await?;
+    equal(named(&*store, book).await?, vec![mark], "read again")?;
+    store.remove_video(&mine(), video).await?;
+    equal(named(&*store, book).await?, vec![mark], "without its video")
+}
+
+/// The ids of the marks of my book.
+async fn named(store: &dyn Store, book: BookId) -> Result<Vec<HighlightId>, StoreError> {
+    let marks = store.marks(&mine(), book).await?;
+    Ok(marks.iter().map(|mark| mark.found.id).collect())
+}
+
+async fn removing_a_book_leaves_the_questions_of_others(store: Arc<dyn Store>) -> Outcome {
+    let (book, _) = marked(&*store).await?;
+    let theirs = Question {
+        book: Some(book),
+        ..samples::question(1)
+    };
+    let questions = std::slice::from_ref(&theirs);
+    store.add_questions(&other(), questions, &[]).await?;
+    store.remove_book(&mine(), book).await?;
+    let kept = store.question(&other(), theirs.id).await?;
+    equal(kept, Some(theirs), "the question of another learner")
 }

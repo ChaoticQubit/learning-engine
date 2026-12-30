@@ -145,9 +145,9 @@ fn keep_page(
         .ok_or(StoreError::NotFound)?
         .book;
     let number = filmed.number();
-    state
-        .marks
-        .retain(|_, (_, held)| !(held.waits_from(video) && held.number == Some(number)));
+    removal::drop_waiting(state, |held| {
+        held.waits_from(video) && held.number == Some(number)
+    });
     let kept = VideoPage {
         number,
         page: filmed.page(),
