@@ -1,5 +1,5 @@
 // Run on a program with an empty data folder. Settings for compose.sh:
-// { base, pdf, videos }. `pdf` has running text in the upper half of page
+// { base, pdf, videos, shots }. `pdf` has running text in the upper half of page
 // `number`. The program has no model: what the AI says is put in its place.
 async (kit) => {
   const { app, ensure, button, heading } = kit;
@@ -8,6 +8,7 @@ async (kit) => {
   const see = (text) => app.getByText(text).first().waitFor({ timeout: 60000 });
   const typed = (prompt, accepted) => ({ format: 'typed', prompt, accepted: [accepted], wrong: [] });
   const contents = [
+    { format: 'choice', prompt: 'Which is a base unit?', options: ['the second', 'the joule'], right: 0 },
     typed('Which unit measures a plane angle?', 'radian'),
     { ...typed('How many derived units have special names?', '22'), wrong: ['29'] },
     { ...typed('How many base units are there?', '7'), wrong: ['8'] },
@@ -90,7 +91,37 @@ async (kit) => {
     await asked(prompt);
     await see(words);
   };
+  // The same screen as a phone and a desk show it, by day and by night.
+  const everywhere = async (name) => {
+    for (const [width, height] of [[1280, 800], [390, 844]]) {
+      for (const scheme of ['light', 'dark']) {
+        await app.setViewportSize({ width, height });
+        await app.emulateMedia({ colorScheme: scheme });
+        await step();
+        const wide = await app.evaluate(() => document.documentElement.scrollWidth);
+        ensure(wide <= width, `${name}: the screen is ${wide} wide in ${width}`);
+        if (kit.settings.shots) await app.screenshot({ path: `${kit.settings.shots}-${name}-${width}-${scheme}.png`, fullPage: true });
+      }
+    }
+    await app.setViewportSize({ width: 1280, height: 800 });
+    await app.emulateMedia({ colorScheme: 'light' });
+  };
+  const guessing = () => app.getByLabel('I am guessing').press('Space');
   const answers = {
+    'Which is a base unit?': async (prompt) => {
+      await guessing();
+      await step();
+      await app.keyboard.press('1');
+      await heading('Right, but a guess');
+      await asked(prompt);
+      await announced('Right, but a guess.');
+      await see('Lucky step. We come back.');
+      await see(/^Back in 1[01] minutes$/);
+      ensure((await app.locator('.answered .yes').innerText()).includes('the second'), 'the option taken is not shown as right');
+      ensure((await app.locator('.answered .no').count()) === 0, 'a right option was shown as wrong');
+      ensure((await button('I was right').count()) === 0, 'a right guess was to overrule');
+      await everywhere('guess');
+    },
     'Why is the radian a derived unit?': async (prompt) => {
       await theAI(ruled('right', 'You named the ratio of lengths.'));
       await read(prompt, 'one length over another', 'Right');
@@ -189,7 +220,7 @@ async (kit) => {
     },
     'Which is derived?': async () => {
       await slipping();
-      await app.getByLabel('I am guessing').press('Space');
+      await guessing();
       await step();
       const sent = app.waitForRequest('**/v1/study/answers');
       await app.keyboard.press('1');
@@ -241,11 +272,11 @@ async (kit) => {
   }, contents);
 
   await app.getByRole('link', { name: 'Today', exact: true }).press('Enter');
-  await see('Ten stops today');
+  await see('Eleven stops today');
   await step();
   await app.getByRole('link', { name: 'Set off', exact: true }).press('Enter');
-  for (let turn = 1; turn <= 10; turn++) {
-    await see(`Question ${turn} of 10`);
+  for (let turn = 1; turn <= 11; turn++) {
+    await see(`Question ${turn} of 11`);
     const prompt = await app.locator('#question').innerText();
     const stood = await top();
     await answers[prompt](prompt);
@@ -257,6 +288,10 @@ async (kit) => {
   }
   await heading('Done for now');
   await app.locator('.results').getByText('Partly right').waitFor();
+  await app.locator('.results').getByText('Right, but a guess').waitFor();
+  await see('Guessed right: 1');
+  const counts = await app.locator('.counts').innerText();
+  await everywhere('end');
   await app.screenshot({ path: `${videos}/done-1280.png`, fullPage: true });
   const summary = await app.locator('.study').innerText();
   await step();
@@ -267,5 +302,5 @@ async (kit) => {
   await app.setViewportSize({ width: 390, height: 844 });
   await app.emulateMedia({ colorScheme: 'dark' });
   await step();
-  return { prompts, summary };
+  return { prompts, summary, counts };
 }

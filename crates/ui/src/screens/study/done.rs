@@ -32,7 +32,8 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
         if session.total() > 0 {
             Counts {
                 right: session.count(Some(Grade::Good)),
-                wrong: session.count(Some(Grade::Again)),
+                wrong: session.not_right(),
+                guessed: session.guessed(),
                 left: session.count(None),
             }
         }
@@ -62,17 +63,21 @@ pub(crate) fn Done(session: Signal<Session>) -> Element {
 fn ended(end: &Outcome) -> &'static str {
     match end.grade {
         _ if end.partly => Tone::Partly.title(),
+        _ if end.guessed => Tone::Guessed.title(),
         Some(_) => Tone::Wrong.title(),
         None => "Not counted",
     }
 }
 
 #[component]
-fn Counts(right: usize, wrong: usize, left: usize) -> Element {
+fn Counts(right: usize, wrong: usize, guessed: usize, left: usize) -> Element {
     rsx! {
         p { class: "counts",
             span { class: "good", "Right: {right}" }
             span { class: "bad", "Not right: {wrong}" }
+            if guessed > 0 {
+                span { class: "guessed", "Guessed right: {guessed}" }
+            }
             if left > 0 {
                 span { "Left out: {left}" }
             }

@@ -24,6 +24,7 @@ pub fn marked_line(tone: Tone) -> &'static str {
         Tone::Right => "Lit. I felt that one.",
         Tone::Partly => "Half lit. We come back.",
         Tone::Wrong => "Dark for now. We come back.",
+        Tone::Guessed => "Lucky step. We come back.",
     }
 }
 

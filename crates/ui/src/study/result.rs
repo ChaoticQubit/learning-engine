@@ -9,12 +9,17 @@ use crate::study::when::when;
 pub enum Tone {
     Right,
     Partly,
+    /// Right, and given as a guess, so it counts as forgotten.
+    Guessed,
     Wrong,
 }
 
 impl Tone {
     pub fn of(verdict: &Verdict) -> Self {
         let ruling = verdict.reading.as_ref().map(|reading| reading.ruling);
+        if verdict.right_guess {
+            return Self::Guessed;
+        }
         match (ruling, verdict.grade) {
             (Some(Ruling::Partly), _) => Self::Partly,
             (_, Grade::Good) => Self::Right,
@@ -27,6 +32,7 @@ impl Tone {
             Self::Right => "Right",
             Self::Partly => "Partly right",
             Self::Wrong => "Not right",
+            Self::Guessed => "Right, but a guess",
         }
     }
 
@@ -36,6 +42,7 @@ impl Tone {
             Self::Right => "good",
             Self::Partly => "partly",
             Self::Wrong => "bad",
+            Self::Guessed => "guessed",
         }
     }
 
@@ -43,14 +50,14 @@ impl Tone {
     pub fn light(self) -> Light {
         match self {
             Self::Right => Light::Lit,
-            Self::Partly | Self::Wrong => Light::Out,
+            Self::Partly | Self::Wrong | Self::Guessed => Light::Out,
         }
     }
 
     pub fn mood(self) -> Mood {
         match self {
             Self::Right => Mood::Glad,
-            Self::Partly => Mood::Idle,
+            Self::Partly | Self::Guessed => Mood::Idle,
             Self::Wrong => Mood::Sad,
         }
     }
