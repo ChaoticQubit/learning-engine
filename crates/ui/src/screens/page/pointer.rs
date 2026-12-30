@@ -86,9 +86,8 @@ impl Pointer {
     /// The browser took the pointer, to scroll.
     pub(crate) fn cancel(&self) {
         self.timer.stop();
-        let mut finger = self.finger;
-        let next = finger.peek().cancel();
-        finger.set(next);
+        let next = self.finger.peek().cancel();
+        choose(self.reader, self.page, self.finger, next);
     }
 
     /// A finger that picks must not scroll with it.
