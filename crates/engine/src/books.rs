@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use contract::{
-    AddedBook, BookCard, BookId, BookView, CharRange, Code, LongestSide, PageIndex, PageView,
-    Quote, Scope, Section,
+    AddedBook, BookCard, BookId, BookView, CharRange, Code, LongestSide, PageIndex, PageSize,
+    PageView, Quote, Scope, Section,
 };
 use feature_library::{Library, LibraryError, OpenBook, quote};
 use gateway_pdf::{PdfError, PdfReader};
@@ -97,6 +97,11 @@ impl Books {
         let reading = blocking(move || Ok(runtime.block_on(library.fill_old_books())?));
         let failed = reading.await?.into_iter();
         Ok(failed.map(|(book, why)| (book, why.to_string())).collect())
+    }
+
+    /// The size of every page, in page order.
+    pub async fn sizes(&self, scope: &Scope, book: BookId) -> Result<Vec<PageSize>, EngineError> {
+        self.on_open(scope, book, OpenBook::sizes).await
     }
 
     pub async fn page(

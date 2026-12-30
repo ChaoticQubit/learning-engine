@@ -1,8 +1,9 @@
 use async_trait::async_trait;
 use contract::{
     AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange,
-    DraftQuestions, DraftsRequest, Judgement, ModelState, NewQuestion, PageIndex, PageView,
-    QuestionCard, QuestionId, Quote, Reply, Round, RoundRequest, Section, StudyCards, Verdict,
+    DraftQuestions, DraftsRequest, Judgement, ModelState, NewQuestion, PageIndex, PageSize,
+    PageView, QuestionCard, QuestionId, Quote, Reply, Round, RoundRequest, Section, StudyCards,
+    Verdict,
 };
 
 use crate::error::BackendError;
@@ -19,6 +20,8 @@ pub trait Backend {
     /// The table of contents of a book, flat and in tree order.
     async fn sections(&self, book: BookId) -> Result<Vec<Section>, BackendError>;
     async fn round(&self, asked: &RoundRequest) -> Result<Round, BackendError>;
+    /// The size of every page of a book, in page order.
+    async fn sizes(&self, book: BookId) -> Result<Vec<PageSize>, BackendError>;
     async fn score(&self, book: BookId) -> Result<BookScore, BackendError>;
     async fn page(&self, book: BookId, page: PageIndex) -> Result<PageView, BackendError>;
 

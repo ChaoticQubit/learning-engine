@@ -8,8 +8,8 @@ use async_trait::async_trait;
 use contract::{
     AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange, Code,
     DraftQuestions, DraftsRequest, ErrorBody, Grade, Judgement, ModelState, NewQuestion, PageIndex,
-    PageView, QuestionCard, QuestionId, Quote, Reading, Reply, Round, RoundRequest, Ruling,
-    Section, StudyCards, Verdict,
+    PageSize, PageView, QuestionCard, QuestionId, Quote, Reading, Reply, Round, RoundRequest,
+    Ruling, Section, StudyCards, Verdict,
 };
 use ui::{Backend, BackendError};
 
@@ -172,6 +172,7 @@ fake_backend! {
     fn sections(BookId) -> Vec<Section>;
     fn round(&RoundRequest) -> Round;
     fn labels(BookId) -> Vec<Option<String>>;
+    fn sizes(BookId) -> Vec<PageSize>;
     fn add_book(&str, Vec<u8>) -> AddedBook;
     fn books() -> Vec<BookCard>;
     fn book(BookId) -> BookView;

@@ -19,6 +19,10 @@ pub fn sections(of: BookId) -> String {
     format!("{}/sections", book(of))
 }
 
+pub fn sizes(of: BookId) -> String {
+    format!("{}/sizes", book(of))
+}
+
 pub fn labels(of: BookId) -> String {
     format!("{}/labels", book(of))
 }

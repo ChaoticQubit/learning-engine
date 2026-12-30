@@ -1,6 +1,6 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use contract::{AddedBook, BookCard, BookView, PageView, Quote};
+use contract::{AddedBook, BookCard, BookView, PageSize, PageView, Quote};
 use serde_json::json;
 
 use crate::App;
@@ -64,6 +64,18 @@ async fn a_picture_is_a_png_that_a_browser_may_keep() {
         );
         assert_eq!(picture.body[..4], *b"\x89PNG");
     }
+}
+
+#[tokio::test]
+async fn the_sizes_of_all_pages_come_at_once() {
+    let app = App::new();
+    let added = app.add_book("t", "a").await;
+    let path = format!("/v1/books/{}/sizes", added.book.id.uuid());
+    let sizes = app.get(&path).await;
+    assert_eq!(sizes.status, StatusCode::OK);
+    let sizes: Vec<PageSize> = serde_json::from_value(sizes.json()).expect("sizes");
+    assert_eq!(sizes.len(), 1);
+    assert!(sizes[0].width > 0.0 && sizes[0].height > 0.0);
 }
 
 #[tokio::test]
