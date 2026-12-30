@@ -6,9 +6,10 @@ use super::evidence::{Said, underline_evidence};
 use super::highlight::highlights;
 use super::ink::Ink;
 use super::limits::check;
+use super::margin::{MarginLines, margin_lines};
 use super::measure::measure_all;
 use super::numbers::paper;
-use super::reading::{Corners, Frame, PageWords, letter_of};
+use super::reading::{Corners, Frame, PageWords, Point, letter_of};
 use super::underline::{Run, underlines};
 use crate::CaptureError;
 
@@ -17,6 +18,7 @@ use crate::CaptureError;
 pub enum MarkKind {
     Underline,
     Highlight,
+    MarginLine,
 }
 
 /// A marked passage of a page.
@@ -37,15 +39,23 @@ pub fn find_marks(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<Vec<Mark
     let reads: Vec<_> = frames.iter().map(|f| read(f, page.count)).collect();
     let said: Vec<_> = reads.iter().flat_map(|r| r.under.iter().copied()).collect();
     let highlighted: Vec<_> = reads.iter().map(|r| r.highlighted.as_slice()).collect();
-    let marks = combine(underlines(&said, page.count), agreed(&highlighted))
-        .into_iter()
-        .filter(|(_, words, _)| !words.clone().all(|word| page.furniture.contains(&word)))
-        .map(|(kind, words, sure)| Mark {
-            kind,
-            outline: Outline::of(frames, &words),
-            words,
-            sure,
-        });
+    let beside: Vec<_> = reads.iter().map(|r| r.margin.runs.as_slice()).collect();
+    let marks = combine(
+        underlines(&said, page.count),
+        agreed(&highlighted),
+        agreed(&beside),
+    )
+    .into_iter()
+    .filter(|(_, words, _)| !words.clone().all(|word| page.furniture.contains(&word)))
+    .map(|(kind, words, sure)| Mark {
+        kind,
+        outline: match kind {
+            MarkKind::MarginLine => with_stroke(frames, &reads, &words),
+            _ => Outline::of(frames, &words),
+        },
+        words,
+        sure,
+    });
     Ok(marks.collect())
 }
 
@@ -54,6 +64,8 @@ pub fn find_marks(frames: &[Frame<'_>], page: &PageWords<'_>) -> Result<Vec<Mark
 pub struct Outline {
     pub frame: usize,
     pub words: Vec<Corners>,
+    /// The two ends of the stroke of a margin line.
+    pub stroke: Option<[Point; 2]>,
 }
 
 impl Outline {
@@ -62,6 +74,7 @@ impl Outline {
         let mut best = Self {
             frame: 0,
             words: Vec::new(),
+            stroke: None,
         };
         for (frame, shown) in frames.iter().enumerate() {
             let read = shown.lines.iter().flat_map(|line| &line.words);
@@ -72,7 +85,11 @@ impl Outline {
             inside.sort_by_key(|x| x.0);
             if inside.len() > best.words.len() {
                 let words = inside.into_iter().map(|x| x.1).collect();
-                best = Self { frame, words };
+                best = Self {
+                    frame,
+                    words,
+                    stroke: None,
+                };
             }
         }
         best
@@ -83,6 +100,27 @@ impl Outline {
 struct FrameRead {
     under: Vec<Said>,
     highlighted: Vec<Run>,
+    margin: MarginLines,
+}
+
+/// The outline on the frame that shows a stroke beside the words nearest to
+/// these, the first of those that are as near.
+fn with_stroke(frames: &[Frame<'_>], reads: &[FrameRead], words: &Range<u32>) -> Outline {
+    let shown = reads.iter().enumerate().flat_map(|(frame, read)| {
+        let strokes = read.margin.strokes.iter();
+        strokes.map(move |(beside, ends)| (frame, beside, *ends))
+    });
+    let near = shown.filter(|(_, beside, _)| beside.start < words.end && words.start < beside.end);
+    let apart =
+        |beside: &Range<u32>| beside.start.abs_diff(words.start) + beside.end.abs_diff(words.end);
+    match near.min_by_key(|(_, beside, _)| apart(beside)) {
+        Some((frame, _, ends)) => Outline {
+            frame,
+            stroke: Some(ends),
+            ..Outline::of(&frames[frame..=frame], words)
+        },
+        None => Outline::of(frames, words),
+    }
 }
 
 fn read(frame: &Frame<'_>, count: u32) -> FrameRead {
@@ -92,5 +130,6 @@ fn read(frame: &Frame<'_>, count: u32) -> FrameRead {
     FrameRead {
         under: underline_evidence(frame.lines, &measures),
         highlighted: highlights(frame.lines, &measures, count),
+        margin: margin_lines(&ink, &lines, frame.lines),
     }
 }
