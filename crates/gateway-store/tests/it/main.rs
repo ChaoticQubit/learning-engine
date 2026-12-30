@@ -143,6 +143,10 @@ impl JobStore for Fake {
         Ok(())
     }
 
+    async fn cancel(&self, _: &Scope, _: JobId) -> Result<(), StoreError> {
+        Ok(())
+    }
+
     async fn jobs(&self, _: &Scope) -> Result<Vec<Job>, StoreError> {
         Ok(Vec::new())
     }

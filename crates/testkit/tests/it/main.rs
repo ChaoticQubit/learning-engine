@@ -362,6 +362,10 @@ impl JobStore for Faulty {
         Ok(())
     }
 
+    async fn cancel(&self, scope: &Scope, id: JobId) -> Result<(), StoreError> {
+        self.real.cancel(&self.scope(scope), id).await
+    }
+
     async fn jobs(&self, scope: &Scope) -> Result<Vec<Job>, StoreError> {
         let jobs = self.real.jobs(&self.scope(scope)).await?;
         let jobs = jobs.into_iter().map(|job| self.counted(job)).collect();
