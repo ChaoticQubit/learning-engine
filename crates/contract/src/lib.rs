@@ -7,7 +7,9 @@ mod error;
 mod event;
 mod feature;
 mod id;
+mod label;
 mod longest_side;
+mod period;
 mod picture;
 mod picture_error;
 mod question;
@@ -34,7 +36,9 @@ pub use id::{
     AnswerId, BookId, CaptureId, ConceptId, HighlightId, Id, JobId, LearnerId, NoteId, QuestionId,
     TenantId, kind,
 };
+pub use label::{Label, LabelError};
 pub use longest_side::LongestSide;
+pub use period::{Day, DayError, MOST_DAYS, Period, PeriodError};
 pub use picture::{Colour, Grey, Picture, PixelKind};
 pub use picture_error::PictureError;
 pub use question::{BookQuestions, NewQuestion, QuestionCard, QuestionState};
@@ -45,4 +49,4 @@ pub use score::BookScore;
 pub use section::{Place, Section, SectionRole};
 pub use session::{JudgeRequest, Judgement, Reply, StudyCard, StudyCards, Verdict};
 pub use study::{Grade, Memory, MemoryError, Origin, PageState, QualityIssue, Reading, Ruling};
-pub use time::Timestamp;
+pub use time::{MOST_OFFSET_MINUTES, OffsetError, Timestamp, UtcOffset};
