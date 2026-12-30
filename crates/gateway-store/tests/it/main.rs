@@ -18,6 +18,8 @@ use registry::{InvalidName, OptionId, Registry};
 
 mod fake_library;
 mod fake_marks;
+mod filmed_page;
+mod page_marks;
 
 const HASH: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1eff";
 
