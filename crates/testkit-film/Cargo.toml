@@ -14,5 +14,8 @@ contract = { path = "../contract" }
 gateway-ocr = { path = "../gateway-ocr" }
 gateway-video = { path = "../gateway-video" }
 
+[dev-dependencies]
+tempfile = "3"
+
 [lints]
 workspace = true

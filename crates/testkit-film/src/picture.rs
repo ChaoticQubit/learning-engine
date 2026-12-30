@@ -11,7 +11,7 @@ pub(super) fn paper(shot: &Shot) -> u8 {
     if shot.blank {
         return 250;
     }
-    180 + (shot.page % 20) as u8 * 3
+    180 + shot.page as u8 * 3
 }
 
 struct Canvas(Vec<u8>);

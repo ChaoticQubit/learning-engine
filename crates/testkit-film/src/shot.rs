@@ -1,9 +1,13 @@
 use std::str::FromStr;
 
+/// How many pages the shade of the paper tells apart.
+pub(super) const PAGES: u32 = 20;
+
 /// One page lying still in front of the camera, with what was drawn on it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Shot {
-    /// The page of the drawn book. A page the book lacks is read and not found.
+    /// The page of the drawn book, 0 to 19. A page the book lacks is read and
+    /// not found.
     pub page: u32,
     /// How long it lies still, in tenths of a second.
     pub tenths: u32,
@@ -17,6 +21,8 @@ pub struct Shot {
 
 /// The bytes of a video file that [`DrawnVideos`](super::DrawnVideos) reads.
 pub fn film(shots: &[Shot]) -> Vec<u8> {
+    let told_apart = shots.iter().all(|shot| shot.page < PAGES);
+    assert!(told_apart, "the paper tells {PAGES} pages apart");
     let lines = shots.iter().map(written);
     format!("drawn\n{}", lines.collect::<String>()).into_bytes()
 }
@@ -55,7 +61,7 @@ impl FromStr for Shot {
                 _ => return Err(()),
             }
         }
-        Ok(shot)
+        (shot.page < PAGES).then_some(shot).ok_or(())
     }
 }
 

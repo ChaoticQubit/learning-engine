@@ -11,7 +11,8 @@ use super::{Shot, picture};
 /// The tenths of a second a page takes to turn.
 const TURN: u32 = 4;
 
-/// Reads the files that [`film`](super::film) makes.
+/// Reads the files that [`film`](super::film) makes. The frames are those of a
+/// video of 450 by 280 pixels with ten a second, and nothing else is drawn.
 #[derive(Debug, Default)]
 pub struct DrawnVideos;
 
@@ -55,7 +56,10 @@ impl Video for Drawn {
         Duration::from_millis(u64::from(self.tenths()) * 100)
     }
 
-    fn frames(&self, _wanted: Sampling) -> Frames {
+    fn frames(&self, wanted: Sampling) -> Frames {
+        let (rate, side) = (wanted.per_second(), wanted.longest_side().get());
+        assert!(rate == 10, "drawn at ten frames a second, not {rate}");
+        assert!(side >= 450, "drawn with a longest side of 450, not {side}");
         let shots = self.0.clone();
         let still: Vec<Picture<Grey>> = shots
             .iter()
