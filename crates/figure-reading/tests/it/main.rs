@@ -1,5 +1,6 @@
 mod asked;
 mod asked_properties;
+mod cover;
 mod drawing;
 mod graph;
 mod halves;
