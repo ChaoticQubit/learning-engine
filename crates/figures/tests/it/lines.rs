@@ -26,6 +26,47 @@ fn pieces_written_out_of_order_are_joined_from_left_to_right() {
 }
 
 #[test]
+fn a_word_written_in_pieces_out_of_order_stays_one_word() {
+    let behind = written("ure 2. Pumps", 65.0, 100.0, 10.0);
+    let first = written("Fig", 50.0, 100.0, 10.0);
+    let found = lines(&[behind, first].concat());
+    assert_eq!(found[0].text, "Figure 2. Pumps");
+    assert_eq!((found.len(), found[0].words), (1, 3));
+}
+
+#[test]
+fn a_letter_that_cannot_be_read_does_not_part_its_word() {
+    let unread = |across| {
+        let mut letters = written("x", across, 100.0, 10.0);
+        letters[0].text.clear();
+        letters
+    };
+    let word = vec![
+        written("a", 50.0, 100.0, 10.0),
+        unread(55.0),
+        written("b", 60.0, 100.0, 10.0),
+    ];
+    let words = vec![
+        written("a", 50.0, 100.0, 10.0),
+        unread(58.0),
+        written("b", 63.0, 100.0, 10.0),
+    ];
+    assert_eq!(
+        (texts(word), texts(words)),
+        (vec!["ab".to_owned()], vec!["a b".to_owned()])
+    );
+}
+
+#[test]
+fn a_sentence_that_names_a_figure_stays_one_line() {
+    let sentence = "as shown in Figure 3. The pump";
+    assert_eq!(
+        texts(vec![written(sentence, 50.0, 100.0, 10.0)]),
+        [sentence]
+    );
+}
+
+#[test]
 fn a_caption_is_not_joined_to_what_stands_before_it() {
     let before = written("x", 50.0, 100.0, 10.0);
     let caption = written("Figure 3. Pumps", 57.0, 100.0, 10.0);

@@ -30,18 +30,20 @@ pub fn lines(letters: &[Letter]) -> Vec<Line> {
             spaced = true;
             continue;
         }
-        if letter.text.is_empty() {
-            continue;
-        }
         let followed = lines
             .last_mut()
             .and_then(|line| follows(line, letter).map(|gap| (line, gap)));
+        let unread = letter.text.is_empty();
         match followed {
-            Some((line, gap)) => add(
-                line,
-                letter,
-                spaced || gap > 0.15 * line.size.max(letter.size),
-            ),
+            Some((line, gap)) => {
+                spaced |= parts(gap, line.size.max(letter.size));
+                if unread {
+                    line.end = end_of(&letter.baseline);
+                    continue;
+                }
+                add(line, letter, spaced);
+            }
+            None if unread => continue,
             None => lines.push(begun(letter)),
         }
         spaced = false;
@@ -93,6 +95,11 @@ fn same_way(one: (f32, f32), other: (f32, f32)) -> bool {
     one.0 * other.0 + one.1 * other.1 >= 0.95
 }
 
+/// Whether a gap between two letters of this size stands between two words.
+fn parts(gap: f32, size: f32) -> bool {
+    gap > 0.15 * size
+}
+
 fn follows(line: &Line, letter: &Letter) -> Option<f32> {
     let size = line.size.max(letter.size);
     let (ahead, aside) = step(line, letter.baseline.start);
@@ -111,29 +118,32 @@ fn rejoined(mut lines: Vec<Line>) -> Vec<Line> {
     for line in lines {
         let opens = start(&line.text).is_some();
         let before = out.iter_mut().rev().take(LOOKED_BACK);
-        match before
+        let joined = before
             .filter(|_| !opens)
-            .find(|last| continues(last, &line))
-        {
-            Some(last) => merge(last, line),
+            .find_map(|last| continues(last, &line).map(|gap| (last, gap)));
+        match joined {
+            Some((last, gap)) => merge(last, line, gap),
             None => out.push(line),
         }
     }
     out
 }
 
-fn continues(last: &Line, line: &Line) -> bool {
+/// The gap between two pieces of one line.
+fn continues(last: &Line, line: &Line) -> Option<f32> {
     let size = last.size.max(line.size);
     let (ahead, aside) = step(last, line.origin);
     let phrases = last.words >= 3 && line.words >= 3;
-    !phrases
-        && same_way(last.along, line.along)
-        && aside <= 0.25 * size
-        && (-0.3 * size..0.5 * size).contains(&ahead)
+    let near = aside <= 0.25 * size && (-0.3 * size..0.5 * size).contains(&ahead);
+    (!phrases && near && same_way(last.along, line.along)).then_some(ahead)
 }
 
-fn merge(last: &mut Line, line: Line) {
-    last.text.push(' ');
+fn merge(last: &mut Line, line: Line, gap: f32) {
+    if parts(gap, last.size.max(line.size)) {
+        last.text.push(' ');
+    } else {
+        last.words -= 1;
+    }
     last.text.push_str(&line.text);
     last.area = last.area.union(line.area);
     last.size = last.size.max(line.size);
