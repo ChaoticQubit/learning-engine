@@ -8,6 +8,7 @@ use crate::abbreviation::{is_abbreviation, short_form, spells_out};
 use crate::form::{Form, SHORT_WORDS};
 use crate::reply::{Proposed, Reply};
 use crate::rules::{options, pointing, statements, wording};
+use crate::words::plain;
 
 const LEAST_PROOF_WORDS: usize = 3;
 const GAP: &str = "___";
@@ -35,6 +36,8 @@ pub enum Dropped {
     /// An answer that is an abbreviation the question does not spell out.
     Abbreviation,
     SameStatements,
+    /// A question to be answered yes or no: that is what true or false is for.
+    YesOrNo,
 }
 
 /// A kept question with what the model showed for it.
@@ -112,12 +115,22 @@ fn worded(proposed: &Proposed) -> Result<(), Dropped> {
         Form::Gap => pointing(question)?,
         Form::Choice | Form::Short | Form::Words => wording(question)?,
     }
+    if yes_or_no(answer, &proposed.wrong) {
+        return Err(Dropped::YesOrNo);
+    }
     if stands_in(question, answer) {
         return Err(Dropped::AnswerInQuestion);
     }
     let typed = matches!(proposed.kind, Form::Gap | Form::Short);
     let hidden = typed && is_abbreviation(answer) && !spells_out(question, answer);
     (!hidden).then_some(()).ok_or(Dropped::Abbreviation)
+}
+
+/// `NO` in capitals can be a formula, unless a yes stands beside it.
+fn yes_or_no(answer: &str, wrong: &[String]) -> bool {
+    let yes = |text: &str| plain(text) == "yes";
+    let formula = answer.trim() == "NO" && !wrong.iter().any(|one| yes(one));
+    yes(answer) || (plain(answer) == "no" && !formula)
 }
 
 /// A proof of a word or two stands in any passage, so it proves nothing.
