@@ -1,3 +1,4 @@
+mod choice;
 mod draw;
 mod film;
 mod flatten;
@@ -9,6 +10,7 @@ mod no_mark;
 mod page;
 mod refusals;
 mod refusals_of_marks;
+mod running_lines;
 mod spans;
 mod still;
 mod underline;
