@@ -2,8 +2,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use contract::Scope;
-use gateway_store::{FileStore, LibraryStore, Question, StudyStore, Unfilled};
-use rusqlite::params;
+use gateway_store::{Book, FileStore, LibraryStore, Question, StudyStore, Unfilled};
+use rusqlite::{Connection, params};
+use store_sqlite::SqliteStore;
 use testkit::{run, samples};
 
 use crate::{File, file, open, raw};
@@ -70,7 +71,7 @@ fn a_database_of_version_1_opens_and_keeps_its_questions() {
     let store = open(&file.path);
 
     assert_eq!(run(store.questions(&scope, book)).unwrap(), [question]);
-    assert_eq!(version_of(&file.path), 6);
+    assert_eq!(version_of(&file.path), 7);
 }
 
 #[test]
@@ -84,14 +85,41 @@ fn a_database_of_version_2_keeps_its_data_and_takes_a_file() {
     let store = open(&file.path);
 
     assert_eq!(run(store.file(&scope, &hash)).unwrap(), bytes);
-    let kept = run(store.question(&scope, question.id)).unwrap();
-    assert_eq!(kept, Some(question));
-    assert_eq!(version_of(&file.path), 6);
+    assert_keeps(&store, scope, question);
+    assert_eq!(version_of(&file.path), 7);
 }
 
 const VERSION_3: &str = "CREATE TABLE files (
     tenant BLOB NOT NULL, learner BLOB NOT NULL, hash BLOB NOT NULL, bytes BLOB NOT NULL,
     PRIMARY KEY (tenant, learner, hash)) STRICT; PRAGMA user_version = 3;";
+
+fn first_page(store: &SqliteStore, scope: Scope, book: &Book) -> String {
+    let page = run(store.page(&scope, book.id, samples::page(0, "one").page));
+    page.expect("the page").text
+}
+
+fn assert_keeps(store: &SqliteStore, scope: Scope, question: Question) {
+    let kept = run(store.question(&scope, question.id)).expect("a read");
+    assert_eq!(kept, Some(question));
+}
+
+/// Writes a book of one page as a file of version 3 and later holds it.
+fn put_book(connection: &Connection, scope: Scope, book: &Book) {
+    let owner = (
+        scope.tenant.uuid().into_bytes(),
+        scope.learner.uuid().into_bytes(),
+    );
+    let sql = "INSERT INTO books (id, tenant, learner, title, hash, added)
+               VALUES (?1, ?2, ?3, 'book 1', ?4, 1)";
+    let id = book.id.uuid().into_bytes();
+    let values = params![id, owner.0, owner.1, book.hash.as_bytes()];
+    connection.execute(sql, values).expect("the book");
+    let sql = "INSERT INTO pages (book, tenant, learner, page, text)
+               VALUES (?1, ?2, ?3, 0, 'one')";
+    connection
+        .execute(sql, params![id, owner.0, owner.1])
+        .expect("the page");
+}
 
 #[test]
 fn a_book_of_version_3_keeps_its_pages_and_waits_for_its_labels() {
@@ -102,26 +130,12 @@ fn a_book_of_version_3_keeps_its_pages_and_waits_for_its_labels() {
     let connection = raw(&file.path);
     connection.execute_batch(VERSION_2).unwrap();
     connection.execute_batch(VERSION_3).unwrap();
-    let owner = (
-        scope.tenant.uuid().into_bytes(),
-        scope.learner.uuid().into_bytes(),
-    );
-    let sql = "INSERT INTO books (id, tenant, learner, title, hash, added)
-               VALUES (?1, ?2, ?3, 'book 1', ?4, 1)";
-    let id = book.id.uuid().into_bytes();
-    let values = params![id, owner.0, owner.1, book.hash.as_bytes()];
-    connection.execute(sql, values).unwrap();
-    let sql = "INSERT INTO pages (book, tenant, learner, page, text)
-               VALUES (?1, ?2, ?3, 0, 'one')";
-    connection
-        .execute(sql, params![id, owner.0, owner.1])
-        .unwrap();
+    put_book(&connection, scope, &book);
     drop(connection);
 
     let store = open(&file.path);
 
-    let page = run(store.page(&scope, book.id, samples::page(0, "one").page));
-    assert_eq!(page.unwrap().text, "one");
+    assert_eq!(first_page(&store, scope, &book), "one");
     assert_eq!(run(store.labels(&scope, book.id)).unwrap(), [None]);
     let waiting = Unfilled {
         scope,
@@ -156,7 +170,7 @@ fn an_answer_of_version_3_is_read_as_one_no_model_wrote() {
     let store = open(&file.path);
 
     assert_eq!(run(store.answers(&scope, question.id)).unwrap(), [answer]);
-    assert_eq!(version_of(&file.path), 6);
+    assert_eq!(version_of(&file.path), 7);
 }
 
 const VERSION_4: &str = "ALTER TABLE pages ADD COLUMN label TEXT;
@@ -200,5 +214,48 @@ fn a_question_of_version_5_gets_the_place_of_its_first_quote() {
         .map(|placed| placed.place.map(|at| (at.page.get(), at.character)))
         .collect();
     assert_eq!(found, [None, None, Some((4, 9))]);
-    assert_eq!(version_of(&file.path), 6);
+    assert_eq!(version_of(&file.path), 7);
+}
+
+const VERSION_6: &str = include_str!("../../src/sections.sql");
+
+/// A file of `version` 5 or 6 with a book, a page and a question of learner 1.
+fn file_of_version(version: u32) -> (File, Scope, Question) {
+    let (file, scope, question) = version_2_file();
+    let old = raw(&file.path);
+    for step in [VERSION_3, VERSION_4, VERSION_5] {
+        old.execute_batch(step).expect("a step");
+    }
+    if version == 6 {
+        old.execute_batch(VERSION_6).expect("the sections");
+        old.execute_batch("PRAGMA user_version = 6;")
+            .expect("the version");
+    }
+    put_book(&old, scope, &samples::book(1));
+    assert_eq!(version_of(&file.path), version);
+    (file, scope, question)
+}
+
+#[test]
+fn a_file_of_version_5_or_6_keeps_its_data_and_becomes_version_7() {
+    for version in [5, 6] {
+        let (file, scope, question) = file_of_version(version);
+
+        let store = open(&file.path);
+
+        let book = samples::book(1);
+        assert_eq!(
+            run(store.books(&scope)).unwrap(),
+            std::slice::from_ref(&book)
+        );
+        assert_eq!(first_page(&store, scope, &book), "one");
+        assert_keeps(&store, scope, question);
+        assert_eq!(version_of(&file.path), 7, "from {version}");
+        let empty = "SELECT (SELECT count(*) FROM videos) + (SELECT count(*) FROM video_pages)
+            + (SELECT count(*) FROM marks) + (SELECT count(mark) FROM questions)";
+        let found: u32 = raw(&file.path)
+            .query_row(empty, [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(found, 0, "from {version}");
+    }
 }
