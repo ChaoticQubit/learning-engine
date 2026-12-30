@@ -32,17 +32,16 @@ async (kit) => {
     await see('was added');
     await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
     await app.getByRole('link', { name: 'Read', exact: true }).press('Enter');
-    await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
-    await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
+    await kit.goTo(number);
     await see(kit.shown(number));
-    await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+    await app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
   };
   const choose = async (from, words) => {
-    await app.locator('#sheet').focus();
+    await app.locator('#strip').focus();
     await app.keyboard.press('Escape');
     for (let i = 0; i < from; i++) await app.keyboard.press('ArrowRight');
     for (let i = 1; i < words; i++) await app.keyboard.press('Shift+ArrowRight');
-    await button('Make a question').waitFor();
+    await button('Write one').waitFor();
     await step();
   };
   const answered = async () => {
@@ -52,11 +51,15 @@ async (kit) => {
   const ask = button('Make questions from the picked words');
   const quoted = app.locator('.proposals .quoted');
   const propose = async () => {
+    await app.locator('#word-bar button', { hasText: 'Make questions' }).press('Enter');
+    await button('Stop waiting').waitFor();
+  };
+  const again = async () => {
     await ask.press('Enter');
     await button('Stop waiting').waitFor();
   };
-  const offered = async () => {
-    await propose();
+  const offered = async (how = propose) => {
+    await how();
     await answered();
     await focused('Proposed questions');
     const passage = await quoted.first().innerText();
@@ -66,9 +69,11 @@ async (kit) => {
   kit.expect(/failed .*\/drafts net::ERR_ABORTED/);
   await open(base);
   await choose(40, 80);
+  await propose();
+  await button('Stop waiting').press('Enter');
   await app.getByText('Change kinds and number').press('Enter');
   await app.locator('.how-many select').selectOption('5');
-  await offered();
+  await offered(again);
   ensure((await cards.count()) >= 2, 'fewer than two proposals; run again');
   await see('Written by the AI on this computer. It may be wrong');
 
@@ -126,7 +131,7 @@ async (kit) => {
   await see('Changed by the learner?');
   await step();
   await app.goBack();
-  await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+  await app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
 
   await choose(40, 80);
   await propose();
@@ -135,7 +140,7 @@ async (kit) => {
   await focused('Make questions');
   ensure((await app.locator('.proposals').count()) === 0, 'still waiting');
   await step();
-  await offered();
+  await offered(again);
   ensure((await app.getByText('already being written').count()) === 0, 'still busy');
   for (let left = await cards.count(); left > 0; left--) {
     await kit.unfold();
@@ -148,7 +153,7 @@ async (kit) => {
   await choose(40, 80);
   await propose();
   await choose(5, 12);
-  const picked = await app.locator('.passage blockquote').innerText();
+  const picked = await app.locator('#picked-words').textContent();
   await shoot('other');
   await answered();
   const asked = await quoted.first().innerText();
@@ -168,17 +173,18 @@ async (kit) => {
 
   kit.expect(/(status|console|failed) .*\/pages\/41\/quote/);
   await kit.toPage(42);
-  await app.locator('#sheet').focus();
+  await app.locator('#strip').focus();
   await app.keyboard.press('ArrowRight');
   for (let i = 1; i < 484; i++) await app.keyboard.press('Shift+ArrowRight');
+  await button('Write one').press('Enter');
   await see('The passage is over 2000 characters.');
-  await ask.waitFor();
-  ensure((await button('Make a question').count()) === 0, 'a question of a long passage');
+  ensure((await button('Save').count()) === 0, 'a question of a long passage');
   await shoot('long');
   await step();
 
   await open(bare);
   await choose(40, 20);
+  await app.locator('#word-bar button', { hasText: 'Make questions' }).press('Enter');
   await see('The AI is off, so it cannot make questions now.');
   ensure((await ask.count()) === 0, 'a button without a model');
   await shoot('bare');

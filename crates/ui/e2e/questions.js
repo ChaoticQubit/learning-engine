@@ -17,13 +17,13 @@ async (kit) => {
     );
   };
   const choose = async (words) => {
-    await app.locator('#sheet').focus();
+    await app.locator('#strip').focus();
     await app.keyboard.press('Escape');
     for (let i = 0; i < 12; i++) await app.keyboard.press('ArrowRight');
     for (let i = 1; i < words; i++) await app.keyboard.press('Shift+ArrowRight');
-    await app.locator('.passage blockquote').waitFor();
-    await button('Make a question').waitFor();
-    await app.locator('#sheet').focus();
+    await button('Write one').waitFor();
+    await app.keyboard.press('Enter');
+    await app.keyboard.press('Tab');
     await app.keyboard.press('Enter');
     await app.getByRole('heading', { name: 'New question' }).waitFor();
     await step();
@@ -41,10 +41,9 @@ async (kit) => {
   await see('was added');
   await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
   await app.getByRole('link', { name: 'Read', exact: true }).press('Enter');
-  await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
-  await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
+  await kit.goTo(number);
   await see(kit.shown(number));
-  await app.waitForFunction(() => document.querySelector('#sheet img')?.naturalHeight > 0);
+  await app.waitForFunction(() => document.querySelector('.leaf.here img')?.naturalHeight > 0);
   await step();
 
   await choose(8);

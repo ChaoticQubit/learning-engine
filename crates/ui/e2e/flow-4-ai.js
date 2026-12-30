@@ -8,11 +8,9 @@ async (kit) => {
   await kit.addBook(settings.pdf, 'The SI');
   await kit.openBook('The SI');
   await kit.toPage(41);
-  const ask = button('Make questions from this page');
-  await ask.waitFor();
+  const ask = app.locator('#ask-page');
   const box = await ask.boundingBox();
   ensure(box.y + box.height <= app.viewportSize().height, 'the button is out of sight');
-  await see('About the whole of this page.');
   await stage('page');
   await ask.click();
   await button('Stop waiting').waitFor();
@@ -25,8 +23,7 @@ async (kit) => {
   await stage('proposed');
 
   await kit.choose(5, 8);
-  await button('Make questions from the picked words').waitFor();
-  await see('About the words you picked.');
+  await app.locator('#word-bar button', { hasText: 'Make questions' }).waitFor();
   ensure((await cards.count()) === proposed, 'picking words lost the proposals');
   await stage('picked');
 
