@@ -1,1 +1,1 @@
-pub(crate) use testkit::marks::written;
+pub(crate) use testkit::marks::{drawn, written};

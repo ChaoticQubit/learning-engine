@@ -3,5 +3,8 @@
 pub use crate::area::Area;
 pub use crate::blocks::{Block, blocks};
 pub use crate::captions::{Caption, captions};
+pub use crate::islands::islands;
 pub use crate::lines::{Line, lines};
+pub use crate::rules::{tables, without_underlines};
 pub use crate::words::{Kind, Start, start};
+pub use crate::work::{MOST_WORK, Work};

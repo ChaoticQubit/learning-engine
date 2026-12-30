@@ -4,12 +4,16 @@
 mod area;
 mod blocks;
 mod captions;
+mod islands;
 mod limits;
 mod lines;
 mod listed;
 pub mod parts;
+mod rows;
+mod rules;
 mod text;
 mod words;
+mod work;
 
 pub use limits::{
     LEAST_SIDE, MOST_AROUND_LETTERS, MOST_CAPTION_LETTERS, MOST_CAPTIONS, MOST_FIGURES,
