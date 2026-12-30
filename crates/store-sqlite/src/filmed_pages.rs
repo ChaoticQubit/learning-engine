@@ -3,7 +3,7 @@ use gateway_store::{FilmedPage, StoreError};
 use rusqlite::{Connection, Row, params};
 
 use crate::book_marks;
-use crate::record::{all, blob, column, name, named, owner, require, run};
+use crate::record::{all, blob, column, name, named, owner, run};
 use crate::videos;
 
 /// Keeps one page of a video in the step of the caller.
@@ -13,7 +13,7 @@ pub(crate) fn keep(
     video: CaptureId,
     filmed: &FilmedPage,
 ) -> Result<(), StoreError> {
-    let video = videos::find(connection, scope, video)?.ok_or(StoreError::NotFound)?;
+    let video = videos::kept(connection, scope, video)?;
     let (tenant, learner) = owner(scope);
     let number = filmed.number();
     let replaced = "DELETE FROM marks WHERE tenant = ?1 AND learner = ?2
@@ -35,8 +35,7 @@ pub(crate) fn read(
     scope: &Scope,
     video: CaptureId,
 ) -> Result<Vec<VideoPage>, StoreError> {
-    let found = videos::find(connection, scope, video)?;
-    require(found.is_some(), StoreError::NotFound)?;
+    videos::kept(connection, scope, video)?;
     let sql = "SELECT number, page, state FROM video_pages
                WHERE tenant = ?1 AND learner = ?2 AND video = ?3 ORDER BY number";
     let (tenant, learner) = owner(scope);

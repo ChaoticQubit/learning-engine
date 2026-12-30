@@ -49,6 +49,15 @@ pub(crate) fn find(
     of_learner(connection, sql, scope, blob(video), video_from)
 }
 
+/// The video, or `NotFound`.
+pub(crate) fn kept(
+    connection: &Connection,
+    scope: &Scope,
+    video: CaptureId,
+) -> Result<Video, StoreError> {
+    find(connection, scope, video)?.ok_or(StoreError::NotFound)
+}
+
 pub(crate) fn of_book(
     connection: &Connection,
     scope: &Scope,

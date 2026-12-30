@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use contract::{
-    CaptureId, Mark, MarkKind, MarkState, NewMark, PageIndex, PageState, Sureness, VideoPage,
+    CaptureId, HighlightId, Mark, MarkKind, MarkState, NewMark, PageIndex, PageState, Sureness,
+    VideoPage,
 };
 use gateway_store::{FilmedPage, PageReading, Store, StoreError, Video};
 
@@ -21,7 +22,7 @@ pub(super) fn cases() -> Vec<Case> {
 }
 
 /// Gives my learner the book of 1 and a video of `number`.
-async fn filmed(store: &dyn Store, number: u64) -> Result<Video, StoreError> {
+pub(super) async fn filmed(store: &dyn Store, number: u64) -> Result<Video, StoreError> {
     let book = samples::book(1);
     store.add_book(&mine(), &book, &[], &[]).await?;
     let video = samples::video(number, book.id);
@@ -29,7 +30,7 @@ async fn filmed(store: &dyn Store, number: u64) -> Result<Video, StoreError> {
     Ok(video)
 }
 
-fn mark(number: u128, ranges: &[(u32, u32)]) -> Result<NewMark, Why> {
+pub(super) fn mark(number: u128, ranges: &[(u32, u32)]) -> Result<NewMark, Why> {
     samples::mark(number, ranges).ok_or_else(|| Why("no such mark".to_owned()))
 }
 
@@ -41,7 +42,7 @@ fn reading(page: u32, marks: &[NewMark], few_frames: bool) -> PageReading {
     }
 }
 
-async fn keep(
+pub(super) async fn keep(
     store: &dyn Store,
     video: CaptureId,
     number: u32,
@@ -137,20 +138,29 @@ async fn a_page_kept_twice_gives_the_same_marks(store: Arc<dyn Store>) -> Outcom
     equal(listed(&*store).await?, moved, "read as another page")
 }
 
-async fn a_page_kept_again_replaces_only_its_waiting_marks(store: Arc<dyn Store>) -> Outcome {
-    let video = filmed(&*store, 1).await?;
-    let marks = [
+pub(super) fn three_marks() -> Result<[NewMark; 3], Why> {
+    Ok([
         mark(1, &[(0, 9)])?,
         mark(2, &[(20, 29)])?,
         mark(3, &[(40, 49)])?,
-    ];
-    keep(&*store, video.id, 0, 3, &marks).await?;
-    keep(&*store, video.id, 1, 3, &[mark(4, &[(60, 69)])?]).await?;
-    let [kept, removed] = [marks[0].id, marks[1].id];
+    ])
+}
+
+/// Keeps one mark and removes another.
+pub(super) async fn decide(store: &dyn Store, kept: HighlightId, removed: HighlightId) -> Outcome {
     store.set_mark_state(&mine(), kept, MarkState::Kept).await?;
     store
         .set_mark_state(&mine(), removed, MarkState::Removed)
         .await?;
+    Ok(())
+}
+
+async fn a_page_kept_again_replaces_only_its_waiting_marks(store: Arc<dyn Store>) -> Outcome {
+    let video = filmed(&*store, 1).await?;
+    let marks = three_marks()?;
+    keep(&*store, video.id, 0, 3, &marks).await?;
+    keep(&*store, video.id, 1, 3, &[mark(4, &[(60, 69)])?]).await?;
+    decide(&*store, marks[0].id, marks[1].id).await?;
     let new = [mark(1, &[(70, 79)])?, mark(5, &[(80, 89)])?];
     keep(&*store, video.id, 0, 3, &new).await?;
     let found = listed(&*store).await?;
