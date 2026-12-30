@@ -1,5 +1,6 @@
 mod answers;
 mod cards;
+mod guess;
 mod overrule;
 mod reading;
 mod refusals;

@@ -25,15 +25,22 @@ pub(crate) trait Format {
 
     fn check(&self, reply: &str) -> Match;
 
-    fn grade(&self, reply: &str, help: Help) -> Result<Grade, QuizError> {
+    /// A blank reply is wrong without being looked at.
+    fn found(&self, reply: &str) -> Result<Match, QuizError> {
         within_limit("reply", reply)?;
-        let found = if reply.trim().is_empty() {
-            Match::Wrong
-        } else {
-            self.admit(reply)?;
-            self.check(reply)
-        };
-        Ok(match (found, help) {
+        if reply.trim().is_empty() {
+            return Ok(Match::Wrong);
+        }
+        self.admit(reply)?;
+        Ok(self.check(reply))
+    }
+
+    fn matches(&self, reply: &str) -> bool {
+        self.found(reply).is_ok_and(|found| found == Match::Right)
+    }
+
+    fn grade(&self, reply: &str, help: Help) -> Result<Grade, QuizError> {
+        Ok(match (self.found(reply)?, help) {
             (Match::Unclear, Help::None) => Grade::Unsure,
             (Match::Right, Help::None) => Grade::Good,
             _ => Grade::Again,

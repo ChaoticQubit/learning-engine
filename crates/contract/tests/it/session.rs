@@ -101,6 +101,7 @@ fn a_verdict_shows_the_solution_with_its_source() {
         due: Some(Timestamp::from_millis(60_000)),
         needs_rewrite: false,
         reading: None,
+        right_guess: false,
     };
     let quoted = r#"{"text":"q","page":3,"range":{"start":0,"end":1},"boxes":[]}"#;
     let json = format!(
@@ -117,4 +118,28 @@ fn a_verdict_shows_the_solution_with_its_source() {
     };
     let json = r#"{"grade":"unsure","solution":"s","quotes":[],"book":null,"due":null,"needs_rewrite":true}"#;
     pinned(bare, json);
+}
+
+#[test]
+fn a_right_guess_is_said_and_left_out_when_it_is_not_one() {
+    let plain = r#"{"grade":"again","solution":"s","quotes":[],"book":null,"due":null,"needs_rewrite":false}"#;
+    let verdict = Verdict {
+        grade: Grade::Again,
+        solution: "s".into(),
+        quotes: Vec::new(),
+        book: None,
+        due: None,
+        needs_rewrite: false,
+        reading: None,
+        right_guess: false,
+    };
+    pinned(verdict.clone(), plain);
+    let guess = Verdict {
+        right_guess: true,
+        ..verdict
+    };
+    pinned(
+        guess,
+        &plain.replace("false}", r#"false,"right_guess":true}"#),
+    );
 }
