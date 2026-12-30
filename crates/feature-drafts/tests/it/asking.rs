@@ -20,7 +20,7 @@ async fn good_drafts_of_every_kind_come_back_as_contents() {
     });
     let choice = json!({
         "proof": "its most precious conservative agent",
-        "kind": "choice",
+        "kind": "single_choice",
         "question": "What is society's most precious conservative agent?",
         "answer": "Habit",
         "wrong": ["Law", "War"],
@@ -95,7 +95,7 @@ async fn only_the_wanted_kinds_and_number_are_asked_for_and_kept() {
     let wanted = Wanted::new(vec![QuestionKind::Typed], 1).expect("one typed");
     let choice = json!({
         "proof": "its most precious conservative agent",
-        "kind": "choice",
+        "kind": "single_choice",
         "question": "What is society's most precious conservative agent?",
         "answer": "Habit",
         "wrong": ["Law"],
@@ -111,7 +111,7 @@ async fn only_the_wanted_kinds_and_number_are_asked_for_and_kept() {
     let Shape::Object(reply) = asked[0].shape() else {
         panic!("an object is asked for")
     };
-    assert!(format!("{reply:?}").contains(r#"Words(["typed"])"#));
+    assert!(format!("{reply:?}").contains(r#"Words(["short", "own_words"])"#));
 }
 
 #[tokio::test]

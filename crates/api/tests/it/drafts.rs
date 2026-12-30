@@ -29,7 +29,7 @@ impl Model for Saying {
 fn reply(proof: &str) -> String {
     let question = json!({
         "proof": proof,
-        "kind": "typed",
+        "kind": "short",
         "question": "What is the fly-wheel of society?",
         "answer": "Habit",
         "wrong": [],

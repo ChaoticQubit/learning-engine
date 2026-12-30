@@ -1,3 +1,5 @@
+use quiz::QuizError;
+
 use crate::sift::Dropped;
 use crate::words::{overlap, plain, within};
 
@@ -33,12 +35,29 @@ const UNNAMED: [&str; 8] = [
 const CLEARLY_SHARE: usize = 4;
 const CLEARLY_LETTERS: usize = 8;
 
+/// What neither a question nor a statement may say.
+pub(crate) fn pointing(text: &str) -> Result<(), Dropped> {
+    let points = POINTING.iter().any(|words| within(text, words));
+    (!points).then_some(()).ok_or(Dropped::PointsAtText)
+}
+
+/// A false statement that says what the true one says.
+pub(crate) fn statements(falsely: &str, rightly: &str) -> Result<(), Dropped> {
+    let (falsely, rightly) = (plain(falsely), plain(rightly));
+    for (field, said) in [("question", &falsely), ("answer", &rightly)] {
+        if said.is_empty() {
+            return Err(Dropped::Refused(QuizError::Blank(field)));
+        }
+    }
+    (falsely != rightly)
+        .then_some(())
+        .ok_or(Dropped::SameStatements)
+}
+
 /// What a question may not say.
 pub(crate) fn wording(question: &str) -> Result<(), Dropped> {
     let asked = question.split('?').next().unwrap_or(question);
-    if POINTING.iter().any(|words| within(question, words)) {
-        return Err(Dropped::PointsAtText);
-    }
+    pointing(question)?;
     let asked = plain(asked)
         .replace("certain that", "")
         .replace("certain of", "");
