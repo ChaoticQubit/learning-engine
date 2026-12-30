@@ -1,4 +1,4 @@
-use text::{Closeness, Phrase, composed};
+use text::{Closeness, Phrase, composed, one_line};
 
 fn found(expected: &str, typed: &str) -> Closeness {
     Phrase::new(expected).compare(&Phrase::new(typed))
@@ -105,4 +105,10 @@ fn composed_text_is_trimmed_and_in_one_form() {
     assert_eq!(composed(" cafe\u{301}\n"), "caf\u{e9}");
     assert_eq!(composed("n!"), "n!");
     assert_ne!(composed("AA"), composed("Aa"));
+}
+
+#[test]
+fn one_line_holds_only_what_is_seen() {
+    let odd = " a\r\n\tb\u{0}c \u{202e} d\u{200b}\u{85}cafe\u{301} ";
+    assert_eq!(one_line(odd), "a bc d caf\u{e9}");
 }

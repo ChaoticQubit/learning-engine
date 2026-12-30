@@ -12,4 +12,4 @@ pub use closeness::Closeness;
 pub use phrase::Phrase;
 pub use spelled::{Spelled, spelled};
 pub use standing::stands_in;
-pub use written::composed;
+pub use written::{composed, one_line};

@@ -6,17 +6,7 @@ use gateway_model::{Leeway, ModelError, Shape};
 use serde_json::{Value, json};
 use testkit::ScriptedModel;
 
-use crate::scripted::{PASSAGE, material, quote, reply, typed, wish};
-
-type Said = Result<String, ModelError>;
-
-fn said(reply: Value) -> Said {
-    Ok(reply.to_string())
-}
-
-fn faultless() -> Said {
-    said(json!({"why": "", "fault": "none"}))
-}
+use crate::scripted::{PASSAGE, Said, faultless, material, quote, reply, said, typed, wish};
 
 fn answering(answer: &str) -> Said {
     said(json!({"why": "", "answer": answer, "stated": "yes"}))

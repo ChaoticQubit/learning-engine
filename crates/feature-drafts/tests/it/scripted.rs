@@ -88,3 +88,13 @@ pub(crate) async fn drafted(
 pub(crate) fn contents(made: Vec<Draft>) -> Vec<Content> {
     made.into_iter().map(|draft| draft.content).collect()
 }
+
+pub(crate) type Said = Result<String, ModelError>;
+
+pub(crate) fn said(reply: Value) -> Said {
+    Ok(reply.to_string())
+}
+
+pub(crate) fn faultless() -> Said {
+    said(json!({"why": "", "fault": "none"}))
+}

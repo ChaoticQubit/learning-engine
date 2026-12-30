@@ -1,12 +1,11 @@
 use contract::Content;
 use gateway_model::{Field, Fields, Prompt, PromptError, Shape, Words};
 use serde_json::Value;
-use text::{Closeness, Phrase};
 
+use crate::agreement;
 use crate::fence::fenced;
 use crate::form::Form;
 use crate::shown::{shown, solution};
-use crate::words::{exact, has_sign, plain, within};
 
 const MOST_TOKENS: u32 = 400;
 const UNSETTLED: &str = "not settled";
@@ -87,25 +86,12 @@ pub(crate) fn agrees(content: &Content, reply: &str) -> bool {
         }
         (Form::Words, _) => said("verdict") == "yes",
         (Form::Gap, Content::Cloze(cloze)) => {
-            said("stated") == "yes" && among(&cloze.accepted, said("answer"))
+            let gap = shown(content);
+            said("stated") == "yes" && agreement::agrees(&gap, &cloze.accepted, said("answer"))
         }
-        (_, Content::Typed(typed)) => among(&typed.accepted, said("answer")),
+        (_, Content::Typed(typed)) => {
+            agreement::agrees(&typed.prompt, &typed.accepted, said("answer"))
+        }
         _ => false,
     }
-}
-
-/// Whether `theirs` says one of the accepted answers, as the app would take it
-/// or with more words around it. Where a sign matters, as in `-4` or `x + y`,
-/// only an equal answer does.
-fn among(accepted: &[String], theirs: &str) -> bool {
-    let reply = Phrase::new(theirs);
-    accepted.iter().any(|answer| {
-        if has_sign(answer) || has_sign(theirs) {
-            return exact(answer) == exact(theirs);
-        }
-        let close = Phrase::new(answer).compare(&reply);
-        matches!(close, Closeness::Same | Closeness::Typo)
-            || plain(answer) == plain(theirs)
-            || within(theirs, answer)
-    })
 }
