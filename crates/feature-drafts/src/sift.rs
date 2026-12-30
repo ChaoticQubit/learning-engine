@@ -115,7 +115,7 @@ fn worded(proposed: &Proposed) -> Result<(), Dropped> {
         Form::Gap => pointing(question)?,
         Form::Choice | Form::Short | Form::Words => wording(question)?,
     }
-    if matches!(plain(answer).as_str(), "yes" | "no") {
+    if yes_or_no(answer, &proposed.wrong) {
         return Err(Dropped::YesOrNo);
     }
     if stands_in(question, answer) {
@@ -124,6 +124,13 @@ fn worded(proposed: &Proposed) -> Result<(), Dropped> {
     let typed = matches!(proposed.kind, Form::Gap | Form::Short);
     let hidden = typed && is_abbreviation(answer) && !spells_out(question, answer);
     (!hidden).then_some(()).ok_or(Dropped::Abbreviation)
+}
+
+/// `NO` in capitals can be a formula, unless a yes stands beside it.
+fn yes_or_no(answer: &str, wrong: &[String]) -> bool {
+    let yes = |text: &str| plain(text) == "yes";
+    let formula = answer.trim() == "NO" && !wrong.iter().any(|one| yes(one));
+    yes(answer) || (plain(answer) == "no" && !formula)
 }
 
 /// A proof of a word or two stands in any passage, so it proves nothing.

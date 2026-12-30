@@ -115,6 +115,21 @@ fn questions_that_differ_only_in_a_sign_are_no_repeat() {
     );
 }
 
+#[test]
+fn a_formula_written_like_no_is_an_answer() {
+    let chosen = |answer: &str, wrong: [&str; 2]| {
+        let mut choice = with("answer", json!(answer));
+        choice["kind"] = json!("single_choice");
+        choice["wrong"] = json!(wrong);
+        why(&[choice]).remove(0)
+    };
+    assert_eq!(chosen("NO", ["CO2", "H2O"]), None);
+    let dropped = Some(Dropped::YesOrNo);
+    assert_eq!(chosen("NO", ["YES", "MAYBE"]), dropped);
+    assert_eq!(chosen("No", ["CO2", "H2O"]), dropped);
+    assert_eq!(chosen("YES", ["CO2", "H2O"]), dropped);
+}
+
 fn truth(falsely: &str, rightly: &str) -> Value {
     let mut truth = with("question", json!(falsely));
     truth["kind"] = json!("true_false");
