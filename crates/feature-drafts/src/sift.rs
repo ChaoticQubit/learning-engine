@@ -70,10 +70,12 @@ pub(crate) fn judged(
     let reply: Reply = serde_json::from_str(json).ok()?;
     let judged = reply.questions.into_iter().map(|proposed| {
         let (question, proof) = (proposed.question.clone(), proposed.proof.clone());
+        let asks = asks(&proposed);
         let content = judge(asked, proposed)?;
-        if !seen.insert(asked_as(&question)) {
+        if asks.iter().any(|one| seen.contains(one)) {
             return Err(Dropped::Repeated);
         }
+        seen.extend(asks);
         Ok(Proven {
             content,
             question,
@@ -128,6 +130,15 @@ fn one_line(proposed: &Proposed) -> Result<(), Dropped> {
     let broken = |text: &String| text.trim().contains(char::is_control);
     let whole = !shown.any(broken);
     whole.then_some(()).ok_or(Dropped::NotOneLine)
+}
+
+/// What may be shown of a question, as far as it makes it a repeat. Of a true
+/// or false that is either statement.
+fn asks(proposed: &Proposed) -> Vec<String> {
+    let truth = proposed.kind == Form::Truth;
+    let statement = truth.then_some(&proposed.answer);
+    let shown = std::iter::once(&proposed.question).chain(statement);
+    shown.map(|text| asked_as(text)).collect()
 }
 
 /// A question without its case, its spacing, the length of its gap and the

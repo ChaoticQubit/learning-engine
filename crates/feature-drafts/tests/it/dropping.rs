@@ -115,6 +115,37 @@ fn questions_that_differ_only_in_a_sign_are_no_repeat() {
     );
 }
 
+fn truth(falsely: &str, rightly: &str) -> Value {
+    let mut truth = with("question", json!(falsely));
+    truth["kind"] = json!("true_false");
+    truth["answer"] = json!(rightly);
+    truth
+}
+
+#[test]
+fn a_true_or_false_without_one_of_its_statements_is_dropped() {
+    let said = "Habit keeps society going.";
+    for empty in ["", "  ", "."] {
+        let blank = |field| Some(Dropped::Refused(QuizError::Blank(field)));
+        let dropped = why(&[truth(empty, said), truth(said, empty)]);
+        assert_eq!(dropped, [blank("question"), blank("answer")], "{empty:?}");
+    }
+}
+
+#[test]
+fn a_true_or_false_that_shares_a_statement_is_a_repeat() {
+    let rightly = "Habit keeps society going.";
+    let first = truth("Habit stops society.", rightly);
+    let again = truth("Habit ruins society.", "habit keeps  society going");
+    let turned = truth("Habit stops society.", "Habit drives society.");
+    let other = truth("Habit is rare.", "Habit is common.");
+    let repeated = Some(Dropped::Repeated);
+    assert_eq!(
+        why(&[first, again, turned, other]),
+        [None, repeated.clone(), repeated, None]
+    );
+}
+
 #[test]
 fn a_blank_with_a_longer_gap_is_a_repeat() {
     let blank = |gap: &str| {

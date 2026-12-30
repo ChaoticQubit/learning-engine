@@ -1,3 +1,5 @@
+use quiz::QuizError;
+
 use crate::sift::Dropped;
 use crate::words::{overlap, plain, within};
 
@@ -41,8 +43,15 @@ pub(crate) fn pointing(text: &str) -> Result<(), Dropped> {
 
 /// A false statement that says what the true one says.
 pub(crate) fn statements(falsely: &str, rightly: &str) -> Result<(), Dropped> {
-    let same = plain(falsely) == plain(rightly);
-    (!same).then_some(()).ok_or(Dropped::SameStatements)
+    let (falsely, rightly) = (plain(falsely), plain(rightly));
+    for (field, said) in [("question", &falsely), ("answer", &rightly)] {
+        if said.is_empty() {
+            return Err(Dropped::Refused(QuizError::Blank(field)));
+        }
+    }
+    (falsely != rightly)
+        .then_some(())
+        .ok_or(Dropped::SameStatements)
 }
 
 /// What a question may not say.
