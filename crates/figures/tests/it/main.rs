@@ -1,4 +1,5 @@
 mod captions;
+mod fixtures;
 mod frames;
 mod grows;
 mod hand;

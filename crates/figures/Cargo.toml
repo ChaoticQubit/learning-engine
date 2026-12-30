@@ -17,4 +17,5 @@ gateway-pdf = { path = "../gateway-pdf" }
 workspace = true
 
 [dev-dependencies]
+serde_json = "1"
 testkit = { path = "../testkit" }
