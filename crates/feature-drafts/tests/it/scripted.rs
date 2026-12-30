@@ -95,6 +95,7 @@ pub(crate) fn said(reply: Value) -> Said {
     Ok(reply.to_string())
 }
 
+/// What the second look says of a question with no fault.
 pub(crate) fn faultless() -> Said {
     said(json!({"why": "", "fault": "none"}))
 }

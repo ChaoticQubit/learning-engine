@@ -12,7 +12,8 @@ use crate::prompt::{Wish, prompt};
 use crate::proof::stand;
 use crate::repeats::Known;
 use crate::shown::stem;
-use crate::sift::{Asked, Proven, judged};
+use crate::sift::{Asked, Dropped, Proven, judged};
+use crate::thrown::Thrown;
 use crate::{key, look};
 
 /// The most calls one wish makes.
@@ -43,6 +44,9 @@ pub struct Draft {
 /// Takes each draft at the moment it has passed its checks.
 pub trait Hand: Send {
     fn hand(&mut self, draft: Draft);
+
+    /// Told of each proposed question, or reply, that brought no draft.
+    fn thrown(&mut self, _why: Thrown) {}
 }
 
 impl Hand for Vec<Draft> {
@@ -139,90 +143,110 @@ impl Drafts {
                 given: &round.given,
             };
             let prompt = prompt(material, &wish).quickly().closely();
-            let reply = self.reply(&prompt).await?;
-            let proven = self.sifted(material, &forms, &reply, &mut round.seen);
-            self.keep(material, proven, &mut round, to).await?;
+            let judged = match self.reply(&prompt).await? {
+                Ok(reply) => self.sifted(material, &forms, &reply, &mut round.seen),
+                Err(unusable) => vec![Err(unusable.into())],
+            };
+            self.keep(material, judged, &mut round, to).await?;
         }
         Ok(())
     }
 
-    /// Hands over each of `proven` that passes, at once, up to the wished
-    /// number.
+    /// Hands over each question that passes, at once, up to the wished
+    /// number, and says of each other one what threw it out.
     async fn keep(
         &self,
         material: &Material,
-        proven: Vec<Proven>,
+        judged: Vec<Result<Proven, Thrown>>,
         round: &mut Round,
         to: &mut impl Hand,
     ) -> Result<(), DraftsError> {
-        for proven in proven {
+        for one in judged {
             if round.made >= round.wanted {
                 break;
             }
-            if self.checked(material, &proven, round).await?
-                && let Some(draft) = draft(&material.passage, proven)
-            {
+            let proven = match one {
+                Ok(proven) => proven,
+                Err(why) => {
+                    to.thrown(why);
+                    continue;
+                }
+            };
+            if let Some(why) = self.checked(material, &proven, round).await? {
+                to.thrown(why);
+            } else if let Some(draft) = draft(&material.passage, proven) {
                 round.made += 1;
                 to.hand(draft);
+            } else {
+                to.thrown(Thrown::ProofUnplaced);
             }
         }
         Ok(())
     }
 
-    /// Whether the question asks something new and passes the second look and
-    /// the check of its key.
+    /// Why the question asks nothing new or does not pass the second look or
+    /// the check of its key. `None` when it passes.
     async fn checked(
         &self,
         material: &Material,
         proven: &Proven,
         round: &mut Round,
-    ) -> Result<bool, DraftsError> {
+    ) -> Result<Option<Thrown>, DraftsError> {
         let content = &proven.content;
         round.given.push(proven.question.clone());
         if round.known.repeats(content) {
-            return Ok(false);
+            return Ok(Some(Thrown::Known));
         }
         let Ok(looking) = look::prompt(content) else {
-            return Ok(false);
+            return Ok(Some(Thrown::NotCheckable));
         };
-        if !look::passes(&self.reply(&looking.quickly().exactly()).await?) {
-            return Ok(false);
+        let looked = self.reply(&looking.quickly().exactly()).await?;
+        if !look::passes(&looked.unwrap_or_default()) {
+            return Ok(Some(Thrown::SecondLook));
         }
         let around = [&material.before, &material.passage.text, &material.after];
         let text = running(&around.map(String::as_str).join("\n"));
         let Ok(answering) = key::prompt(&text, content) else {
-            return Ok(false);
+            return Ok(Some(Thrown::NotCheckable));
         };
-        let agrees = key::agrees(content, &self.reply(&answering.quickly().exactly()).await?);
-        if agrees {
-            round.known.add(content);
-            round.forms.push(Form::of(content));
+        let answered = self.reply(&answering.quickly().exactly()).await?;
+        if !key::agrees(content, &answered.unwrap_or_default()) {
+            return Ok(Some(Thrown::KeyDisagrees));
         }
-        Ok(agrees)
+        round.known.add(content);
+        round.forms.push(Form::of(content));
+        Ok(None)
     }
 
+    /// Each question of the reply, or why the reply has none.
     fn sifted(
         &self,
         material: &Material,
         forms: &[Form],
         reply: &str,
         seen: &mut HashSet<String>,
-    ) -> Vec<Proven> {
+    ) -> Vec<Result<Proven, Thrown>> {
         let asked = Asked {
             passage: &material.passage.text,
             forms,
             coin: &*self.coin,
         };
-        let judged = judged(asked, reply, seen).into_iter().flatten();
-        judged.filter_map(Result::ok).collect()
+        let Some(judged) = judged(asked, reply, seen) else {
+            return vec![Err(Thrown::BadReply)];
+        };
+        if judged.is_empty() {
+            return vec![Err(Thrown::NoneProposed)];
+        }
+        let thrown = |why: Dropped| Thrown::from(&why);
+        judged.into_iter().map(|one| one.map_err(thrown)).collect()
     }
 
-    /// The reply of one call. An unusable reply is empty.
-    async fn reply(&self, prompt: &Prompt) -> Result<String, DraftsError> {
+    /// The reply of one call. The inner error is a reply that cannot be used.
+    async fn reply(&self, prompt: &Prompt) -> Result<Result<String, ModelError>, DraftsError> {
         match self.model.complete(prompt).await {
-            Ok(reply) => Ok(reply.json),
-            Err(ModelError::BadReply | ModelError::CutOff | ModelError::Refused) => {
-                Ok(String::new())
+            Ok(reply) => Ok(Ok(reply.json)),
+            Err(why @ (ModelError::BadReply | ModelError::CutOff | ModelError::Refused)) => {
+                Ok(Err(why))
             }
             Err(why) => Err(DraftsError::Model(why)),
         }

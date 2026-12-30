@@ -15,6 +15,7 @@ mod rules;
 mod runs;
 mod shown;
 mod sift;
+mod thrown;
 mod words;
 
 pub use drafts::{Book, Coin, Draft, Drafts, Hand};
@@ -24,3 +25,4 @@ pub use material::{Material, Surroundings, surroundings};
 pub use proof::stand;
 pub use runs::runs;
 pub use sift::{Asked, Dropped, sift};
+pub use thrown::Thrown;
