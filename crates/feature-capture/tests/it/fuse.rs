@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use contract::{
     BookId, CaptureId, HighlightId, JobId, Mark, MarkState, Scope, Timestamp, VideoPage,
 };
-use feature_capture::Capture;
+use feature_capture::{Capture, Ran};
 use gateway_store::{
     Claim, FilmedPage, Job, JobStore, LibraryStore, MarkStore, NewJob, StoreError, Taken, Video,
     Wanted,
@@ -192,4 +192,12 @@ impl MarkStore for Fuse {
     async fn remove_video(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
         self.store().remove_video(scope, video).await
     }
+}
+
+/// A short world whose video the learner stopped at the `at`th write.
+pub(crate) async fn stopped_at(at: usize) -> World {
+    let world = World::short().await;
+    let ran = Fuse::new(&world, at, Then::Stop).capture().run_next().await;
+    assert_eq!(ran, Ok(Ran::Stopped), "write {at}");
+    world
 }

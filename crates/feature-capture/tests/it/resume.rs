@@ -5,7 +5,7 @@ use feature_capture::Ran;
 use gateway_store::{JobState, JobStore};
 use testkit_film::drawn_text;
 
-use crate::fuse::{Fuse, Then};
+use crate::fuse::{Fuse, Then, stopped_at};
 use crate::world::World;
 
 fn words_of(mark: &Mark) -> Vec<&str> {
@@ -102,9 +102,7 @@ async fn a_lost_claim_ends_the_work_without_another_write() {
 async fn a_stopped_video_keeps_the_pages_that_are_done() {
     let (pages, _, writes) = undisturbed(World::short().await).await;
     for at in 0..writes - 1 {
-        let world = World::short().await;
-        let ran = Fuse::new(&world, at, Then::Stop).capture().run_next().await;
-        assert_eq!(ran, Ok(Ran::Stopped), "write {at}");
+        let world = stopped_at(at).await;
         assert_eq!(world.job().await.state, JobState::Done);
         assert!(world.stopped().await);
         let (kept, _) = world.found().await;

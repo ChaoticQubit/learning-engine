@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use contract::{CaptureId, Scope, Timestamp};
+use contract::Timestamp;
 use gateway_ocr::TextReader;
 use gateway_store::{FileStore, JobStore, LibraryStore, MarkStore, StoreError, Taken, Wanted};
 use gateway_video::VideoReader;
@@ -63,12 +63,6 @@ impl Capture {
     /// The same, refusing a video that has more bytes than this.
     pub fn taking_videos_up_to(self, largest: u64) -> Self {
         Self { largest, ..self }
-    }
-
-    /// Says that the learner stopped a video. The pages that are done stay.
-    pub async fn stop(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
-        let marks = &self.parts.marks;
-        marks.set_video_stopped(scope, video, true, &[]).await
     }
 
     /// Takes the next video that waits and reads it to its end.

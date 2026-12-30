@@ -11,8 +11,12 @@ mod page;
 mod pages;
 mod progress;
 mod read;
+mod restart;
+mod review;
 mod run;
 mod sightings;
+mod status;
+mod stopping;
 mod two;
 mod upload;
 
