@@ -1,8 +1,10 @@
 use async_trait::async_trait;
-use contract::{BookId, CaptureId, Scope};
-use gateway_store::{MarkStore, NewJob, StoreError, Video};
+use contract::{BookId, CaptureId, HighlightId, Mark, MarkState, Scope, VideoPage};
+use gateway_store::{FilmedPage, MarkStore, NewJob, StoreError, Video};
 
 use crate::SqliteStore;
+use crate::book_marks;
+use crate::filmed_pages;
 use crate::jobs::add_jobs;
 use crate::open::{READ, WRITE};
 use crate::videos;
@@ -29,5 +31,41 @@ impl MarkStore for SqliteStore {
 
     async fn videos(&self, scope: &Scope, book: BookId) -> Result<Vec<Video>, StoreError> {
         self.step(READ, |connection| videos::of_book(connection, scope, book))
+    }
+
+    async fn keep_page(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        page: &FilmedPage,
+    ) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| {
+            filmed_pages::keep(connection, scope, video, page)
+        })
+    }
+
+    async fn video_pages(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+    ) -> Result<Vec<VideoPage>, StoreError> {
+        self.step(READ, |connection| {
+            filmed_pages::read(connection, scope, video)
+        })
+    }
+
+    async fn marks(&self, scope: &Scope, book: BookId) -> Result<Vec<Mark>, StoreError> {
+        self.step(READ, |connection| book_marks::read(connection, scope, book))
+    }
+
+    async fn set_mark_state(
+        &self,
+        scope: &Scope,
+        mark: HighlightId,
+        state: MarkState,
+    ) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| {
+            book_marks::set_state(connection, scope, mark, state)
+        })
     }
 }

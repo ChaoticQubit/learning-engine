@@ -1,7 +1,7 @@
 use async_trait::async_trait;
-use contract::{BookId, CaptureId, Scope, Timestamp};
+use contract::{BookId, CaptureId, HighlightId, Mark, MarkState, Scope, Timestamp, VideoPage};
 
-use crate::{ContentHash, NewJob, StoreError};
+use crate::{ContentHash, FilmedPage, NewJob, StoreError};
 
 /// A video of marked pages of one book. `hash` names its file in the store of
 /// files, which the caller fills.
@@ -34,4 +34,35 @@ pub trait MarkStore: Send + Sync {
     /// The videos of a book by `added`, then id. `NotFound` for an unknown
     /// book.
     async fn videos(&self, scope: &Scope, book: BookId) -> Result<Vec<Video>, StoreError>;
+
+    /// Keeps what became of one page of a video, all or nothing. The waiting
+    /// marks that this page gave before are replaced; kept and removed ones
+    /// stay. Which marks are added is what [`unsaved`](crate::unsaved) says.
+    /// `Duplicate` for the id of a mark of another page or learner.
+    async fn keep_page(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+        page: &FilmedPage,
+    ) -> Result<(), StoreError>;
+
+    /// The pages of a video by number. `NotFound` for an unknown video.
+    async fn video_pages(
+        &self,
+        scope: &Scope,
+        video: CaptureId,
+    ) -> Result<Vec<VideoPage>, StoreError>;
+
+    /// The marks of a book in every state, as
+    /// [`in_page_order`](crate::in_page_order) has them. `NotFound` for an
+    /// unknown book.
+    async fn marks(&self, scope: &Scope, book: BookId) -> Result<Vec<Mark>, StoreError>;
+
+    /// `NotFound` for a mark the learner does not have.
+    async fn set_mark_state(
+        &self,
+        scope: &Scope,
+        mark: HighlightId,
+        state: MarkState,
+    ) -> Result<(), StoreError>;
 }

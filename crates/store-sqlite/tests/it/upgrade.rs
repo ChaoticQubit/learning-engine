@@ -2,7 +2,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use contract::Scope;
-use gateway_store::{Book, FileStore, LibraryStore, Question, StudyStore, Unfilled};
+use gateway_store::{
+    Book, FileStore, FilmedPage, LibraryStore, MarkStore, PageReading, Question, StudyStore,
+    Unfilled,
+};
 use rusqlite::{Connection, params};
 use store_sqlite::SqliteStore;
 use testkit::{run, samples};
@@ -257,5 +260,31 @@ fn a_file_of_version_5_or_6_keeps_its_data_and_becomes_version_7() {
             .query_row(empty, [], |row| row.get(0))
             .unwrap();
         assert_eq!(found, 0, "from {version}");
+    }
+}
+
+#[test]
+fn an_old_book_takes_a_video_and_its_marks_after_the_upgrade() {
+    for version in [5, 6] {
+        let (file, scope, _) = file_of_version(version);
+        let book = samples::book(1).id;
+        let video = samples::video(1, book);
+        let found = samples::mark(1, &[(0, 3)]).expect("a mark");
+        let reading = PageReading::Read {
+            page: samples::page(0, "one").page,
+            marks: vec![found.clone()],
+            few_frames: false,
+        };
+
+        let store = open(&file.path);
+        run(store.add_video(&scope, &video, &[])).unwrap();
+        let filmed = FilmedPage::new(0, reading).expect("a page");
+        run(store.keep_page(&scope, video.id, &filmed)).unwrap();
+        drop(store);
+        let store = open(&file.path);
+
+        let marks = run(store.marks(&scope, book)).unwrap();
+        let kept: Vec<_> = marks.into_iter().map(|mark| mark.found).collect();
+        assert_eq!(kept, [found], "from {version}");
     }
 }

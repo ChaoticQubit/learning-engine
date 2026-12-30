@@ -1,14 +1,17 @@
 use std::fmt;
 use std::sync::Arc;
 
-use contract::{Memory, Scope, Timestamp};
-use gateway_store::{Answer, Book, Job, JobState, NewJob, Question, Store, StoreError};
+use contract::{BookId, Mark, Memory, PageIndex, Scope, Timestamp};
+use gateway_store::{
+    Answer, Book, FilmedPage, Job, JobState, NewJob, PageReading, Question, Store, StoreError,
+    Video,
+};
 use testkit_shared::{FailedCases, check_each};
 pub(super) use testkit_shared::{Outcome, Why, cases, equal, mine};
 
 use super::{
-    answers, attempts, claims, files, jobs, labels, library, places, rounds, sections, study,
-    videos,
+    answers, attempts, claims, files, jobs, labels, library, marks, places, rounds, sections,
+    study, videos,
 };
 use crate::samples;
 
@@ -19,21 +22,22 @@ pub(super) type Case = testkit_shared::Case<Arc<dyn Store>>;
 
 fn all() -> Vec<Case> {
     [
-        library::cases(),
-        labels::cases(),
-        study::cases(),
-        places::cases(),
-        rounds::cases(),
-        sections::cases(),
-        videos::cases(),
-        answers::cases(),
-        jobs::cases(),
-        attempts::cases(),
-        claims::cases(),
-        files::cases(),
+        library::cases,
+        labels::cases,
+        study::cases,
+        places::cases,
+        rounds::cases,
+        sections::cases,
+        videos::cases,
+        marks::cases,
+        answers::cases,
+        jobs::cases,
+        attempts::cases,
+        claims::cases,
+        files::cases,
     ]
     .into_iter()
-    .flatten()
+    .flat_map(|cases| cases())
     .collect()
 }
 
@@ -68,6 +72,7 @@ async fn settle(store: &dyn Store) -> Outcome {
     store.add_book(&scope, &book, &pages, &[]).await?;
     let theirs = Arc::from(*b"theirs");
     store.put_file(&scope, &book.hash, theirs).await?;
+    settle_marks(store, &scope, book.id).await?;
     let question = samples::question(902);
     let answer = samples::answer(903, question.id);
     store.add_questions(&scope, &[question], &[]).await?;
@@ -83,6 +88,19 @@ async fn settle(store: &dyn Store) -> Outcome {
     Ok(())
 }
 
+async fn settle_marks(store: &dyn Store, scope: &Scope, book: BookId) -> Outcome {
+    let video = samples::video(905, book);
+    store.add_video(scope, &video, &[]).await?;
+    let reading = PageReading::Read {
+        page: PageIndex::new(0),
+        marks: samples::mark(906, &[(0, 6)]).into_iter().collect(),
+        few_frames: false,
+    };
+    let page = FilmedPage::new(0, reading)?;
+    store.keep_page(scope, video.id, &page).await?;
+    Ok(())
+}
+
 #[derive(Debug, PartialEq)]
 struct Belongings {
     books: Vec<Book>,
@@ -91,6 +109,8 @@ struct Belongings {
     answers: Vec<Answer>,
     jobs: Vec<Job>,
     file: Arc<[u8]>,
+    videos: Vec<Video>,
+    marks: Vec<Mark>,
 }
 
 impl Belongings {
@@ -104,6 +124,8 @@ impl Belongings {
             answers: store.answers(&scope, question).await?,
             jobs: store.jobs(&scope).await?,
             file: store.file(&scope, &samples::book(1).hash).await?,
+            videos: store.videos(&scope, samples::book(901).id).await?,
+            marks: store.marks(&scope, samples::book(901).id).await?,
         })
     }
 }

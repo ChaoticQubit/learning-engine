@@ -1,11 +1,14 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use contract::{AnswerId, BookId, CaptureId, JobId, Memory, QuestionId, Scope};
+use contract::{
+    AnswerId, BookId, CaptureId, HighlightId, JobId, Memory, QuestionId, Scope, VideoPage,
+};
 use gateway_store::{Answer, ContentHash, Question, StoreError, Video};
 
 use super::jobs::Held;
 use super::library::Shelved;
+use super::marks::HeldMark;
 
 /// A database that lives in memory, for tests of features and of the engine.
 /// One lock around all its data makes each call one step.
@@ -21,6 +24,8 @@ pub(super) type Records<K, V> = BTreeMap<K, (Scope, V)>;
 pub(super) struct State {
     pub(super) books: Records<BookId, Shelved>,
     pub(super) videos: Records<CaptureId, Video>,
+    pub(super) video_pages: BTreeMap<(CaptureId, u32), VideoPage>,
+    pub(super) marks: Records<HighlightId, HeldMark>,
     pub(super) questions: Records<QuestionId, Question>,
     pub(super) answers: Records<AnswerId, Answer>,
     pub(super) memories: BTreeMap<QuestionId, Memory>,

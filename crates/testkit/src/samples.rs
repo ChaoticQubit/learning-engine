@@ -1,4 +1,7 @@
-use contract::{BookId, EventKind, Grade, Id, Origin, PageIndex, QuestionId, Scope, Timestamp};
+use contract::{
+    BookId, CharRange, EventKind, Grade, Id, MarkKind, MarkRanges, MarkWords, NewMark, Origin,
+    PageIndex, QuestionId, Scope, Sureness, Timestamp,
+};
 use gateway_store::{
     Answer, Book, ContentHash, Grader, NewJob, PageText, Question, QuestionState, Video, Work,
 };
@@ -39,6 +42,21 @@ pub fn video(number: u64, book: BookId) -> Video {
         hash: ContentHash::from_bytes(hash),
         added: Timestamp::from_millis(number.cast_signed()),
     }
+}
+
+/// An underline over `ranges`, or nothing for ranges that no mark has.
+pub fn mark(number: u128, ranges: &[(u32, u32)]) -> Option<NewMark> {
+    let ranges: Result<Vec<_>, _> = ranges
+        .iter()
+        .map(|&(start, end)| CharRange::new(start, end))
+        .collect();
+    Some(NewMark {
+        id: id(number),
+        kind: MarkKind::Underline,
+        ranges: MarkRanges::try_from(ranges.ok()?).ok()?,
+        words: MarkWords::try_from(format!("words {number}")).ok()?,
+        sure: Sureness::try_from(0.75).ok()?,
+    })
 }
 
 pub fn page(index: u32, text: &str) -> PageText {
