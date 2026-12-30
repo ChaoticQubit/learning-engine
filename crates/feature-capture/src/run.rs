@@ -7,6 +7,7 @@ use crate::film;
 use crate::halt::Halt;
 use crate::held::{Held, stop_mark};
 use crate::moments::find_moments;
+use crate::pages::keep_pages;
 use crate::progress::Progress;
 use crate::sightings::read_moments;
 
@@ -33,5 +34,6 @@ pub(crate) async fn read_video(held: &Held<'_>, mut progress: Progress) -> Resul
         progress.moments = Some(find_moments(held, &open.video).await?);
         held.save(&progress).await?;
     }
-    read_moments(&open, &mut progress).await
+    read_moments(&open, &mut progress).await?;
+    keep_pages(&open, &mut progress).await
 }

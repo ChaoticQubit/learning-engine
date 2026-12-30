@@ -1,9 +1,14 @@
 use std::fs;
 
+use align::{BookText, Found};
+use capture::PageSpan;
+use contract::{MarkKind, PageState};
 use feature_capture::Ran;
 use gateway_store::JobState;
+use testkit_film::Shot;
 
-use crate::world::World;
+use crate::fuse::{Fuse, Then};
+use crate::world::{World, book_id, scope};
 
 #[tokio::test]
 async fn a_broken_video_fails_the_job_after_three_tries() {
@@ -34,18 +39,72 @@ async fn a_folder_that_takes_no_file_fails_the_job_with_no_word_of_the_video() {
 }
 
 #[tokio::test]
-async fn a_run_saves_the_moments_and_leaves_no_copy_of_the_video() {
-    let world = World::new().await;
-    assert_eq!(world.run().await, Ran::Done);
-    let progress = world.job().await.progress.expect("progress");
-    let moments = progress.matches("\"stretch\"").count();
-    assert!(moments >= 3, "{progress}");
-    let found = |page| {
-        progress
-            .matches(&format!("\"page\":{page},\"matched\":63"))
-            .count()
+async fn pages_with_no_text_are_told_as_not_readable() {
+    let blank = Shot {
+        blank: true,
+        tenths: 20,
+        ..Shot::default()
     };
-    assert_eq!(found(0) + found(2) + found(4), moments, "{progress}");
-    let left = fs::read_dir(&world.folder).map(Iterator::count);
-    assert_eq!(left.expect("the folder"), 0);
+    let (pages, marks) = World::read(&[blank]).await;
+    assert_eq!(pages.len(), 1);
+    assert_eq!(pages[0].state, PageState::NotReadable);
+    assert!(marks.is_empty());
+}
+
+#[tokio::test]
+async fn a_page_seen_briefly_gives_an_unsure_margin_line() {
+    let shot = Shot {
+        page: 1,
+        tenths: 3,
+        underlines: vec![[6, 1, 4]],
+        margin: Some([1, 3]),
+        ..Shot::default()
+    };
+    let (pages, marks) = World::read(&[shot]).await;
+    assert_eq!(pages[0].state, PageState::TooFewFrames);
+    let sure = |kind| {
+        let mark = marks.iter().find(|mark| mark.found.kind == kind);
+        mark.expect("the mark").found.sure.get()
+    };
+    assert!(sure(MarkKind::MarginLine) <= 0.2);
+    assert!(sure(MarkKind::Underline) > 0.5);
+}
+
+#[tokio::test]
+async fn a_book_removed_on_the_way_ends_the_job_quietly() {
+    for at in 1..6 {
+        let world = World::new().await;
+        let fuse = Fuse::new(&world, at, Then::RemoveBook);
+        let ran = fuse.capture().run_next().await;
+        assert_eq!(ran, Ok(Ran::Done), "write {at}");
+        assert_eq!(world.job().await.state, JobState::Done);
+        let marks = gateway_store::MarkStore::marks(&*world.store, &scope(), book_id()).await;
+        assert!(marks.is_err());
+    }
+}
+
+/// A read word of many page words joined by dashes gets a span that `capture`
+/// takes, or none from `align`.
+#[test]
+fn align_gives_no_more_words_to_a_read_word_than_capture_takes() {
+    let words: Vec<String> = (0..40u8)
+        .map(|at| {
+            format!(
+                "w{}ord{}",
+                char::from(b'a' + at % 26),
+                char::from(b'z' - at % 26)
+            )
+        })
+        .collect();
+    let book = BookText::new(vec![words.join(" ")]);
+    for joined in 1..=14 {
+        let read = words[10..10 + joined].join("-");
+        let mut reading: Vec<&str> = words[..10].iter().map(String::as_str).collect();
+        reading.push(&read);
+        let Found::One(found) = book.page_of(&reading) else {
+            panic!("the page is found");
+        };
+        let span = found.words_of(10).expect("the joined word has words");
+        assert!(PageSpan::of(span.clone()).is_some(), "{joined}: {span:?}");
+    }
 }

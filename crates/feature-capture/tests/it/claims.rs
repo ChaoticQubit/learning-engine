@@ -1,13 +1,12 @@
-use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use contract::{Picture, Scope, Timestamp};
-use feature_capture::{Capture, Ran, kind};
-use gateway_store::{ContentHash, FileStore, JobStore, StoreError, Wanted};
+use contract::{Picture, Scope};
+use feature_capture::{Capture, Ran};
+use gateway_store::{ContentHash, FileStore, StoreError};
 use gateway_video::{Frames, Sampling, Video, VideoError, VideoReader};
 use testkit::run;
 use testkit_film::DrawnVideos;
@@ -65,14 +64,8 @@ impl Video for Slow {
     fn frames(&self, wanted: Sampling) -> Frames {
         let (world, taken) = (self.world.clone(), self.taken.clone());
         Box::new(self.video.frames(wanted).inspect(move |_| {
-            let now = world.millis.fetch_add(30_000, Ordering::SeqCst) + 30_000;
-            let jobs = Wanted {
-                events: false,
-                kinds: vec![kind()],
-            };
-            let now = Timestamp::from_millis(now);
-            let found = run(world.store.take(&jobs, now, now)).expect("the jobs");
-            taken.fetch_or(found.is_some(), Ordering::SeqCst);
+            world.millis.fetch_add(30_000, Ordering::SeqCst);
+            taken.fetch_or(run(world.take()).is_some(), Ordering::SeqCst);
         }))
     }
 
@@ -87,8 +80,7 @@ async fn a_run_that_lost_its_job_while_it_copied_leaves_no_copy() {
     let mut parts = world.parts(world.store.clone(), world.store.clone());
     parts.files = Arc::new(LateFiles(world.clone()));
     assert_eq!(Capture::new(parts).run_next().await, Ok(Ran::Lost));
-    let left = fs::read_dir(&world.folder).map(Iterator::count);
-    assert_eq!(left.expect("the folder"), 0);
+    assert_eq!(world.files_left(), 0);
 }
 
 #[tokio::test]
