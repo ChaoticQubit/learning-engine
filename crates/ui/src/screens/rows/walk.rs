@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Element as Node, HtmlElement};
 
-use crate::book::tree_move::{TreeMove, tree_move};
+use crate::book::tree_move::{TreeMove, row_above, tree_move};
 
 /// Moves through the tree, or opens and closes a row, as the key asks.
 pub(crate) fn walk(event: &KeyboardEvent, open: Option<bool>, flip: EventHandler<()>) {
@@ -22,18 +22,20 @@ fn focus(asked: TreeMove) {
     let Some(here) = current(&rows) else {
         return;
     };
-    let depth = |row: &HtmlElement| row.get_attribute("data-row");
     let to = match asked {
         TreeMove::Previous => here.checked_sub(1),
         TreeMove::Next => Some(here + 1),
-        TreeMove::Parent => (0..here)
-            .rev()
-            .find(|&at| depth(&rows[at]) < depth(&rows[here])),
+        TreeMove::Parent => row_above(&rows.iter().map(depth).collect::<Vec<_>>(), here),
         TreeMove::Toggle => None,
     };
     if let Some(row) = to.and_then(|to| rows.get(to)) {
         drop(row.focus());
     }
+}
+
+fn depth(row: &HtmlElement) -> u8 {
+    let depth = row.get_attribute("data-row");
+    depth.and_then(|depth| depth.parse().ok()).unwrap_or(0)
 }
 
 /// The row the focus is in, also when it is on the button that opens it.

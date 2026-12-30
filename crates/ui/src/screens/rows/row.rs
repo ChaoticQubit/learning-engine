@@ -26,11 +26,11 @@ pub(crate) fn Row(
     press: EventHandler<()>,
     flip: EventHandler<()>,
 ) -> Element {
-    let (depth, open) = (said.depth.min(4), said.open);
+    let (depth, open) = (said.depth, said.open);
     let quiet = if said.quiet { "quiet-node" } else { "" };
     rsx! {
         li {
-            class: "node depth-{depth} {quiet}",
+            class: "node depth-{depth.min(4)} {quiet}",
             onkeydown: move |event| walk(&event, open, flip),
             if let Some(href) = href {
                 a { class: "button node-main", "data-row": "{depth}", href, Words { said: said.clone() } }
@@ -61,7 +61,7 @@ fn TickRow(said: Said, tick: Tick, press: EventHandler<()>, flip: EventHandler<(
         Tick::Partly => "mixed",
         Tick::Off => "false",
     };
-    let (quiet, depth) = (said.quiet, said.depth.min(4));
+    let (quiet, depth) = (said.quiet, said.depth);
     rsx! {
         button {
             class: "node-main",

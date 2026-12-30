@@ -19,3 +19,9 @@ pub fn tree_move(key: &str, expandable: bool, open: bool) -> Option<TreeMove> {
         _ => None,
     }
 }
+
+/// The row that `here` is in: the nearest earlier one of a lower depth.
+pub fn row_above(depths: &[u8], here: usize) -> Option<usize> {
+    let own = depths.get(here)?;
+    depths[..here].iter().rposition(|depth| depth < own)
+}

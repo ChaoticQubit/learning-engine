@@ -39,7 +39,7 @@ pub use book::choice::{Choice, Tick};
 pub use book::counted::counted;
 pub use book::outline::{Line, Outline};
 pub use book::placed::{Placed, placed};
-pub use book::tree_move::{TreeMove, tree_move};
+pub use book::tree_move::{TreeMove, row_above, tree_move};
 pub use error::BackendError;
 pub use event::{Event, Given};
 #[cfg(target_arch = "wasm32")]
