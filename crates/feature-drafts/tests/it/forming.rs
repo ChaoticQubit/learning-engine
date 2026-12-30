@@ -18,24 +18,28 @@ fn a_mark_is_surrounded_by_its_sentences_and_the_rest() {
     assert_eq!(found.after, "Cats sleep. Birds sing.");
 }
 
-#[test]
-fn only_what_is_near_the_mark_surrounds_it() {
-    let page = format!(
-        "{}Habit holds. {}",
-        "Men walk. ".repeat(200),
-        "Men sit. ".repeat(200)
-    );
-    let start = u32::try_from(page.find("Habit").expect("there")).expect("short");
+/// How many characters stand around a mark in the middle of a long page.
+fn lengths_around(before: &str, after: &str) -> (usize, usize) {
+    let before = before.repeat(200);
+    let page = format!("{before}Habit holds. {}", after.repeat(200));
+    let start = u32::try_from(before.chars().count()).expect("short");
     let mark = CharRange::new(start, start + 5).expect("a range");
     let found = surroundings(&page, mark).expect("a sentence");
-    assert!(
-        (600..=700).contains(&found.before.len()),
-        "{}",
-        found.before.len()
-    );
-    assert!(
-        (400..=500).contains(&found.after.len()),
-        "{}",
-        found.after.len()
-    );
+    (found.before.chars().count(), found.after.chars().count())
+}
+
+#[test]
+fn only_what_is_near_the_mark_surrounds_it() {
+    let (before, after) = lengths_around("Men walk. ", "Men sit. ");
+    assert!((600..=700).contains(&before), "{before}");
+    assert!((400..=500).contains(&after), "{after}");
+}
+
+#[test]
+fn as_much_surrounds_a_mark_in_any_alphabet() {
+    let cyrillic = "\u{41b}\u{44e}\u{434}\u{438} \u{438}\u{434}\u{443}\u{442}. ";
+    let latin = "Ludi idut. ";
+    assert_eq!(cyrillic.chars().count(), latin.chars().count());
+    let found = lengths_around(cyrillic, cyrillic);
+    assert_eq!(found, lengths_around(latin, latin));
 }

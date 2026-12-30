@@ -43,19 +43,20 @@ pub fn surroundings(page: &str, mark: CharRange) -> Option<Surroundings> {
     let after = all[last + 1..].iter();
     Some(Surroundings {
         sentences: characters(page, &held)?,
-        before: near(page, before, |sentence| held.start - sentence.start, BEFORE),
-        after: near(page, after, |sentence| sentence.end - held.end, AFTER),
+        before: near(page, before, |sentence| sentence.start..held.start, BEFORE),
+        after: near(page, after, |sentence| held.end..sentence.end, AFTER),
     })
 }
 
-/// The whole sentences of `outward` that lie within `most` bytes.
+/// The whole sentences of `outward` whose way to the mark, given in bytes by
+/// `way`, is `most` characters at most.
 fn near<'a>(
     page: &str,
     outward: impl Iterator<Item = &'a Range<usize>>,
-    away: impl Fn(&Range<usize>) -> usize,
+    way: impl Fn(&Range<usize>) -> Range<usize>,
     most: usize,
 ) -> String {
-    let within = outward.take_while(|sentence| away(sentence) <= most);
+    let within = outward.take_while(|sentence| page[way(sentence)].chars().count() <= most);
     let mut within: Vec<&Range<usize>> = within.collect();
     within.sort_by_key(|sentence| sentence.start);
     let (Some(first), Some(last)) = (within.first(), within.last()) else {
