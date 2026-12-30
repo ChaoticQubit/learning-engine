@@ -26,8 +26,9 @@ impl Book {
         if texts.is_empty() {
             return Err(Halt::Gone);
         }
-        Ok(Self {
+        let ready = tokio::task::spawn_blocking(|| Self {
             index: BookText::new(texts),
-        })
+        });
+        ready.await.map_err(Halt::failed)
     }
 }
