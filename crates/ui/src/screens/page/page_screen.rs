@@ -10,7 +10,7 @@ use crate::place::Place;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
 use crate::screens::page::go_to::PageTurner;
-use crate::screens::page::leaf::Loaded;
+use crate::screens::page::loader::load;
 use crate::screens::page::sheet::Sheet;
 use crate::screens::page::sought::Sought;
 use crate::screens::page::turning::KeyTurn;
@@ -61,10 +61,7 @@ pub(crate) fn PageScreen(book: BookId, page: u32, question: Option<QuestionId>) 
 pub(crate) fn Leaf(book: BookId, page: u32, count: u32, label: String) -> Element {
     let side = use_hook(window_side);
     let loaded = use_load("the page", move |backend| async move {
-        let index = PageIndex::new(page);
-        let view = backend.page(book, index).await?;
-        let picture = backend.picture(book, index, side).await?;
-        Ok(Rc::new(Loaded { view, picture }))
+        load(&*backend, book, page, side).await
     });
     use_ahead(book, page.saturating_add(1), count, side);
     match loaded {
