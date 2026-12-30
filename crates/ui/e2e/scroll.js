@@ -202,8 +202,8 @@ async (kit) => {
   for (const page of [300, 1]) {
     await app.evaluate((page) => {
       history.replaceState(null, '', location.href.replace(/\/page\/\d+$/, `/page/${page}`));
-      location.reload();
     }, page);
+    await app.reload();
     await see('Make questions');
     await sharp();
     ensure((await shown()) === `Sheet ${page} of 700`, `a link to page ${page} opened ${await shown()}`);
