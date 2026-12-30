@@ -148,3 +148,15 @@ fn a_book_ticked_in_between_does_not_name_the_first_one_twice() {
 
     assert_eq!(choice.books(), [BOOK, other]);
 }
+
+#[test]
+fn the_marks_of_a_book_are_a_choice_of_their_own() {
+    let choice = Choice::of_marks(BOOK, "Habit");
+
+    let scope = choice.scope();
+    assert_eq!(scope.0.len(), 1);
+    assert!(scope.0[0].marked && scope.0[0].book == BOOK);
+    assert_eq!(scope.0[0].section, None);
+    assert_eq!(choice.words(), "Habit");
+    assert_eq!(Choice::read(&choice.kept()), choice);
+}

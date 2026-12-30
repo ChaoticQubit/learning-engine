@@ -59,6 +59,10 @@ fn the_questions_of_a_mark_are_saved_active_and_name_it() {
         let saved = saved.expect("listed");
         let named: Vec<_> = saved.iter().map(|one| (one.mark, one.state)).collect();
         assert_eq!(named, vec![(Some(mark), Stored::Active); 2]);
+        let listed = questions.of_book(&me(), samples::book(1).id).await;
+        let cards = listed.expect("listed").cards;
+        let named: Vec<_> = cards.iter().map(|card| card.mark).collect();
+        assert_eq!(named, [Some(mark); 2]);
     });
 }
 

@@ -1,22 +1,21 @@
 use std::rc::Rc;
 
-use contract::{BookId, QuestionCard};
+use contract::{BookId, QuestionCard, RoundRequest};
 use dioxus::prelude::*;
 
 use crate::backend::Backend;
 use crate::book::choice::Choice;
 use crate::error::BackendError;
-use crate::place::Place;
 use crate::questions::listing::rows;
 use crate::refusal::refusal;
-use crate::screens::address::go;
-use crate::screens::icon::{Icon, Picture};
-use crate::screens::practice::Practice;
+use crate::screens::practise_button::PractiseButton;
 use crate::videos::written::from_marks;
 
 #[derive(Clone, PartialEq)]
 struct Written {
-    title: String,
+    choice: Choice,
+    /// How many questions a round on the marks would choose from.
+    total: u32,
     cards: Vec<QuestionCard>,
     labels: Vec<Option<String>>,
 }
@@ -24,8 +23,14 @@ struct Written {
 async fn written(backend: Rc<dyn Backend>, book: BookId) -> Result<Written, BackendError> {
     let marks = backend.marks(book).await?;
     let asked = backend.questions(book).await?;
+    let choice = Choice::of_marks(book, &backend.book(book).await?.book.title);
+    let request = RoundRequest {
+        scope: choice.scope(),
+        limit: Some(1),
+    };
     Ok(Written {
-        title: backend.book(book).await?.book.title,
+        total: backend.round(&request).await?.total,
+        choice,
         cards: from_marks(&asked.cards, &marks),
         labels: backend.labels(book).await?,
     })
@@ -35,7 +40,6 @@ async fn written(backend: Rc<dyn Backend>, book: BookId) -> Result<Written, Back
 /// `count` is how many the run has saved, so that a new one is fetched.
 #[component]
 pub(crate) fn Proposed(book: BookId, count: u32) -> Element {
-    let practice = use_context::<Practice>();
     let backend = use_context::<Rc<dyn Backend>>();
     let loaded = use_resource(use_reactive((&count,), move |_| {
         written(Rc::clone(&backend), book)
@@ -47,23 +51,15 @@ pub(crate) fn Proposed(book: BookId, count: u32) -> Element {
         }
         Some(Ok(written)) => written.clone(),
     };
-    if written.cards.is_empty() {
+    if written.total == 0 {
         return rsx! {};
     }
-    let title = written.title.clone();
     rsx! {
         div { class: "actions",
-            button {
-                class: "main",
-                r#type: "button",
-                onclick: move |_| {
-                    let mut choice = Choice::default();
-                    choice.toggle_book(book, &title);
-                    practice.choose(choice);
-                    go(Place::Chosen);
-                },
-                "Practise these"
-                Icon { picture: Picture::Go }
+            PractiseButton {
+                choice: written.choice.clone(),
+                words: "Practise these",
+                total: written.total,
             }
         }
         ul { class: "proposed-marks",

@@ -23,6 +23,19 @@ struct Picked {
 pub struct Choice(Vec<Picked>);
 
 impl Choice {
+    /// The questions of the marks of one book.
+    pub fn of_marks(book: BookId, title: &str) -> Self {
+        let chosen = Chosen {
+            book,
+            section: None,
+            marked: true,
+        };
+        Self(vec![Picked {
+            chosen,
+            title: title.to_owned(),
+        }])
+    }
+
     pub fn scope(&self) -> StudyScope {
         StudyScope(self.0.iter().map(|picked| picked.chosen).collect())
     }

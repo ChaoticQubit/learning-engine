@@ -1,17 +1,19 @@
-use std::collections::BTreeSet;
+use std::collections::HashSet;
 
-use contract::{Mark, MarkQuestions, MarkQuestionsState, MarkState, QuestionCard, QuestionState};
+use contract::{
+    HighlightId, Mark, MarkQuestions, MarkQuestionsState, MarkState, QuestionCard, QuestionState,
+};
 
 use crate::videos::told::counted;
 
-/// The questions of a book that are asked and whose passage is on a page with
-/// a kept mark.
+/// The questions of a book that are asked and that name a kept mark, which
+/// are those of a round on its marks.
 pub fn from_marks(cards: &[QuestionCard], marks: &[Mark]) -> Vec<QuestionCard> {
     let kept = marks.iter().filter(|mark| mark.state == MarkState::Kept);
-    let pages: BTreeSet<u32> = kept.map(|mark| mark.page.get()).collect();
+    let kept: HashSet<HighlightId> = kept.map(|mark| mark.found.id).collect();
     let ours = |card: &&QuestionCard| {
-        let page = card.quotes.first().map(|quote| quote.page.get());
-        card.state == QuestionState::Active && page.is_some_and(|page| pages.contains(&page))
+        let named = card.mark.is_some_and(|mark| kept.contains(&mark));
+        card.state == QuestionState::Active && named
     };
     cards.iter().filter(ours).cloned().collect()
 }

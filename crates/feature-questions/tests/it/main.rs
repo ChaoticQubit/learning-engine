@@ -78,6 +78,7 @@ fn card(new: NewQuestion, state: QuestionState) -> QuestionCard {
         quotes: new.quotes,
         origin: Origin::Book,
         state,
+        mark: None,
     }
 }
 

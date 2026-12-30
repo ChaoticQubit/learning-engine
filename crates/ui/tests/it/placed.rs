@@ -24,6 +24,7 @@ fn card(name: u8, page: Option<u32>, state: QuestionState) -> QuestionCard {
         quotes: quote.into_iter().collect(),
         origin: Origin::Book,
         state,
+        mark: None,
     }
 }
 

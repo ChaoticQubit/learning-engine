@@ -18,6 +18,7 @@ fn card(content: Content, state: QuestionState, page: Option<u32>) -> QuestionCa
         quotes: page.map(quote).into_iter().collect(),
         origin: Origin::Book,
         state,
+        mark: None,
     }
 }
 

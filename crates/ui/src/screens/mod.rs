@@ -17,6 +17,7 @@ pub(crate) mod more;
 pub(crate) mod page;
 pub(crate) mod pick;
 pub(crate) mod practice;
+mod practise_button;
 pub(crate) mod questions;
 pub(crate) mod rows;
 pub(crate) mod scenery;
