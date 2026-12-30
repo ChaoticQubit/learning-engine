@@ -185,6 +185,11 @@ impl World {
         world.found().await
     }
 
+    pub(crate) async fn stopped(&self) -> bool {
+        let saved = self.store.video(&scope(), video_id()).await;
+        saved.expect("the store").expect("the video").stopped
+    }
+
     pub(crate) async fn job(&self) -> Job {
         let jobs = self.store.jobs(&scope()).await.expect("the jobs");
         jobs.into_iter().next().expect("one job")

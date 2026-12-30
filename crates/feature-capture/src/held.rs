@@ -1,7 +1,5 @@
-use std::path::PathBuf;
-
 use contract::{CaptureId, Scope, Timestamp};
-use gateway_store::Claim;
+use gateway_store::{Claim, Video};
 
 use crate::capture::Parts;
 use crate::halt::Halt;
@@ -28,14 +26,16 @@ impl Held<'_> {
         let until = Timestamp::from_millis(now + CLAIM_MILLIS);
         let saved = self.parts.jobs.save_progress(self.claim, &text, until);
         saved.await?;
-        match stop_mark(&self.parts.folder, self.video).exists() {
-            true => Err(Halt::Stopped),
-            false => Ok(()),
+        self.wanted().await.map(drop)
+    }
+
+    /// The video, if it is still to be read.
+    pub(crate) async fn wanted(&self) -> Result<Video, Halt> {
+        let saved = self.parts.marks.video(&self.scope, self.video).await?;
+        match saved {
+            None => Err(Halt::Gone),
+            Some(video) if video.stopped => Err(Halt::Stopped),
+            Some(video) => Ok(video),
         }
     }
-}
-
-/// The file whose presence says that the learner stopped a video.
-pub(crate) fn stop_mark(folder: &std::path::Path, video: CaptureId) -> PathBuf {
-    folder.join(format!("stopped-{}", video.uuid()))
 }

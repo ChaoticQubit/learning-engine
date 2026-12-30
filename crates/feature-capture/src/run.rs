@@ -5,7 +5,7 @@ use gateway_video::Video;
 use crate::book::Book;
 use crate::film;
 use crate::halt::Halt;
-use crate::held::{Held, stop_mark};
+use crate::held::Held;
 use crate::moments::find_moments;
 use crate::pages::keep_pages;
 use crate::progress::Progress;
@@ -21,11 +21,7 @@ pub(crate) struct Open<'a> {
 /// Takes a video from where its job was left to its end, one saved step at a
 /// time.
 pub(crate) async fn read_video(held: &Held<'_>, mut progress: Progress) -> Result<(), Halt> {
-    if stop_mark(&held.parts.folder, held.video).exists() {
-        return Err(Halt::Stopped);
-    }
-    let saved = held.parts.marks.video(&held.scope, held.video).await?;
-    let saved = saved.ok_or(Halt::Gone)?;
+    let saved = held.wanted().await?;
     let book = Arc::new(Book::load(held, saved.book).await?);
     held.save(&progress).await?;
     let video = Arc::from(film::open(held, &saved, &progress).await?);

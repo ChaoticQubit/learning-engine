@@ -1,16 +1,14 @@
-use std::fs;
-use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use contract::{CaptureId, Timestamp};
+use contract::{CaptureId, Scope, Timestamp};
 use gateway_ocr::TextReader;
 use gateway_store::{FileStore, JobStore, LibraryStore, MarkStore, StoreError, Taken, Wanted};
 use gateway_video::VideoReader;
 
 use crate::film::remove_copy;
 use crate::halt::Halt;
-use crate::held::{CLAIM_MILLIS, Held, stop_mark};
+use crate::held::{CLAIM_MILLIS, Held};
 use crate::{job, kind, run};
 
 /// How long after a failure a job is tried again.
@@ -28,8 +26,8 @@ pub struct Parts {
     pub videos: Arc<dyn VideoReader>,
     pub reader: Arc<dyn TextReader>,
     pub now: Now,
-    /// A folder of this program for copies of videos while they are read and
-    /// for the marks of stopped ones. It is closed to other users.
+    /// A folder of this program for copies of videos while they are read. It
+    /// is closed to other users.
     pub folder: PathBuf,
 }
 
@@ -59,9 +57,9 @@ impl Capture {
     }
 
     /// Says that the learner stopped a video. The pages that are done stay.
-    pub fn stop(&self, video: CaptureId) -> io::Result<()> {
-        fs::create_dir_all(&self.parts.folder)?;
-        fs::write(stop_mark(&self.parts.folder, video), b"")
+    pub async fn stop(&self, scope: &Scope, video: CaptureId) -> Result<(), StoreError> {
+        let marks = &self.parts.marks;
+        marks.set_video_stopped(scope, video, true, &[]).await
     }
 
     /// Takes the next video that waits and reads it to its end.
