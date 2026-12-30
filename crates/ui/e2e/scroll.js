@@ -173,6 +173,18 @@ async (kit) => {
   await letGo();
   await growsWhileLoading();
 
+  await app.locator('#strip').focus();
+  await app.keyboard.press('ArrowRight');
+  await picks('an arrow');
+  await kit.goTo(630);
+  await app.locator('.where', { hasText: 'Sheet 630 of 700' }).waitFor();
+  await sharp();
+  await quiet();
+  await app.locator('#ask-page').click();
+  await button('Close')
+    .click({ timeout: 5000 })
+    .catch(() => ensure(false, 'words picked on a page gone by keep the button from asking'));
+
   await kit.goTo(321);
   await app.locator('.where', { hasText: 'Sheet 321 of 700' }).waitFor();
   await app.mouse.wheel(0, 400);
