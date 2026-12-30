@@ -2,6 +2,7 @@ mod answer_rows;
 mod book_marks;
 mod files;
 mod filmed_pages;
+mod job_sql;
 mod jobs;
 mod labels;
 mod library;
@@ -17,7 +18,7 @@ mod unfilled;
 mod upgrade;
 mod videos;
 
-pub use jobs::{EXPIRE, KEY_BUSY, TAKE_NEXT};
+pub use job_sql::{EXPIRE, KEY_BUSY, TAKE_NEXT};
 pub use open::{Settings, SqliteStore};
 pub use round::PICKED;
 pub use study::{DUE_NEW, DUE_REMEMBERED, OF_BOOK};

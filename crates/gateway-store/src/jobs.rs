@@ -147,7 +147,9 @@ pub trait JobStore: Send + Sync {
     /// that knows no other one works on this database may call it.
     async fn release_claims(&self) -> Result<(), StoreError>;
 
-    /// Saves `progress` and moves the end of the job's time to `until`.
+    /// Saves `progress` and moves the end of the job's time to `until`. A
+    /// `progress` that differs from the saved one sets `attempts` back to 1, so
+    /// that the three attempts of a job are three at one step.
     /// `ClaimLost` once the claim is lost, or `finish` or `fail` has ended it.
     async fn save_progress(
         &self,

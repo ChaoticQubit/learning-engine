@@ -62,6 +62,9 @@ impl JobStore for MemoryStore {
             if held.ended.is_some() {
                 return Err(StoreError::ClaimLost);
             }
+            if held.job.progress.as_deref() != Some(progress) {
+                held.job.attempts = 1;
+            }
             held.job.progress = Some(progress.to_owned());
             held.until = until;
             Ok(())
