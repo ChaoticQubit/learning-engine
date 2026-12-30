@@ -2,18 +2,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use contract::{
-    BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, Place,
-    QuestionId, QuestionState, Quote, Scope,
+    BookId, Code, Content, DraftsRequest, NewQuestion, Place, QuestionState, Scope, Wanted,
 };
-use feature_drafts::{Book, Coin, Draft, DraftsError, Hand, Material, Surroundings, surroundings};
-use feature_library::{passage, quote};
+use feature_drafts::{Book, Coin, DraftsError, Material};
 use gateway_model::Model;
-use tokio::sync::mpsc::{self, Sender};
+use tokio::sync::mpsc;
 use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
+use crate::passage_material::material;
+use crate::quoting::{Quoting, Sending};
 use crate::section_name::section_name;
-use crate::turns::Turns;
+use crate::turns::{Turn, Turns};
 use crate::writing::Writing;
 use crate::{Books, EngineError, Questions};
 
@@ -65,16 +65,7 @@ impl Drafts {
         book: BookId,
         request: DraftsRequest,
     ) -> Result<Vec<NewQuestion>, EngineError> {
-        let mut writing = self.write(scope, book, request).await?;
-        let mut made = Vec::new();
-        while let Some(next) = writing.next().await {
-            match next {
-                Ok(question) => made.push(question),
-                Err(why) if made.is_empty() => return Err(why),
-                Err(_) => {}
-            }
-        }
-        Ok(made)
+        collect(self.write(scope, book, request).await?).await
     }
 
     /// Like [`Self::propose`], but each question comes as soon as it is ready,
@@ -97,43 +88,38 @@ impl Drafts {
         } = request;
         let opened = timeout_at(until, self.books.page(scope, book, page));
         let view = opened.await.map_err(|_| slow())??;
-        let mut material = material(page, &view, range, self.title(scope, book).await?)?;
+        let material = material(page, &view, range, self.title(scope, book).await?)?;
         let character = range.start();
         let place = Place { page, character };
-        material.section = self.section(scope, book, place).await?;
-        let held = self.held(scope, book).await?;
-        let drafts = feature_drafts::Drafts::new(model, coin());
-        let (to, ready) = mpsc::channel(wanted.count().into());
-        let mut quoting = Quoting {
-            book,
-            page,
-            view,
-            to,
+        let wish = Wished {
+            material: self.placed(scope, book, place, material).await?,
+            wanted,
+            held: self.held(scope, book).await?,
+            turn: Some(turn),
         };
-        let work = async move {
-            let _turn = turn;
-            let asked = Book { questions: &held };
-            let writing = drafts.write(&material, wanted, asked, &mut quoting);
-            let done = timeout_at(until, writing).await;
-            Ok(done.map_err(|_| slow())??)
-        };
-        Ok(Writing::new(ready, Box::pin(work)))
+        let quoting = Quoting { book, page, view };
+        Ok(writing(model, wish, quoting, until))
+    }
+
+    /// The material with the chapter and section it stands in.
+    async fn placed(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        place: Place,
+        material: Material,
+    ) -> Result<Material, EngineError> {
+        let sections = self.books.sections(scope, book).await?;
+        Ok(Material {
+            section: section_name(&sections, place),
+            ..material
+        })
     }
 
     async fn title(&self, scope: &Scope, book: BookId) -> Result<String, EngineError> {
         let books = self.books.list(scope).await?;
         let found = books.into_iter().find(|card| card.id == book);
         Ok(found.map(|card| card.title).unwrap_or_default())
-    }
-
-    async fn section(
-        &self,
-        scope: &Scope,
-        book: BookId,
-        place: Place,
-    ) -> Result<Option<String>, EngineError> {
-        let sections = self.books.sections(scope, book).await?;
-        Ok(section_name(&sections, place))
     }
 
     /// The questions of the book that the learner has not rejected.
@@ -146,65 +132,46 @@ impl Drafts {
     }
 }
 
-/// The mark in its sentences, with what stands around them. The mark alone,
-/// when its sentences are more than can be asked about.
-fn material(
-    page: PageIndex,
-    view: &PageView,
-    range: CharRange,
-    title: String,
-) -> Result<Material, EngineError> {
-    let mark = passage(page, view, range)?;
-    let marked = mark.text.clone();
-    let around = surroundings(&view.text, mark.range);
-    let around =
-        around.and_then(|around| Some((passage(page, view, around.sentences).ok()?, around)));
-    let (passage, before, after) = match around {
-        Some((held, Surroundings { before, after, .. })) => (held, before, after),
-        None => (mark, String::new(), String::new()),
+/// What one request is written from and for.
+struct Wished {
+    material: Material,
+    wanted: Wanted,
+    held: Vec<Content>,
+    /// Given back when the writing ends.
+    turn: Option<Turn>,
+}
+
+fn writing(model: Arc<dyn Model>, wish: Wished, quoting: Quoting, until: Instant) -> Writing {
+    let drafts = feature_drafts::Drafts::new(model, coin());
+    let (to, ready) = mpsc::channel(wish.wanted.count().into());
+    let mut sending = Sending { quoting, to };
+    let work = async move {
+        let _turn = wish.turn;
+        let asked = Book {
+            questions: &wish.held,
+        };
+        let writing = drafts.write(&wish.material, wish.wanted, asked, &mut sending);
+        let done = timeout_at(until, writing).await;
+        Ok(done.map_err(|_| slow())??)
     };
-    Ok(Material {
-        passage,
-        marked,
-        before,
-        after,
-        title,
-        section: None,
-    })
+    Writing::new(ready, Box::pin(work))
+}
+
+/// All the questions of a writing. An error counts only when there is none.
+async fn collect(mut writing: Writing) -> Result<Vec<NewQuestion>, EngineError> {
+    let mut made = Vec::new();
+    while let Some(next) = writing.next().await {
+        match next {
+            Ok(question) => made.push(question),
+            Err(why) if made.is_empty() => return Err(why),
+            Err(_) => {}
+        }
+    }
+    Ok(made)
 }
 
 fn coin() -> Coin {
     Arc::new(|| Uuid::new_v4().as_bytes()[0] & 1 == 1)
-}
-
-/// Hands each draft on as a question to save. One whose proof cannot be
-/// quoted is left.
-struct Quoting {
-    book: BookId,
-    page: PageIndex,
-    view: PageView,
-    to: Sender<NewQuestion>,
-}
-
-impl Hand for Quoting {
-    fn hand(&mut self, draft: Draft) {
-        let Some(quote) = quoted(self.page, &self.view, &draft) else {
-            return;
-        };
-        let sent = self.to.try_send(NewQuestion {
-            id: QuestionId::from_uuid(Uuid::new_v4()),
-            book: self.book,
-            quotes: vec![quote],
-            content: draft.content,
-        });
-        assert!(sent.is_ok(), "no more drafts than were wished for");
-    }
-}
-
-/// The sentences of the proof, or its own words when they are too long to save.
-fn quoted(page: PageIndex, view: &PageView, draft: &Draft) -> Option<Quote> {
-    let sentences = quote(page, view, draft.sentences);
-    sentences.or_else(|_| quote(page, view, draft.words)).ok()
 }
 
 fn slow() -> EngineError {
