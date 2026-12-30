@@ -16,3 +16,7 @@ gateway-pdf = { path = "../gateway-pdf" }
 [lints]
 workspace = true
 
+[dev-dependencies]
+contract = { path = "../contract" }
+ocr-apple = { path = "../ocr-apple" }
+pdf-local = { path = "../pdf-local" }
