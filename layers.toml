@@ -22,7 +22,7 @@ dev_may_use = ["testkit", "pinned"]
 outside = ["async-trait", "serde"]
 
 [group.logic]
-crates = ["schedule", "quiz", "capture", "align", "notes", "graph", "sync"]
+crates = ["schedule", "quiz", "capture", "align", "figure-reading", "notes", "graph", "sync"]
 may_use = ["contract", "text"]
 dev_may_use = ["testkit", "pinned"]
 
