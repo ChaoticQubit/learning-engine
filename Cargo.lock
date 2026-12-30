@@ -1413,6 +1413,7 @@ dependencies = [
 name = "feature-capture"
 version = "0.0.0"
 dependencies = [
+ "align",
  "async-trait",
  "capture",
  "contract",

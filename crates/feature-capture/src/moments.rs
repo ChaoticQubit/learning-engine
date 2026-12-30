@@ -41,6 +41,7 @@ pub(crate) async fn find_moments(
             at: moment.at,
             sharpness: moment.sharpness as f32,
             stretch,
+            seen: None,
         })
     });
     Ok(moments.collect())
