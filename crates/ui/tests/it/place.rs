@@ -13,6 +13,7 @@ fn a_place_survives_its_address() {
         page,
         Place::Questions { book },
         Place::Book { book },
+        Place::Read { book },
         Place::Pick,
         Place::Chosen,
     ] {

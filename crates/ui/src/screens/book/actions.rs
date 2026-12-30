@@ -25,7 +25,8 @@ pub(crate) fn Actions(
     let mut practice = use_context::<Practice>();
     let flat = outline.children(None).is_empty();
     let open = (opened.last)();
-    let page = outline.reading(open);
+    let start = outline.reading(open);
+    let start = start.map_or(Place::Read { book }, |page| Place::Page { book, page });
     let read = match open {
         Some(at) => format!("Read this {}", outline.kind(at)),
         None => "Read".to_owned(),
@@ -35,7 +36,7 @@ pub(crate) fn Actions(
             if !flat {
                 h2 { "Chapters" }
             }
-            a { class: "button", href: Place::Page { book, page }.address(), "{read}" }
+            a { class: "button", href: start.address(), "{read}" }
             a {
                 class: "button",
                 href: Place::Pick.address(),
@@ -100,7 +101,7 @@ pub(crate) fn More(book: BookId) -> Element {
     rsx! {
         nav { class: "book-more", aria_label: "More for this book",
             a { class: "button", href: Place::Questions { book }.address(), "Questions" }
-            a { class: "button", href: Place::Page { book, page: 0 }.address(), "Make questions with AI" }
+            a { class: "button", href: Place::Read { book }.address(), "Make questions with AI" }
         }
     }
 }

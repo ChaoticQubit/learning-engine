@@ -100,7 +100,6 @@ async (kit) => {
   });
   ensure(ink.marked > 0 && ink.above === 0, `the picture has other text: ${JSON.stringify(ink)}`);
   if (kit.settings.shots) await opened.screenshot({ path: `${kit.settings.shots}-marked.png` });
-  await opened.close();
 
   await app.goto(`${kit.settings.base}/#/books`);
   await link('Open Water').press('Enter');
@@ -124,5 +123,23 @@ async (kit) => {
   await link('Questions').press('Enter');
   await see('Page 2 · Written answer');
   await stage('listed');
+
+  let answer;
+  const late = new Promise((go) => (answer = go));
+  const questions = /\/v1\/books\/[^/]+\/questions$/;
+  await opened.route(questions, (route) => late.then(() => route.continue()));
+  const answered = opened.waitForResponse(questions);
+  await opened.reload();
+  await opened.locator('.where', { hasText: /^Page 2 of 6$/ }).waitFor();
+  await opened.mouse.move(400, 400);
+  await opened.mouse.wheel(0, 2000);
+  await opened.locator('.where', { hasText: /^Page [3-6] of 6$/ }).waitFor();
+  await opened.waitForTimeout(500);
+  const place = () => opened.evaluate(() => Math.round(scrollY));
+  const left = await place();
+  answer();
+  await answered;
+  await opened.waitForTimeout(800);
+  ensure((await place()) === left, `a late passage pulled the reader from ${left} to ${await place()}`);
   return { found, ink };
 }

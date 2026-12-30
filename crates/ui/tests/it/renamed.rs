@@ -20,6 +20,14 @@ fn the_address_follows_the_page_read_in_its_book() {
 }
 
 #[test]
+fn a_book_read_on_is_named_by_its_page_after_the_first() {
+    let read = Place::Read { book: book(1) };
+    assert_eq!(renamed(read, book(1), 0), None);
+    assert_eq!(renamed(read, book(1), 4), Some(page(1, 4)));
+    assert_eq!(renamed(read, book(2), 4), None);
+}
+
+#[test]
 fn a_passage_is_named_until_another_page_is_read() {
     let passage = Place::Passage {
         book: book(1),
