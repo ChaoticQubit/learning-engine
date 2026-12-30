@@ -2,23 +2,13 @@ use contract::PageView;
 
 /// Room kept before the text when a wide page is scrolled to it.
 const MARGIN: f64 = 8.0;
-/// Screens narrower than this show a page at twice their width, so that a
-/// word is big enough for a finger.
-const NARROW: f64 = 640.0;
-const WIDEST: f64 = 704.0;
-/// How much longer than wide a page usually is.
-const TALL: f64 = 1.4;
 const STEP: f64 = 200.0;
 
-/// The longer side of the picture to ask for, for a window of `width` points
-/// with `ratio` pixels to a point. Rounded up, so that pictures are reused.
-pub fn picture_side(width: f64, ratio: f64) -> u32 {
-    let shown = if width < NARROW {
-        width * 2.0
-    } else {
-        width.min(WIDEST)
-    };
-    let side = (shown * ratio * TALL / STEP).ceil() * STEP;
+/// The longer side of the picture to ask for, for a page shown `width` points
+/// wide, `tall` times as high, with `ratio` pixels to a point. Rounded up, so
+/// that pictures are reused.
+pub fn picture_side(width: f64, ratio: f64, tall: f64) -> u32 {
+    let side = (width * ratio * tall.max(1.0) / STEP).ceil() * STEP;
     side.max(600.0).clamp(600.0, 3000.0) as u32
 }
 

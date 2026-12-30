@@ -53,7 +53,18 @@ impl Keys {
         if held.ctrl() || held.alt() || held.meta() {
             return;
         }
-        let Some(key) = page_key(&event.key().to_string(), held.shift()) else {
+        let pressed = event.key().to_string();
+        let to = match pressed.as_str() {
+            "PageUp" => Some(self.at.1.checked_sub(1)),
+            "PageDown" => Some(self.at.1.checked_add(1)),
+            _ => None,
+        };
+        if let Some(to) = to {
+            event.prevent_default();
+            self.turn(to);
+            return;
+        }
+        let Some(key) = page_key(&pressed, held.shift()) else {
             return;
         };
         event.prevent_default();
@@ -62,8 +73,6 @@ impl Keys {
             PageKey::Word(step) => picking.set(picking().step(&self.loaded.view, step)),
             PageKey::Clear => picking.set(Picking::default()),
             PageKey::Take => press_make(),
-            PageKey::Back => self.turn(self.at.1.checked_sub(1)),
-            PageKey::Forward => self.turn(self.at.1.checked_add(1)),
         }
     }
 

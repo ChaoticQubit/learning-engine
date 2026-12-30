@@ -4,8 +4,6 @@ use crate::selection::Step;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageKey {
     Word(Step),
-    Back,
-    Forward,
     Clear,
     /// Make a question of the chosen words.
     Take,
@@ -18,8 +16,6 @@ pub fn page_key(key: &str, shift: bool) -> Option<PageKey> {
         ("ArrowLeft", false) => Step::Previous,
         ("ArrowRight", true) => Step::Longer,
         ("ArrowLeft", true) => Step::Shorter,
-        ("PageUp", _) => return Some(PageKey::Back),
-        ("PageDown", _) => return Some(PageKey::Forward),
         ("Escape", _) => return Some(PageKey::Clear),
         ("Enter", _) => return Some(PageKey::Take),
         _ => return None,

@@ -1,20 +1,26 @@
 use ui::{page_number, picture_side};
 
+/// A sheet of letter paper.
+const TALL: f64 = 1.294;
+
 #[test]
-fn a_wider_screen_and_a_denser_one_ask_for_a_larger_picture() {
-    assert!(picture_side(1280.0, 1.0) < picture_side(1280.0, 2.0));
-    assert!(picture_side(800.0, 2.0) <= picture_side(1280.0, 2.0));
+fn a_wider_page_and_a_denser_screen_ask_for_a_larger_picture() {
+    assert!(picture_side(704.0, 1.0, TALL) < picture_side(704.0, 2.0, TALL));
+    assert!(picture_side(500.0, 2.0, TALL) <= picture_side(704.0, 2.0, TALL));
 }
 
 #[test]
-fn a_phone_asks_for_a_picture_twice_its_width() {
-    assert!(picture_side(390.0, 3.0) >= 2400);
+fn a_picture_is_as_sharp_as_the_screen_and_not_much_larger() {
+    let side = picture_side(704.0, 2.0, TALL);
+    assert!((1822..2022).contains(&side), "{side}");
+    let wide = picture_side(704.0, 2.0, 0.5);
+    assert!((1408..1608).contains(&wide), "{wide}");
 }
 
 #[test]
 fn a_picture_side_stays_in_what_the_program_serves() {
     for (width, ratio) in [(1.0, 1.0), (10_000.0, 4.0), (f64::NAN, 1.0)] {
-        let side = picture_side(width, ratio);
+        let side = picture_side(width, ratio, TALL);
         assert!((600..=3000).contains(&side), "{width} {ratio} {side}");
         assert_eq!(side % 200, 0);
     }
