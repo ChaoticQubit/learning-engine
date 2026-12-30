@@ -3,6 +3,7 @@ mod checking;
 mod dropping;
 mod forming;
 mod forms;
+mod handing;
 mod quoting;
 mod rounds;
 mod rules;

@@ -5,13 +5,15 @@ use contract::{
     BookId, CharRange, Code, Content, DraftsRequest, NewQuestion, PageIndex, PageView, QuestionId,
     QuestionState, Quote, Scope,
 };
-use feature_drafts::{Book, Coin, Draft, DraftsError, Material, Surroundings, surroundings};
+use feature_drafts::{Book, Coin, Draft, DraftsError, Hand, Material, Surroundings, surroundings};
 use feature_library::{passage, quote};
 use gateway_model::Model;
+use tokio::sync::mpsc::{self, Sender};
 use tokio::time::{Instant, timeout, timeout_at};
 use uuid::Uuid;
 
 use crate::turns::Turns;
+use crate::writing::Writing;
 use crate::{Books, EngineError, Questions};
 
 const LONGEST_REQUEST: Duration = Duration::from_secs(120);
@@ -60,9 +62,29 @@ impl Drafts {
         book: BookId,
         request: DraftsRequest,
     ) -> Result<Vec<NewQuestion>, EngineError> {
+        let mut writing = self.write(scope, book, request).await?;
+        let mut made = Vec::new();
+        while let Some(next) = writing.next().await {
+            match next {
+                Ok(question) => made.push(question),
+                Err(why) if made.is_empty() => return Err(why),
+                Err(_) => {}
+            }
+        }
+        Ok(made)
+    }
+
+    /// Like [`Self::propose`], but each question comes as soon as it is ready,
+    /// and what ended the writing early is told also after the first.
+    pub async fn write(
+        &self,
+        scope: &Scope,
+        book: BookId,
+        request: DraftsRequest,
+    ) -> Result<Writing, EngineError> {
         let model = self.model.clone().ok_or_else(no_model)?;
         let busy = || EngineError::new(Code::Refused, "questions are already being written");
-        let _turn = self.turns.take(*scope).ok_or_else(busy)?;
+        let turn = self.turns.take(*scope).ok_or_else(busy)?;
         let until = Instant::now() + LONGEST_REQUEST;
         let DraftsRequest {
             page,
@@ -74,16 +96,22 @@ impl Drafts {
         let title = self.title(scope, book).await?;
         let material = material(page, &view, range, title)?;
         let held = self.held(scope, book).await?;
-        let asked = Book { questions: &held };
         let drafts = feature_drafts::Drafts::new(model, coin());
-        let mut made = Vec::new();
-        let writing = drafts.propose(&material, wanted, asked, &mut made);
-        match timeout_at(until, writing).await {
-            Ok(done) => done?,
-            Err(_) if made.is_empty() => return Err(slow()),
-            Err(_) => {}
-        }
-        Ok(questions(book, page, &view, made))
+        let (to, ready) = mpsc::channel(wanted.count().into());
+        let mut quoting = Quoting {
+            book,
+            page,
+            view,
+            to,
+        };
+        let work = async move {
+            let _turn = turn;
+            let asked = Book { questions: &held };
+            let writing = drafts.write(&material, wanted, asked, &mut quoting);
+            let done = timeout_at(until, writing).await;
+            Ok(done.map_err(|_| slow())??)
+        };
+        Ok(Writing::new(ready, Box::pin(work)))
     }
 
     async fn title(&self, scope: &Scope, book: BookId) -> Result<String, EngineError> {
@@ -133,17 +161,28 @@ fn coin() -> Coin {
     Arc::new(|| Uuid::new_v4().as_bytes()[0] & 1 == 1)
 }
 
-/// Each draft as a question to save. One whose proof cannot be quoted is left.
-fn questions(book: BookId, page: PageIndex, view: &PageView, made: Vec<Draft>) -> Vec<NewQuestion> {
-    let question = |draft: Draft| {
-        Some(NewQuestion {
+/// Hands each draft on as a question to save. One whose proof cannot be
+/// quoted is left.
+struct Quoting {
+    book: BookId,
+    page: PageIndex,
+    view: PageView,
+    to: Sender<NewQuestion>,
+}
+
+impl Hand for Quoting {
+    fn hand(&mut self, draft: Draft) {
+        let Some(quote) = quoted(self.page, &self.view, &draft) else {
+            return;
+        };
+        let sent = self.to.try_send(NewQuestion {
             id: QuestionId::from_uuid(Uuid::new_v4()),
-            book,
-            quotes: vec![quoted(page, view, &draft)?],
+            book: self.book,
+            quotes: vec![quote],
             content: draft.content,
-        })
-    };
-    made.into_iter().filter_map(question).collect()
+        });
+        assert!(sent.is_ok(), "no more drafts than were wished for");
+    }
 }
 
 /// The sentences of the proof, or its own words when they are too long to save.

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use contract::{CharRange, Content, Quote, Wanted};
+use contract::{CharRange, Content, QuestionKind, Quote, Wanted};
 use gateway_model::{Model, ModelError, Prompt};
 
 use crate::error::DraftsError;
@@ -40,6 +40,17 @@ pub struct Draft {
     pub words: CharRange,
 }
 
+/// Takes each draft at the moment it has passed its checks.
+pub trait Hand: Send {
+    fn hand(&mut self, draft: Draft);
+}
+
+impl Hand for Vec<Draft> {
+    fn hand(&mut self, draft: Draft) {
+        self.push(draft);
+    }
+}
+
 /// Questions a model proposes about a passage, for the learner to judge.
 #[derive(Clone)]
 pub struct Drafts {
@@ -54,17 +65,20 @@ struct Round {
     given: Vec<String>,
     known: Known,
     wanted: usize,
+    /// How many drafts were handed over.
+    made: usize,
 }
 
 impl Round {
-    fn new(book: Book, wanted: u8) -> Self {
+    fn new(book: Book, wanted: usize) -> Self {
         let told = book.questions.iter().rev().take(TOLD);
         Self {
             forms: book.questions.iter().map(Form::of).collect(),
             seen: HashSet::new(),
             given: told.map(stem).collect(),
             known: Known::of(book.questions),
-            wanted: wanted.into(),
+            wanted,
+            made: 0,
         }
     }
 }
@@ -84,46 +98,72 @@ impl Drafts {
         book: Book<'_>,
         made: &mut Vec<Draft>,
     ) -> Result<(), DraftsError> {
-        let mut round = Round::new(book, wanted.count());
+        let missing = usize::from(wanted.count()).saturating_sub(made.len());
+        let round = Round::new(book, missing);
+        match self.fill(material, wanted.kinds(), round, made).await {
+            Err(why) if made.is_empty() => Err(why),
+            _ => Ok(()),
+        }
+    }
+
+    /// Like [`Self::propose`], but each draft goes `to` its taker at once, and
+    /// a failed call is told also after drafts were handed over.
+    pub async fn write(
+        &self,
+        material: &Material,
+        wanted: Wanted,
+        book: Book<'_>,
+        to: &mut impl Hand,
+    ) -> Result<(), DraftsError> {
+        let round = Round::new(book, wanted.count().into());
+        self.fill(material, wanted.kinds(), round, to).await
+    }
+
+    /// Asks until the `round` has made what it wants, or often enough.
+    async fn fill(
+        &self,
+        material: &Material,
+        kinds: &[QuestionKind],
+        mut round: Round,
+        to: &mut impl Hand,
+    ) -> Result<(), DraftsError> {
         for _ in 0..ASKS {
-            let missing = round.wanted.saturating_sub(made.len());
+            let missing = round.wanted.saturating_sub(round.made);
             if missing == 0 {
                 break;
             }
-            let forms = open_forms(wanted.kinds(), &round.forms);
+            let forms = open_forms(kinds, &round.forms);
             let wish = Wish {
                 forms: &forms,
                 count: missing,
                 given: &round.given,
             };
             let prompt = prompt(material, &wish).quickly().closely();
-            let reply = match self.reply(&prompt).await {
-                Ok(reply) => reply,
-                Err(why) => return unless_made(made, why),
-            };
+            let reply = self.reply(&prompt).await?;
             let proven = self.sifted(material, &forms, &reply, &mut round.seen);
-            if let Err(why) = self.keep(material, proven, &mut round, made).await {
-                return unless_made(made, why);
-            }
+            self.keep(material, proven, &mut round, to).await?;
         }
         Ok(())
     }
 
-    /// Adds to `made` each of `proven` that passes, at once, up to the wished
+    /// Hands over each of `proven` that passes, at once, up to the wished
     /// number.
     async fn keep(
         &self,
         material: &Material,
         proven: Vec<Proven>,
         round: &mut Round,
-        made: &mut Vec<Draft>,
+        to: &mut impl Hand,
     ) -> Result<(), DraftsError> {
         for proven in proven {
-            if made.len() >= round.wanted {
+            if round.made >= round.wanted {
                 break;
             }
-            if self.checked(material, &proven, round).await? {
-                made.extend(draft(&material.passage, proven));
+            if self.checked(material, &proven, round).await?
+                && let Some(draft) = draft(&material.passage, proven)
+            {
+                round.made += 1;
+                to.hand(draft);
             }
         }
         Ok(())
@@ -187,11 +227,6 @@ impl Drafts {
             Err(why) => Err(DraftsError::Model(why)),
         }
     }
-}
-
-/// A later failure keeps what was made. With nothing made it is the answer.
-fn unless_made(made: &[Draft], why: DraftsError) -> Result<(), DraftsError> {
-    if made.is_empty() { Err(why) } else { Ok(()) }
 }
 
 fn draft(passage: &Quote, proven: Proven) -> Option<Draft> {

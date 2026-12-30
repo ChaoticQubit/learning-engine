@@ -70,8 +70,12 @@ impl Model for Gated {
 
 /// An engine with `model` and a book of one line that learner 1 holds.
 async fn app(model: &Arc<Gated>) -> (TempDir, Engine, BookId) {
+    asking(model.clone()).await
+}
+
+pub(crate) async fn asking(model: Arc<dyn Model>) -> (TempDir, Engine, BookId) {
     let (dir, engine, _clock) = engine();
-    let engine = engine.with_model(model.clone());
+    let engine = engine.with_model(model);
     let book = add_book(&engine, &scope(1), LINE).await;
     (dir, engine, book)
 }

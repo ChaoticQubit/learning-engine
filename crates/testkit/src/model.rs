@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::future::{pending, poll_fn};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::task::Poll;
 
@@ -16,6 +16,7 @@ pub struct ScriptedModel {
     asked: Mutex<Vec<Prompt>>,
     silent: bool,
     held: AtomicBool,
+    open: AtomicUsize,
     /// The replies given to prompts for questions, when the model agrees to
     /// every check of them.
     written: Option<Mutex<Vec<String>>>,
@@ -91,6 +92,27 @@ impl ScriptedModel {
     pub fn calls(&self) -> usize {
         locked(&self.asked).len()
     }
+
+    /// The calls that are neither answered nor given up.
+    pub fn open(&self) -> usize {
+        self.open.load(Ordering::SeqCst)
+    }
+}
+
+/// Counts a call as open for as long as this lasts.
+struct Open<'a>(&'a AtomicUsize);
+
+impl<'a> Open<'a> {
+    fn of(count: &'a AtomicUsize) -> Self {
+        count.fetch_add(1, Ordering::SeqCst);
+        Self(count)
+    }
+}
+
+impl Drop for Open<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 fn locked<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -101,6 +123,7 @@ fn locked<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Model for ScriptedModel {
     async fn complete(&self, prompt: &Prompt) -> Result<Completion, ModelError> {
         locked(&self.asked).push(prompt.clone());
+        let _open = Open::of(&self.open);
         self.released().await;
         if let Some(reply) = self.checked(prompt) {
             return Ok(completion(reply));
