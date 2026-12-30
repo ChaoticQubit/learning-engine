@@ -1,7 +1,14 @@
 pub(crate) mod entry;
 pub(crate) mod film_button;
+pub(crate) mod look_over;
+pub(crate) mod make_button;
+pub(crate) mod mark_card;
 pub(crate) mod marks_screen;
+pub(crate) mod page_dialog;
+pub(crate) mod pressed;
+pub(crate) mod proposed;
 pub(crate) mod reading;
 pub(crate) mod send_bar;
 pub(crate) mod uploads;
 pub(crate) mod watched;
+pub(crate) mod writing;

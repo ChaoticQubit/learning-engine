@@ -6,10 +6,12 @@ use crate::scenery::mood::Mood;
 use crate::screens::heading::Heading;
 use crate::screens::load::{Failed, Waiting};
 use crate::screens::videos::film_button::FilmButton;
-use crate::screens::videos::reading::{Halted, Reading, Told};
+use crate::screens::videos::look_over::LookOver;
+use crate::screens::videos::reading::{Halted, Reading, Says, Told};
 use crate::screens::videos::send_bar::SendBar;
 use crate::screens::videos::uploads::Uploads;
 use crate::screens::videos::watched::{Watched, use_way};
+use crate::screens::videos::writing::Writing;
 use crate::videos::way::Way;
 
 /// The pencil marks of a book, at whatever step they are.
@@ -60,10 +62,19 @@ fn Step(book: BookId, watched: Watched) -> Element {
                 FilmButton { book, label: "Film these again", how: false }
             }
         },
-        _ => rsx! {
-            Told { mood: Mood::Glad, line: "I found your pencil.",
-                Heading { text: "Your marks" }
+        Way::Look { halted } => rsx! {
+            Says { mood: Mood::Glad, line: "Your pencil, or a scratch?" }
+            if let Some(video) = halted {
+                section { class: "panel",
+                    Halted { video, watched }
+                }
             }
+            LookOver { book, watched, after_run: false }
+        },
+        Way::Writing(asked) => rsx! { Writing { book, asked, watched } },
+        Way::Written(asked) => rsx! {
+            Writing { book, asked, watched }
+            LookOver { book, watched, after_run: true }
         },
     }
 }

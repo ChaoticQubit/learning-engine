@@ -39,6 +39,7 @@ web-sys = { version = "0.3", features = [
     "FileList",
     "FocusOptions",
     "History",
+    "HtmlDialogElement",
     "HtmlElement",
     "HtmlInputElement",
     "Location",
