@@ -1,16 +1,24 @@
 //! The figures and tables of a book, found from the letters and marks of its
 //! pages.
 
+mod alone;
 mod area;
+mod band;
 mod blocks;
+mod book;
 mod captions;
+mod grow;
 mod islands;
+mod layout;
 mod limits;
 mod lines;
 mod listed;
 pub mod parts;
 mod rows;
 mod rules;
+mod running;
+mod scan;
+mod sheet;
 mod text;
 mod words;
 mod work;

@@ -36,4 +36,8 @@ impl Rows {
             &[]
         }
     }
+
+    pub(crate) fn all(&self) -> impl Iterator<Item = &Area> {
+        self.areas.iter().map(|(area, _)| area)
+    }
 }

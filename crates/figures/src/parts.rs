@@ -1,5 +1,6 @@
 //! The steps of the finder, each open to be tried on a page made by hand.
 
+pub use crate::alone::{Candidate, candidates};
 pub use crate::area::Area;
 pub use crate::blocks::{Block, blocks};
 pub use crate::captions::{Caption, captions};
