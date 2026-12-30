@@ -11,7 +11,7 @@ use crate::screens::book::opened::Opened;
 use crate::screens::icon::{Icon, Picture};
 use crate::screens::practice::Practice;
 
-/// Read, and the one gold button.
+/// Read, pick, and the one gold button.
 #[component]
 pub(crate) fn Actions(
     book: BookId,
@@ -20,6 +20,7 @@ pub(crate) fn Actions(
     outline: Rc<Outline>,
     opened: Opened,
 ) -> Element {
+    let mut practice = use_context::<Practice>();
     let heading = if outline.children(None).is_empty() {
         "Questions"
     } else {
@@ -29,6 +30,14 @@ pub(crate) fn Actions(
         div { class: "book-actions",
             h2 { {heading} }
             a { class: "button", href: Place::Page { book, page: 0 }.address(), "Read" }
+            a {
+                class: "button",
+                href: Place::Pick.address(),
+                onclick: move |_| {
+                    practice.opened.write().insert(book);
+                },
+                "Pick what to practise"
+            }
             Practise { book, title, questions, outline, opened }
         }
     }

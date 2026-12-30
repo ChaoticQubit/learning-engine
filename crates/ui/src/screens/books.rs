@@ -7,9 +7,8 @@ use crate::screens::add_book::AddBook;
 use crate::screens::book_row::BookRow;
 use crate::screens::heading::Heading;
 use crate::screens::load::use_load;
-use crate::screens::scenery::land::Land;
-use crate::screens::scenery::walker::Walker;
 use crate::screens::score_of::use_score;
+use crate::screens::strip::Strip;
 
 /// The books of the learner, and the way to add one.
 #[component]
@@ -23,19 +22,8 @@ pub(crate) fn Books() -> Element {
         },
         Err(shown) => shown,
     };
-    let trail = vec![
-        (0.0, 0.78),
-        (0.3, 0.74),
-        (0.5, 0.79),
-        (0.7, 0.73),
-        (1.0, 0.76),
-    ];
     rsx! {
-        div { class: "land strip",
-            Land { trail,
-                Walker { class: step() }
-            }
-        }
+        Strip { step: step() }
         Heading { text: "Books" }
         {shown}
     }

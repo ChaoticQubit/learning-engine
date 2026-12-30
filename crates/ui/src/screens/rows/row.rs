@@ -69,7 +69,7 @@ fn TickRow(said: Said, tick: Tick, press: EventHandler<()>, flip: EventHandler<(
             role: "checkbox",
             "data-row": "{depth}",
             aria_checked: checked,
-            aria_disabled: quiet.then_some("true"),
+            aria_disabled: (quiet && tick == Tick::Off).then_some("true"),
             onclick: move |_| press.call(()),
             onkeydown: move |event| {
                 if event.key() == Key::Enter {

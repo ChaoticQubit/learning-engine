@@ -71,17 +71,28 @@ impl Choice {
 
     pub fn toggle_book(&mut self, book: BookId, title: &str) {
         let was = self.book_tick(book);
-        self.0.retain(|picked| picked.chosen.book != book);
+        self.untick_book(book);
         if was != Tick::On {
             self.add(book, None, title);
         }
     }
 
+    /// Lets go of the book and of every section of it.
+    pub fn untick_book(&mut self, book: BookId) {
+        self.0.retain(|picked| picked.chosen.book != book);
+    }
+
     /// A section without questions cannot be practised, so it is not ticked.
+    /// One that was ticked while it had some is let go.
     pub fn toggle(&mut self, book: BookId, outline: &Outline, at: usize) {
-        let Some(section) = outline.section(at).filter(|section| section.questions > 0) else {
+        let Some(section) = outline.section(at) else {
             return;
         };
+        if section.questions == 0 {
+            let number = Some(section.number);
+            let held = |chosen: Chosen| chosen.book == book && chosen.section == number;
+            return self.0.retain(|picked| !held(picked.chosen));
+        }
         if let Some(cover) = self.cover(book, outline, at) {
             return self.split(book, outline, cover, at);
         }
@@ -129,7 +140,8 @@ impl Choice {
         }
     }
 
-    fn sections_of(&self, book: BookId) -> impl Iterator<Item = usize> {
+    /// The numbers of the sections held in `book`.
+    pub fn sections_of(&self, book: BookId) -> impl Iterator<Item = usize> {
         let held = self
             .0
             .iter()

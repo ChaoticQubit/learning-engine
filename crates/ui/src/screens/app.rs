@@ -11,6 +11,7 @@ use crate::screens::book::book_screen::BookScreen;
 use crate::screens::books::Books;
 use crate::screens::chosen::ChosenStudy;
 use crate::screens::page::page_screen::PageScreen;
+use crate::screens::pick::pick_screen::PickScreen;
 use crate::screens::practice::use_practice_provider;
 use crate::screens::questions::list::QuestionList;
 use crate::screens::shell::Shell;
@@ -39,7 +40,7 @@ fn App() -> Element {
                         BookScreen { key: "{book.uuid()}", book }
                     }
                 },
-                Place::Pick => rsx! {},
+                Place::Pick => rsx! { PickScreen {} },
                 Place::Chosen => rsx! { ChosenStudy {} },
                 Place::Questions { book } => rsx! {
                     for book in [book] {

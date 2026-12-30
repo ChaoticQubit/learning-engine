@@ -1,18 +1,31 @@
+use std::collections::BTreeSet;
+
+use contract::BookId;
 use dioxus::prelude::*;
 
 use crate::book::choice::Choice;
 
+const TICKS: &str = "practise-ticks";
 const ROUND: &str = "practise-round";
 
 /// What was chosen to practise, kept while the learner goes from screen to
 /// screen and over a reload.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct Practice {
+    /// What is ticked on the screen for picking.
+    pub(crate) ticks: Signal<Choice>,
     /// What the round being studied is made of.
     round: Signal<Choice>,
+    /// The books opened on the screen for picking.
+    pub(crate) opened: Signal<BTreeSet<BookId>>,
 }
 
 impl Practice {
+    pub(crate) fn tick(mut self, change: impl FnOnce(&mut Choice)) {
+        change(&mut self.ticks.write());
+        keep(TICKS, &self.ticks.peek());
+    }
+
     /// Makes `choice` the one a round is studied on.
     pub(crate) fn choose(mut self, choice: Choice) {
         keep(ROUND, &choice);
@@ -25,8 +38,14 @@ impl Practice {
 }
 
 pub(crate) fn use_practice_provider() {
+    let ticks = use_signal(|| kept(TICKS));
     let round = use_signal(|| kept(ROUND));
-    use_context_provider(|| Practice { round });
+    let opened = use_signal(|| ticks.peek().books().into_iter().collect());
+    use_context_provider(|| Practice {
+        ticks,
+        round,
+        opened,
+    });
 }
 
 fn storage() -> Option<web_sys::Storage> {
