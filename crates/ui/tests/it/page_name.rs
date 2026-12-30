@@ -1,4 +1,4 @@
-use ui::{Found, find_page, page_name};
+use ui::{Found, find_page, page_name, place_name};
 
 fn labels(printed: &[&str]) -> Vec<Option<String>> {
     let label = |text: &&str| (!text.is_empty()).then(|| (*text).to_owned());
@@ -54,4 +54,11 @@ fn a_book_without_labels_is_gone_through_by_its_sheets() {
     assert_eq!(find_page("3", &book), Found::Page(2));
     assert_eq!(find_page("4", &book), Found::Nothing);
     assert_eq!(find_page("0", &book), Found::Nothing);
+}
+
+#[test]
+fn the_place_in_a_book_is_said_with_the_number_of_its_pages() {
+    let numbered = [None, Some("iv".to_owned()), Some("22".to_owned())];
+    assert_eq!(place_name(2, &numbered), "Page 22 of 3");
+    assert_eq!(place_name(0, &numbered), "Sheet 1 of 3");
 }

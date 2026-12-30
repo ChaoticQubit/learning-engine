@@ -24,6 +24,16 @@ pub(crate) fn sheet_name(page: u32) -> String {
     format!("Sheet {} of the PDF", u64::from(page) + 1)
 }
 
+/// The page in view among the sheets of the book.
+pub fn place_name(page: u32, labels: &[Option<String>]) -> String {
+    let count = labels.len();
+    let label = usize::try_from(page).ok().and_then(|at| labels.get(at));
+    match label.and_then(Option::as_deref) {
+        Some(label) => format!("Page {label} of {count}"),
+        None => format!("Sheet {} of {count}", u64::from(page) + 1),
+    }
+}
+
 /// The sheet of the page a learner typed. A printed number that repeats gives
 /// its first page. `labels` has one entry for each sheet.
 pub fn find_page(typed: &str, labels: &[Option<String>]) -> Found {
