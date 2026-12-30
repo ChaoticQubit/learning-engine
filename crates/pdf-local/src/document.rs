@@ -1,22 +1,23 @@
 use std::sync::{Arc, OnceLock};
 
 use contract::{LongestSide, PageIndex, PageSize, Picture};
-use gateway_pdf::{Outline, PageWords, PdfDocument, PdfError};
+use gateway_pdf::{Outline, PageMarks, PageWords, PdfDocument, PdfError};
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page;
 
+use crate::claims::refuse_large_pictures;
 use crate::outline::outline;
 use crate::page_labels::PageLabels;
+use crate::page_thread::PageThread;
 use crate::picture::draw;
 use crate::shielded::shielded;
-use crate::word_thread::WordThread;
 
 /// The longest side of a page in points that is read or drawn.
 const MAX_PAGE_SIDE: f64 = 20_000.0;
 
 pub(crate) struct LocalDocument {
     pdf: Arc<Pdf>,
-    reader: WordThread,
+    reader: PageThread,
     /// Read when the first label is asked for.
     labels: OnceLock<PageLabels>,
 }
@@ -24,7 +25,7 @@ pub(crate) struct LocalDocument {
 impl LocalDocument {
     pub(crate) fn new(pdf: Pdf) -> Result<Self, PdfError> {
         let pdf = Arc::new(pdf);
-        let reader = WordThread::start(Arc::clone(&pdf))?;
+        let reader = PageThread::start(Arc::clone(&pdf))?;
         let labels = OnceLock::new();
         Ok(Self {
             pdf,
@@ -95,6 +96,15 @@ impl PdfDocument for LocalDocument {
         shielded(|| {
             self.page(page)?;
             self.reader.words(page)
+        })
+    }
+
+    fn marks(&self, page: PageIndex) -> Result<PageMarks, PdfError> {
+        shielded(|| {
+            if refuse_large_pictures(self.page(page)?).is_err() {
+                return Ok(PageMarks::TooMuch);
+            }
+            self.reader.marks(page)
         })
     }
 

@@ -7,9 +7,12 @@ use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::vello_cpu::{Pixmap, RasterizerSettings, RenderContext, Resources, TargetInit};
 use hayro::{RenderCache, RenderSettings, render_into};
 
+use crate::claims::refuse_large_pictures;
+
 /// Draws the page on white. The library's own `render` cuts the sides to whole
 /// pixels, which can lose one, so the two sides are rounded here.
 pub(crate) fn draw(page: &Page<'_>, longest_side: LongestSide) -> Result<Picture, PdfError> {
+    refuse_large_pictures(page)?;
     let (width, height) = page.render_dimensions();
     let (width, height) = (f64::from(width), f64::from(height));
     let scale = f64::from(longest_side.get()) / width.max(height);

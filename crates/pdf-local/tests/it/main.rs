@@ -1,6 +1,9 @@
+mod claims;
 mod doubled;
 mod empty_pages;
 mod labels;
+mod marks;
+mod marks_limits;
 mod outline;
 mod outline_file;
 mod outline_limits;
