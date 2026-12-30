@@ -112,11 +112,31 @@ async (kit) => {
   await app.keyboard.press('Escape');
   await letGo();
 
+  const growsWhileLoading = async () => {
+    const full = app.viewportSize();
+    await app.setViewportSize({ width: 300, height: full.height });
+    let grown;
+    await app.route(/\/pages\/609\/picture/, async (route) => {
+      grown ??= app.setViewportSize(full).then(() => app.waitForTimeout(500));
+      await grown;
+      await route.continue();
+    });
+    await kit.goTo(610);
+    await app.locator('.where', { hasText: 'Sheet 610 of 700' }).waitFor();
+    await app
+      .waitForFunction(() => {
+        const picture = document.querySelector('.leaf.here img');
+        return picture?.naturalHeight >= picture?.getBoundingClientRect().height * devicePixelRatio;
+      })
+      .catch(() => ensure(false, 'a page that loaded while the window grew stayed blurred'));
+    ensure(grown, 'the page was loaded before the window grew');
+    await app.unroute(/\/pages\/609\/picture/);
+  };
   const cdp = await context.newCDPSession(app);
   const touch = (type, x, y) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const spot = await sheet.boundingBox();
-  const x = spot.x + spot.width * 0.15;
+  const x = spot.x + spot.width * 0.2;
   const y = spot.y + spot.height * (60 / 792) + 2;
   const still = await place();
   await touch('touchStart', x, y + 200);
@@ -135,6 +155,12 @@ async (kit) => {
   const swept = await picks('a finger');
   await stage('finger');
   await letGo();
+  await touch('touchStart', x, low);
+  await app.waitForTimeout(800);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await picks('a finger the browser took away');
+  await letGo();
+  await growsWhileLoading();
 
   await kit.goTo(321);
   await app.locator('.where', { hasText: 'Sheet 321 of 700' }).waitFor();
@@ -149,6 +175,12 @@ async (kit) => {
   await app.getByRole('link', { name: 'Read', exact: true }).click();
   await sharp();
   ensure((await shown()) === 'Sheet 321 of 700', `opened again at ${await shown()}`);
+  await app.evaluate(() => {
+    history.replaceState(null, '', location.href.replace(/\/page\/\d+$/, '/page/300'));
+    location.reload();
+  });
+  await app.locator('.where', { hasText: 'Sheet 300 of 700' }).waitFor();
+  ensure(app.url().endsWith('/page/300'), `a link to page 300 became ${app.url()}`);
   await see('Make questions');
   return { most, asked: stopped, between, dragged, first, swept };
 }
