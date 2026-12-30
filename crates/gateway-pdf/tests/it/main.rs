@@ -1,5 +1,6 @@
 mod label;
 mod outline;
+mod page_marks;
 
 use std::sync::Arc;
 use std::thread;
@@ -54,11 +55,20 @@ fn errors_say_what_was_wrong() {
     let cases = [
         (count.to_string(), vec!["index 7", "5 pages"]),
         (PdfError::Locked.to_string(), vec!["password"]),
+        (PdfError::TooLarge.to_string(), vec!["more than"]),
     ];
 
     for (text, parts) in cases {
         assert!(parts.iter().all(|part| text.contains(part)), "{text}");
     }
+}
+
+#[test]
+fn a_lost_or_overfull_document_may_give_nothing_more() {
+    let ends = [PdfError::Lost, PdfError::TooLarge].map(PdfError::ends_the_document);
+    let goes_on = [PdfError::Failed, PdfError::PageTooLarge].map(PdfError::ends_the_document);
+
+    assert_eq!((ends, goes_on), ([true; 2], [false; 2]));
 }
 
 #[test]

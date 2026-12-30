@@ -14,10 +14,23 @@ pub enum PdfError {
         count: u32,
     },
     PageTooLarge,
+    /// The page has no such part that can be drawn.
+    NoSuchPart,
+    /// Reading it asked for more than it may take. The document may give
+    /// nothing more.
+    TooLarge,
     /// One call failed. The document answers on.
     Failed,
     /// The document is gone and gives nothing more. Opening it again may help.
     Lost,
+}
+
+impl PdfError {
+    /// Whether the document may give nothing more, so that it has to be opened
+    /// again.
+    pub fn ends_the_document(self) -> bool {
+        matches!(self, Self::Lost | Self::TooLarge)
+    }
 }
 
 impl fmt::Display for PdfError {
@@ -31,6 +44,8 @@ impl fmt::Display for PdfError {
                 page.get()
             ),
             Self::PageTooLarge => f.write_str("the page is too large"),
+            Self::NoSuchPart => f.write_str("the page has no such part to draw"),
+            Self::TooLarge => f.write_str("the PDF asks for more than reading it may take"),
             Self::Failed => f.write_str("the PDF could not be read"),
             Self::Lost => f.write_str("reading the PDF stopped"),
         }
