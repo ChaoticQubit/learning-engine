@@ -3961,6 +3961,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "testkit-analytics"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "contract",
+ "gateway-analytics",
+ "testkit",
+ "testkit-shared",
+]
+
+[[package]]
 name = "testkit-search"
 version = "0.0.0"
 dependencies = [
