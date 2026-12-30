@@ -67,9 +67,11 @@ async fn what_is_judged_is_data_of_one_quick_and_exact_prompt() {
     assert_eq!(names, ["reason", "verdict"]);
 }
 
+/// A model has only so much room, and a character of two bytes or more may
+/// cost it as many tokens.
 #[tokio::test]
-async fn every_part_is_cut_to_a_limit() {
-    let long = "é".repeat(5000);
+async fn every_part_is_cut_to_a_limit_of_bytes_between_characters() {
+    let long = format!("x{}", "é".repeat(5000));
     let case = Case {
         question: &long,
         solution: &long,
@@ -80,8 +82,20 @@ async fn every_part_is_cut_to_a_limit() {
     let data = data(&model);
     for part in ["question", "book_answer", "book_sentence", "learner"] {
         let cut = data[part].as_str().expect("a text");
-        assert_eq!(cut.chars().count(), 2000, "{part}");
+        assert_eq!(cut.len(), 1799, "{part}");
     }
+}
+
+/// Such a character is six bytes once written as data, which would not fit.
+#[tokio::test]
+async fn a_control_character_is_judged_as_a_space() {
+    let case = Case {
+        learner: "it\u{1}keeps\u{7}nothing\nbetween\trequests",
+        ..CASE
+    };
+    let (_, model) = read(said("right", "You said it."), case).await;
+    let learner = "it keeps nothing\nbetween\trequests";
+    assert_eq!(data(&model)["learner"], json!(learner));
 }
 
 #[tokio::test]

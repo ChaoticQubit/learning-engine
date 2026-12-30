@@ -8,7 +8,7 @@ use pdf_local::LocalPdf;
 use store_sqlite::SqliteStore;
 
 use crate::clock::SystemClock;
-use crate::ollama::ollama;
+use crate::ollama::{TO_JUDGE, TO_WRITE, ollama};
 use crate::{Books, Clock, Drafts, EngineError, Questions, Study};
 
 /// What the engine works with.
@@ -67,8 +67,14 @@ impl Engine {
     /// [`Self::with_model`] and [`Self::with_judge`] with the model of that name
     /// in Ollama on this machine.
     pub fn with_ollama(self, model: String) -> Result<Self, EngineError> {
-        let model = ollama(model)?;
+        let model = ollama(model, TO_WRITE)?;
         Ok(self.with_model(model.clone()).with_judge(model))
+    }
+
+    /// [`Self::with_judge`] with the model of that name in Ollama on this
+    /// machine, which may be a smaller one than writes the questions.
+    pub fn with_ollama_judge(self, model: String) -> Result<Self, EngineError> {
+        Ok(self.with_judge(ollama(model, TO_JUDGE)?))
     }
 
     /// The engine with a model that judges answers in own words. It is sent the

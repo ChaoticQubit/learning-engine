@@ -5,7 +5,7 @@ use crate::data::usual_folder;
 
 const PORT: u16 = 4710;
 const HOW: &str = "usage: server [--port NUMBER] [--data FOLDER] [--screens FOLDER] \
-    [--ollama MODEL] [--open]";
+    [--ollama MODEL] [--ollama-judge MODEL] [--open]";
 
 /// What the program was started with. No word changes the address it listens on.
 pub(crate) struct Options {
@@ -14,6 +14,8 @@ pub(crate) struct Options {
     pub(crate) screens: Option<PathBuf>,
     /// The name of a model in the Ollama of this machine.
     pub(crate) ollama: Option<String>,
+    /// The one that checks answers in own words, where it is another.
+    pub(crate) ollama_judge: Option<String>,
     /// Whether to open the browser on the app.
     pub(crate) open: bool,
 }
@@ -21,7 +23,7 @@ pub(crate) struct Options {
 impl Options {
     pub(crate) fn read(mut words: impl Iterator<Item = OsString>) -> Result<Self, String> {
         let (mut port, mut data, mut screens) = (PORT, None, None);
-        let (mut ollama, mut open) = (None, false);
+        let (mut ollama, mut ollama_judge, mut open) = (None, None, false);
         while let Some(name) = words.next() {
             if name == "--open" {
                 open = true;
@@ -33,6 +35,7 @@ impl Options {
                 Some("--data") => data = Some(PathBuf::from(value)),
                 Some("--screens") => screens = Some(PathBuf::from(value)),
                 Some("--ollama") => ollama = Some(name_of_a_model(value)?),
+                Some("--ollama-judge") => ollama_judge = Some(name_of_a_model(value)?),
                 _ => return Err(HOW.to_owned()),
             }
         }
@@ -42,6 +45,7 @@ impl Options {
             data,
             screens,
             ollama,
+            ollama_judge,
             open,
         })
     }
