@@ -6,7 +6,6 @@ async (kit) => {
   const cards = app.locator('.proposals li');
   await app.goto(`${settings.base}/#/books`);
   await kit.addBook(settings.pdf, 'The SI');
-  await see('The AI can make questions from any page of a book.');
   await kit.openBook('The SI');
   await kit.toPage(41);
   const ask = button('Make questions from this page');

@@ -34,7 +34,7 @@ async (kit) => {
     return { name: 'water.pdf', mimeType: 'application/pdf', buffer: Buffer.from(file) };
   };
 
-  await see('Start with a book');
+  await see('Which book do we walk first?');
   await link('Add a book').press('Enter');
   await addBook(roman(), 'Water');
   const content = { format: 'typed', prompt: 'When does heavy water freeze?', accepted: ['four'], wrong: [] };
@@ -104,6 +104,7 @@ async (kit) => {
 
   await app.goto(`${kit.settings.base}/#/books`);
   await link('Open Water').press('Enter');
+  await link('Read').press('Enter');
   const status = (name) => app.getByRole('status').filter({ hasText: name });
   await status(/^Page i ·/).waitFor();
   const go = async (typed) => {

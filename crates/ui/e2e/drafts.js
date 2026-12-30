@@ -31,6 +31,7 @@ async (kit) => {
     await button('Add book').click();
     await see('was added');
     await app.getByRole('link', { name: /^Open/ }).first().press('Enter');
+    await app.getByRole('link', { name: 'Read', exact: true }).press('Enter');
     await app.getByLabel(/^Go to (page|sheet)$/).fill(String(number));
     await app.getByLabel(/^Go to (page|sheet)$/).press('Enter');
     await see(kit.shown(number));
