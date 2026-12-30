@@ -2,7 +2,7 @@ use contract::Picture;
 
 use super::between::Between;
 use super::numbers::paper as number;
-use super::quantile::quantile;
+use super::quantile::{middle, quantile};
 
 /// A picture with the paper behind its print, and how dark each pixel is
 /// against that paper.
@@ -10,6 +10,7 @@ pub(crate) struct Ink {
     pub(crate) width: usize,
     pub(crate) height: usize,
     pub(crate) dark: Vec<f32>,
+    pub(crate) noise: f32,
 }
 
 impl Ink {
@@ -30,17 +31,45 @@ impl Ink {
             .zip(&paper)
             .map(|(pixel, paper)| 1.0 - light(*pixel) / light(*paper))
             .collect();
+        let noise = noise(&dark, width, height);
         Self {
             width,
             height,
             dark,
+            noise,
         }
+    }
+
+    /// The darkness between four pixels, 0 outside the picture.
+    pub(crate) fn at(&self, x: f32, y: f32) -> f32 {
+        if x < 0.0 || y < 0.0 || x >= self.width as f32 - 1.0 || y >= self.height as f32 - 1.0 {
+            return 0.0;
+        }
+        let (x0, y0) = (x as usize, y as usize);
+        let (ax, ay) = (x - x0 as f32, y - y0 as f32);
+        let i = y0 * self.width + x0;
+        let top = self.dark[i] * (1.0 - ax) + self.dark[i + 1] * ax;
+        let below = i + self.width;
+        let bottom = self.dark[below] * (1.0 - ax) + self.dark[below + 1] * ax;
+        top * (1.0 - ay) + bottom * ay
     }
 }
 
 fn light(pixel: [f32; 3]) -> f32 {
     let parts = pixel.iter().zip(number::LIGHT);
     parts.map(|(value, weight)| value * weight).sum()
+}
+
+fn noise(dark: &[f32], width: usize, height: usize) -> f32 {
+    let mut rough = Vec::new();
+    for y in (2..height - 2).step_by(5) {
+        let row = (2..width - 2).step_by(5).map(|x| y * width + x);
+        rough.extend(
+            row.filter(|&i| dark[i].abs() < number::BARE)
+                .map(|i| (dark[i] - 0.5 * (dark[i - 2] + dark[i + 2])).abs()),
+        );
+    }
+    middle(rough) * number::NOISE_GAIN
 }
 
 struct Cells {

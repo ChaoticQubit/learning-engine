@@ -124,3 +124,45 @@ fn mixed(seed: u32) -> u32 {
     let sum = (seed ^ 0x811c_9dc5).wrapping_mul(0x0100_0193);
     sum ^ (sum >> 13)
 }
+
+/// How a line under words was drawn.
+#[derive(Clone, Copy)]
+pub(crate) struct Stroke {
+    pub(crate) shade: [u8; 3],
+    /// How far below the letters, in pixels.
+    pub(crate) depth: f32,
+    /// Every how many columns a few stay blank, 0 for none.
+    pub(crate) broken: u32,
+}
+
+impl Stroke {
+    pub(crate) const PENCIL: Self = Self {
+        shade: [105; 3],
+        depth: 6.0,
+        broken: 0,
+    };
+}
+
+/// Draws one stroke under the words `from` to `to` of a line.
+pub(crate) fn underline(page: &mut Page, line: usize, [from, to]: [usize; 2], stroke: Stroke) {
+    let (left, _) = page.columns(line, from);
+    let (_, right) = page.columns(line, to);
+    draw(page, line, [left, right], stroke);
+}
+
+/// Draws one stroke between two columns, following the line of text.
+pub(crate) fn draw(page: &mut Page, line: usize, [left, right]: [f32; 2], stroke: Stroke) {
+    for column in left as u32..=right as u32 {
+        if stroke.broken > 0 && column % stroke.broken < 3 {
+            continue;
+        }
+        let y = page.baseline(line, column as f32) + stroke.depth;
+        page.paint(column as f32, y, stroke.shade);
+        page.paint(column as f32, y + 1.0, stroke.shade);
+    }
+}
+
+/// Words of the page from one place of a line to another, as their numbers.
+pub(crate) fn words(line: usize, [from, to]: [usize; 2]) -> std::ops::Range<u32> {
+    (line * WORDS + from) as u32..(line * WORDS + to + 1) as u32
+}

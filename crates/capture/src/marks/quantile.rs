@@ -11,3 +11,17 @@ pub(crate) fn quantile(values: &mut [f32], share: f32) -> f32 {
 pub(crate) fn middle(mut values: Vec<f32>) -> f32 {
     quantile(&mut values, 0.5)
 }
+
+/// The middle value, the mean of the two middle ones where the count is even,
+/// and nothing where there is no value.
+pub(crate) fn median(mut values: Vec<f32>) -> Option<f32> {
+    values.sort_by(f32::total_cmp);
+    let half = values.len() / 2;
+    let upper = *values.get(half)?;
+    let lower = if values.len() % 2 == 0 {
+        values[half - 1]
+    } else {
+        upper
+    };
+    Some((lower + upper) * 0.5)
+}
