@@ -19,7 +19,7 @@ use crate::work::Work;
 
 /// Raised when the finder finds other figures than before, so that books are
 /// searched again.
-pub const FINDER_VERSION: NonZeroU32 = NonZeroU32::MIN;
+pub const FINDER_VERSION: NonZeroU32 = NonZeroU32::MIN.saturating_add(1);
 
 /// A caption with the frame it gets and the side that frame stands on.
 struct Placed {
