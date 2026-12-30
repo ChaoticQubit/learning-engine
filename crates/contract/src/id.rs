@@ -97,4 +97,5 @@ ids! {
     AnswerId marks Answer,
     EntryId marks Entry,
     FactId marks Fact,
+    PieceId marks Piece,
 }

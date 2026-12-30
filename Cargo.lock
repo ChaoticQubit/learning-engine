@@ -1563,6 +1563,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gateway-search"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "contract",
+ "registry",
+ "uuid",
+]
+
+[[package]]
 name = "gateway-store"
 version = "0.0.0"
 dependencies = [

@@ -49,7 +49,7 @@ pub use event::{Event, EventKind};
 pub use feature::Feature;
 pub use id::{
     AnswerId, BookId, CaptureId, ConceptId, EntryId, FactId, HighlightId, Id, JobId, LearnerId,
-    NoteId, QuestionId, TenantId, kind,
+    NoteId, PieceId, QuestionId, TenantId, kind,
 };
 pub use label::{Label, LabelError};
 pub use log::{KeptEntry, LogPage, RefusedEntry, TakenBatch};
