@@ -3,9 +3,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use contract::{BookId, CaptureId, Mark, PageIndex, Scope, Timestamp, VideoPage};
-use feature_capture::{Capture, Parts, Ran, new_job};
+use feature_capture::{Capture, Parts, Ran, kind, new_job};
 use gateway_store::{
-    Book, ContentHash, FileStore, Job, JobStore, LibraryStore, MarkStore, PageText, Video,
+    Book, Claim, ContentHash, FileStore, Job, JobStore, LibraryStore, MarkStore, PageText, Video,
+    Wanted,
 };
 use testkit::MemoryStore;
 use testkit_film::{DrawnReader, DrawnVideos, Shot, drawn_text, film};
@@ -146,6 +147,23 @@ impl World {
 
     pub(crate) async fn run(&self) -> Ran {
         self.capture().run_next().await.expect("the store answers")
+    }
+
+    /// How many files are in the work folder.
+    pub(crate) fn files_left(&self) -> usize {
+        let left = std::fs::read_dir(&self.folder).map(Iterator::count);
+        left.expect("the folder")
+    }
+
+    /// Takes the job as another run would.
+    pub(crate) async fn take(&self) -> Option<Claim> {
+        let wanted = Wanted {
+            events: false,
+            kinds: vec![kind()],
+        };
+        let now = Timestamp::from_millis(self.millis.load(Ordering::SeqCst));
+        let taken = self.store.take(&wanted, now, now).await;
+        taken.expect("the jobs").map(|taken| taken.claim)
     }
 
     /// Lets the time of any claim run out.

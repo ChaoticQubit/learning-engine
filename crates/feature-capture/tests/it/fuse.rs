@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use contract::{
     BookId, CaptureId, HighlightId, JobId, Mark, MarkState, Scope, Timestamp, VideoPage,
 };
-use feature_capture::{Capture, kind};
+use feature_capture::Capture;
 use gateway_store::{
     Claim, FilmedPage, Job, JobStore, LibraryStore, MarkStore, NewJob, StoreError, Taken, Video,
     Wanted,
@@ -73,16 +73,7 @@ impl Fuse {
 
     async fn steal(&self) -> Result<(), StoreError> {
         self.world.wait();
-        let now = (self
-            .world
-            .parts(self.world.store.clone(), self.world.store.clone())
-            .now)();
-        let wanted = Wanted {
-            events: false,
-            kinds: vec![kind()],
-        };
-        let until = Timestamp::from_millis(now.as_millis() + 1000);
-        let taken = self.store().take(&wanted, now, until).await?;
+        let taken = self.world.take().await;
         assert!(taken.is_some(), "the job is taken again");
         Ok(())
     }

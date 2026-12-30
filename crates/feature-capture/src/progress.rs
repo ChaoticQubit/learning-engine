@@ -3,8 +3,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 /// All that a job needs to go on after a stop. It holds numbers only, never a
-/// word of the book.
+/// word of the book. A field that an older version did not save has its default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub(crate) struct Progress {
     /// `None` until the video was looked through for still pages.
     pub(crate) moments: Option<Vec<Moment>>,

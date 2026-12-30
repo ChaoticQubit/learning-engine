@@ -1,8 +1,8 @@
 use std::sync::atomic::Ordering;
 
-use contract::{Mark, MarkKind, PageIndex, PageState, VideoPage};
+use contract::{Mark, MarkKind, PageIndex, PageState, Timestamp, VideoPage};
 use feature_capture::Ran;
-use gateway_store::JobState;
+use gateway_store::{JobState, JobStore};
 use testkit_film::drawn_text;
 
 use crate::fuse::{Fuse, Then};
@@ -116,6 +116,19 @@ async fn a_stopped_video_keeps_the_pages_that_are_done() {
 async fn no_copy_of_the_video_is_left_after_a_run() {
     let world = World::new().await;
     assert_eq!(world.run().await, Ran::Done);
-    let left = std::fs::read_dir(&world.folder).map(Iterator::count);
-    assert_eq!(left.expect("the folder"), 0);
+    assert_eq!(world.files_left(), 0);
+}
+
+#[tokio::test]
+async fn a_job_saved_before_pages_were_counted_is_read_from_its_first_page() {
+    let world = World::short().await;
+    let claim = world.take().await.expect("a job");
+    let old = r#"{"moments":null}"#;
+    let until = Timestamp::from_millis(0);
+    let saved = world.store.save_progress(claim, old, until).await;
+    saved.expect("the progress is saved");
+    world.wait();
+
+    assert_eq!(world.run().await, Ran::Done);
+    assert_eq!(world.found().await.0.len(), 3);
 }
