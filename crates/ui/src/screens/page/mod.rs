@@ -11,8 +11,6 @@ pub(crate) mod object_url;
 pub(crate) mod page_screen;
 pub(crate) mod pages;
 pub(crate) mod panel;
-#[expect(dead_code, reason = "removed with the old screen in the next change")]
-pub(crate) mod passage;
 pub(crate) mod pointer;
 pub(crate) mod press;
 pub(crate) mod reader;
@@ -23,4 +21,3 @@ pub(crate) mod slot;
 pub(crate) mod sought;
 pub(crate) mod timer;
 pub(crate) mod word_bar;
-pub(crate) mod word_buttons;

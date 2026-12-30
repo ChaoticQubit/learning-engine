@@ -91,7 +91,7 @@ fn side(reader: &Reader, page: u32) -> u32 {
     picture_side(width, ratio, reader.column.peek().ratio(page))
 }
 
-pub(crate) async fn load(
+async fn load(
     backend: &dyn Backend,
     book: BookId,
     page: u32,
