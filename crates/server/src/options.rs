@@ -5,7 +5,7 @@ use crate::data::usual_folder;
 
 const PORT: u16 = 4710;
 const HOW: &str = "usage: server [--port NUMBER] [--data FOLDER] [--screens FOLDER] \
-    [--ollama MODEL] [--ollama-judge MODEL] [--open]";
+    [--ollama MODEL] [--ollama-judge MODEL] [--videos] [--open]";
 
 /// What the program was started with. No word changes the address it listens on.
 pub(crate) struct Options {
@@ -16,6 +16,8 @@ pub(crate) struct Options {
     pub(crate) ollama: Option<String>,
     /// The one that checks answers in own words, where it is another.
     pub(crate) ollama_judge: Option<String>,
+    /// Whether videos of marked pages are taken and read.
+    pub(crate) videos: bool,
     /// Whether to open the browser on the app.
     pub(crate) open: bool,
 }
@@ -23,10 +25,15 @@ pub(crate) struct Options {
 impl Options {
     pub(crate) fn read(mut words: impl Iterator<Item = OsString>) -> Result<Self, String> {
         let (mut port, mut data, mut screens) = (PORT, None, None);
-        let (mut ollama, mut ollama_judge, mut open) = (None, None, false);
+        let (mut ollama, mut ollama_judge) = (None, None);
+        let (mut open, mut videos) = (false, false);
         while let Some(name) = words.next() {
             if name == "--open" {
                 open = true;
+                continue;
+            }
+            if name == "--videos" {
+                videos = true;
                 continue;
             }
             let value = words.next().ok_or(HOW)?;
@@ -46,6 +53,7 @@ impl Options {
             screens,
             ollama,
             ollama_judge,
+            videos,
             open,
         })
     }
