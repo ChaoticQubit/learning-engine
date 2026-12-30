@@ -1,9 +1,8 @@
 use async_trait::async_trait;
 use contract::{
     AddedBook, AnswerId, BookCard, BookId, BookQuestions, BookScore, BookView, CharRange,
-    DraftQuestions, DraftsRequest, Judgement, ModelState, NewQuestion, PageIndex, PageSize,
-    PageView, QuestionCard, QuestionId, Quote, Reply, Round, RoundRequest, Section, StudyCards,
-    Verdict,
+    DraftsRequest, Judgement, ModelState, NewQuestion, PageIndex, PageSize, PageView, QuestionCard,
+    QuestionId, Quote, Reply, Round, RoundRequest, Section, StudyCards, Verdict,
 };
 
 use crate::error::BackendError;
@@ -65,10 +64,12 @@ pub trait Backend {
 
     async fn model(&self) -> Result<ModelState, BackendError>;
 
-    /// Questions a model proposes, none saved. Dropping the call stops it.
+    /// Questions a model proposes, none saved, each handed to `came` when it
+    /// is written. Dropping the call stops the writing.
     async fn drafts(
         &self,
         book: BookId,
         asked: &DraftsRequest,
-    ) -> Result<DraftQuestions, BackendError>;
+        came: &mut dyn FnMut(NewQuestion),
+    ) -> Result<(), BackendError>;
 }
