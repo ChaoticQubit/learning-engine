@@ -103,15 +103,18 @@ struct FrameRead {
     margin: MarginLines,
 }
 
-/// The outline on the first frame that shows the stroke beside these words.
+/// The outline on the frame that shows a stroke beside the words nearest to
+/// these, the first of those that are as near.
 fn with_stroke(frames: &[Frame<'_>], reads: &[FrameRead], words: &Range<u32>) -> Outline {
-    let shows = |(frame, read): (usize, &FrameRead)| {
-        let mut strokes = read.margin.strokes.iter();
-        let near = strokes.find(|s| s.0.start < words.end && words.start < s.0.end)?;
-        Some((frame, near.1))
-    };
-    match reads.iter().enumerate().find_map(shows) {
-        Some((frame, ends)) => Outline {
+    let shown = reads.iter().enumerate().flat_map(|(frame, read)| {
+        let strokes = read.margin.strokes.iter();
+        strokes.map(move |(beside, ends)| (frame, beside, *ends))
+    });
+    let near = shown.filter(|(_, beside, _)| beside.start < words.end && words.start < beside.end);
+    let apart =
+        |beside: &Range<u32>| beside.start.abs_diff(words.start) + beside.end.abs_diff(words.end);
+    match near.min_by_key(|(_, beside, _)| apart(beside)) {
+        Some((frame, _, ends)) => Outline {
             frame,
             stroke: Some(ends),
             ..Outline::of(&frames[frame..=frame], words)

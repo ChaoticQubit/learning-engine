@@ -67,6 +67,12 @@ fn a_short_margin_line_beside_a_long_one_stays_its_own_mark() {
     upright(&mut page, [3, 4], 82.0, 0.0);
     let found: Vec<_> = lines_marked(&page).into_iter().map(|m| m.1).collect();
     assert_eq!(found, [whole([0, 8]), whole([3, 4])]);
+    let marks = marks_of(&[&beside([0, 8], 40.0, 0.0), &page, &page]);
+    let shown = marks.iter().map(|mark| {
+        let [top, _] = mark.outline.stroke.expect("a margin line has a stroke");
+        (mark.outline.frame, (top[0] / 10.0).round() as u32)
+    });
+    assert_eq!(shown.collect::<Vec<_>>(), [(0, 4), (1, 8)]);
 }
 
 #[test]
