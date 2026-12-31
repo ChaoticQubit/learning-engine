@@ -46,7 +46,26 @@ pub(crate) fn nothing() -> Reply {
     Ok(r#"{"questions":[]}"#.to_owned())
 }
 
+/// A model that agrees to every check of what it writes.
+pub(crate) fn agreeing(replies: impl IntoIterator<Item = Reply>) -> Arc<ScriptedModel> {
+    Arc::new(ScriptedModel::saying(replies).agreeing())
+}
+
+/// A book whose first wish, answered by `replies`, is done with these counts.
+pub(crate) async fn wished(replies: impl IntoIterator<Item = Reply>, counts: [u32; 4]) -> App {
+    let app = App::new(&agreeing(replies)).await;
+    app.start().await;
+    app.finishes(counts).await;
+    app
+}
+
 impl App {
+    /// The marks settled, their questions and the marks without one.
+    pub(crate) async fn counts(&self) -> [u32; 3] {
+        let stands = self.progress().await;
+        [stands.marks_done, stands.questions, stands.without]
+    }
+
     /// The program stops and starts again on the same data.
     pub(crate) async fn restart(&mut self, model: &Arc<ScriptedModel>) {
         self.engine = Self::open(&self.dir, &self.clock, model);

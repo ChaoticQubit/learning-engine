@@ -7,6 +7,8 @@ mod judge;
 mod labels;
 mod mark_app;
 mod mark_counts;
+mod mark_failing;
+mod mark_reasons;
 mod mark_replies;
 mod mark_start;
 mod mark_turns;
