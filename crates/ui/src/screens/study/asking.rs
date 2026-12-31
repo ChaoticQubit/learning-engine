@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 
 use crate::event::{Event, Given};
 use crate::new_id::new_id;
+use crate::screens::study::answer_form::AnswerForm;
 use crate::screens::study::attempt::Attempt;
 use crate::screens::study::choices::Choices;
 use crate::screens::study::focus::take_focus;
@@ -57,12 +58,8 @@ pub(crate) fn Asking(session: Signal<Session>, step: Callback<Event>, attempt: A
 fn Typed(reply: Callback<Given>) -> Element {
     let mut text = use_signal(String::new);
     rsx! {
-        form {
-            class: "answer",
-            onsubmit: move |event: FormEvent| {
-                event.prevent_default();
-                reply.call(Given::Text(text()));
-            },
+        AnswerForm {
+            onsend: move |()| reply.call(Given::Text(text())),
             label { class: "field",
                 "Your answer"
                 input {
@@ -74,7 +71,6 @@ fn Typed(reply: Callback<Given>) -> Element {
                     oninput: move |event| text.set(event.value()),
                 }
             }
-            button { class: "main", r#type: "submit", "Answer" }
         }
     }
 }
