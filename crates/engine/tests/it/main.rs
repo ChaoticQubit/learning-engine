@@ -8,6 +8,7 @@ mod labels;
 mod mark_app;
 mod mark_counts;
 mod mark_failing;
+mod mark_probing;
 mod mark_reasons;
 mod mark_replies;
 mod mark_second;
