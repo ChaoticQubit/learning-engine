@@ -165,6 +165,12 @@ async (kit) => {
   const first = await listed();
   ensure(first > 0, 'the model wrote no question');
   await stage('written');
+  await speed(60000);
+  await app.locator('.gave-nothing input[type=file]').setInputFiles(settings.video);
+  await see('Sending your video');
+  await button('Stop').click();
+  await written();
+  await speed(-1);
 
   await button('Keep').press('Enter');
   await app.locator('.unsure button[aria-pressed=true]', { hasText: 'Keep' }).waitFor();
