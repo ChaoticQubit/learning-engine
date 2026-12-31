@@ -98,7 +98,7 @@ impl Drafts {
         let opened = timeout_at(until, self.books.page(scope, book, page));
         let view = opened.await.map_err(|_| slow())??;
         let mut material = material(page, &view, range, self.title(scope, book).await?)?;
-        let character = material.passage.range.start();
+        let character = range.start();
         let place = Place { page, character };
         material.section = self.section(scope, book, place).await?;
         let held = self.held(scope, book).await?;

@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::sync::Arc;
 
 use contract::{CharRange, DraftsRequest, PageIndex, Place, QuestionKind, SectionRole, Wanted};
@@ -32,18 +33,24 @@ fn stored(&(title, level, page, character): &Entry) -> StoredSection {
 /// What the model is told about a sentence that begins the second page
 /// of a book with these sections.
 async fn told_with(sections: &[Entry]) -> String {
+    told_on(LINE, 6..8, sections).await
+}
+
+/// What the model is told about these characters of the second page
+/// of a book with these sections.
+async fn told_on(line: &str, mark: Range<u32>, sections: &[Entry]) -> String {
     let nothing = || Ok(r#"{"questions":[]}"#.to_owned());
     let model = Arc::new(ScriptedModel::saying([nothing(), nothing(), nothing()]));
     let (dir, engine, _clock) = engine();
     let engine = engine.with_model(model.clone());
-    let book = add_pdf(&engine, testkit::pdf::of_pages(&["Front.", LINE])).await;
+    let book = add_pdf(&engine, testkit::pdf::of_pages(&["Front.", line])).await;
     let store = SqliteStore::open(dir.path().join("db")).expect("the database");
     let sections: Vec<_> = sections.iter().map(stored).collect();
     let set = store.set_sections(&scope(1), book, &sections).await;
     set.expect("the sections are saved");
     let request = DraftsRequest {
         page: PageIndex::new(1),
-        range: CharRange::new(6, 8).expect("a range"),
+        range: CharRange::new(mark.start, mark.end).expect("a range"),
         wanted: Wanted::new(vec![QuestionKind::Typed], 1).expect("a fair wish"),
     };
     let made = engine.drafts().propose(&scope(1), book, request).await;
@@ -91,4 +98,32 @@ async fn a_section_that_starts_before_its_chapter_is_not_told() {
 
     assert!(told.contains("Ingrained Ways"));
     assert!(!told.contains("Stray"));
+}
+
+/// The section named to the model for a marked word of the sentence after the
+/// heading `Ingrained Ways`, on a page that begins in the chapter `Rivers`.
+async fn told_after_the_heading(line: &str) -> String {
+    let at = |words: &str| u32::try_from(line.find(words).expect("on the page")).expect("short");
+    let sections = [
+        ("Rivers", 0, 1, 0),
+        ("Ingrained Ways", 0, 1, at("Ingrained Ways")),
+    ];
+    let mark = at("Habit")..at("Habit") + 5;
+    let input = told_on(line, mark, &sections).await;
+    let (_, after) = input.split_once("-SECTION\n").expect("a section is told");
+    after.lines().next().expect("its name").to_owned()
+}
+
+#[tokio::test]
+async fn a_mark_under_a_numbered_heading_is_told_the_section_it_stands_in() {
+    let line = "Sea. 2.2 Ingrained Ways Habit.";
+
+    assert_eq!(told_after_the_heading(line).await, "Ingrained Ways");
+}
+
+#[tokio::test]
+async fn a_mark_is_told_its_section_when_no_full_stop_precedes_the_heading() {
+    let line = "Oder Ingrained Ways Habit.";
+
+    assert_eq!(told_after_the_heading(line).await, "Ingrained Ways");
 }
