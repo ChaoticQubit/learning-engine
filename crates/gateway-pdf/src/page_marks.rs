@@ -10,6 +10,10 @@ pub const MOST_MARKS: usize = 50_000;
 /// The most letters a page may have to be read, copies counted.
 pub const MOST_LETTERS: usize = 100_000;
 
+/// The most characters the text of one letter may hold. The longest that one
+/// character of Unicode stands for is 18.
+pub const MOST_LETTER_CHARS: usize = 32;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkKind {
     Picture,

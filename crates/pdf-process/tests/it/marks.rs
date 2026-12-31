@@ -94,16 +94,28 @@ fn marks_no_reader_may_give_end_the_document() {
         (one.clone(), letter(b"a", outside)),
         (one.clone(), letter(&[0xff], LETTER)),
         (one.clone(), letter(b"a", LETTER)[..20].to_vec()),
-        (one, [letter(b"a", LETTER), vec![0]].concat()),
+        (one.clone(), [letter(b"a", LETTER), vec![0]].concat()),
         (drawn.clone(), mark(3, FRAME)),
         (drawn.clone(), mark(0, [3.0, 2.0, 1.0, 4.0])),
         (drawn, mark(0, [1.0, f32::NAN, 3.0, 4.0])),
         (header("100.0", MOST_LETTERS + 1, 0), Vec::new()),
         (header("100.0", 0, MOST_MARKS + 1), Vec::new()),
         (header("1e39", 0, 1), mark(0, FRAME)),
+        (one.clone(), letter(&[b'a'; 33], LETTER)),
     ];
 
     for (row, (header, body)) in cases.iter().enumerate() {
         assert_eq!(sent(header, body), Err(PdfError::Lost), "row {row}");
     }
+}
+
+#[test]
+fn a_letter_of_thirty_two_wide_characters_arrives() {
+    let text = "\u{1d538}".repeat(32);
+    let body = letter(text.as_bytes(), LETTER);
+
+    let Ok(PageMarks::Read(page)) = sent(&header("100.0", 1, 0), &body) else {
+        panic!("not read");
+    };
+    assert_eq!(page.letters()[0].text, text);
 }

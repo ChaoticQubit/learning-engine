@@ -3,7 +3,8 @@
 
 use contract::PageSize;
 use gateway_pdf::{
-    Baseline, Frame, Letter, MOST_LETTERS, MOST_MARKS, Mark, MarkKind, Marked, PageMarks,
+    Baseline, Frame, Letter, MOST_LETTER_CHARS, MOST_LETTERS, MOST_MARKS, Mark, MarkKind, Marked,
+    PageMarks,
 };
 use serde::{Deserialize, Serialize};
 
@@ -100,7 +101,11 @@ impl<'a> Body<'a> {
 
     fn letter(&mut self) -> Option<Letter> {
         let length = usize::try_from(u32::from_le_bytes(self.four()?)).ok()?;
-        let text = str::from_utf8(self.take(length)?).ok()?.to_owned();
+        let text = str::from_utf8(self.take(length)?).ok()?;
+        if text.chars().count() > MOST_LETTER_CHARS {
+            return None;
+        }
+        let text = text.to_owned();
         let frame = self.frame()?;
         let size = self.number()?;
         let baseline = Baseline {
