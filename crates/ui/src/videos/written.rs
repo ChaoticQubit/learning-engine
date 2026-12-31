@@ -27,7 +27,7 @@ pub fn writing_title(asked: &MarkQuestions) -> String {
         MarkQuestionsState::Stopped => "Stopped",
         MarkQuestionsState::Failed => "The questions could not be written",
         MarkQuestionsState::Done | MarkQuestionsState::Idle if asked.questions > 0 => {
-            return format!("{} from your marks", counted(asked.questions, "question"));
+            "Questions from your marks"
         }
         MarkQuestionsState::Done | MarkQuestionsState::Idle => "No question came of your marks",
     };

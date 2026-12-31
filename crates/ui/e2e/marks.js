@@ -46,16 +46,15 @@ async (kit) => {
     return marks.filter((mark) => mark.state === 'kept' && mark.questions === 0).length;
   };
   const written = async () => {
-    const title = app.getByText(/(\d+ questions? from your marks|No question came of your marks)/);
+    const title = app.getByText(/^(Questions from your marks|No question came of your marks)$/);
     await kit.waiting(() => title.first().waitFor({ timeout: 900000 }));
   };
   const listed = async () => {
     const { total, cards } = await round(true);
-    const name = new RegExp(`^Practise these ${Math.min(total, 20)}$`);
+    const name = new RegExp(`^Practise these ${total}$`);
     await app.getByRole('button', { name }).waitFor();
     const rows = await app.locator('.proposed-marks li').count();
     ensure(rows === total && cards.length === total, `${rows} rows for ${total} questions`);
-    await see(`${total} question${total === 1 ? '' : 's'} from your marks`);
     return total;
   };
   const inReach = async () => {
@@ -175,11 +174,12 @@ async (kit) => {
   const left = await unasked();
   const again = button(`Try ${left} mark${left === 1 ? '' : 's'} again`);
   await link('Back to the book').click();
-  await again.waitFor();
-  ensure(!(await again.evaluate((one) => one.classList.contains('main'))), 'trying again is gold');
-  await stage('book-try-again');
+  await link('Your marks').waitFor();
+  ensure((await app.locator('main .main').count()) === 1, 'the book has more than one gold button');
+  await stage('book-after');
   await link('Your marks').click();
   await again.waitFor();
+  ensure(!(await again.evaluate((one) => one.classList.contains('main'))), 'trying again is gold');
   await stage('try-again');
   await again.press('Enter');
   await see(`Writing questions for ${left} mark`);
@@ -195,7 +195,7 @@ async (kit) => {
   const without = await unasked();
   await app.reload();
   await app.getByRole('button', { name: /^Practise these/ }).press('Enter');
-  await see(`Question 1 of ${Math.min(all, 20)}`);
+  await see(`Question 1 of ${all}`);
   await stage('practise');
   return { read, first, all, left, without };
 }
