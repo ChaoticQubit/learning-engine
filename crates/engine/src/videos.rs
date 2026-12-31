@@ -39,7 +39,7 @@ impl VideoTools {
         let (ffmpeg, ffprobe) = programs.unwrap_or_default();
         Self {
             videos: Arc::new(FfmpegVideos::new(ffmpeg, ffprobe, Limits::default())),
-            reader: Arc::new(AppleReader::default()),
+            reader: Arc::<AppleReader>::default(),
             folder,
             missing: missing.map(str::to_owned),
         }
