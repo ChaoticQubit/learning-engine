@@ -58,11 +58,18 @@ async (page, given) => {
       }),
     );
   // Buttons stand apart, so that a finger meant for one does not press another.
-  // One that is scrolled out of its own box is not there to be pressed.
+  // One that is scrolled out of its own box, or under a bar that stays in
+  // sight or behind an open dialog, is not there to be pressed.
   const touching = () =>
     app.evaluate(() => {
       const cut = (button) => {
-        const { top, bottom } = button.getBoundingClientRect();
+        const { top, bottom, left, right } = button.getBoundingClientRect();
+        const under = [...document.querySelectorAll('.look-over .make')].some((bar) => {
+          const edge = bar.getBoundingClientRect();
+          const meets = bottom > edge.top && top < edge.bottom && right > edge.left && left < edge.right;
+          return !bar.contains(button) && meets;
+        });
+        if (under) return true;
         for (let box = button.parentElement; box && box !== document.body; box = box.parentElement) {
           if (getComputedStyle(box).overflowY === 'visible') continue;
           const edge = box.getBoundingClientRect();
@@ -70,7 +77,8 @@ async (page, given) => {
         }
         return false;
       };
-      const all = [...document.querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0 && b.checkVisibility() && !cut(b));
+      const modal = document.querySelector('dialog:modal');
+      const all = [...(modal || document).querySelectorAll('button, a.button')].filter((b) => b.offsetWidth > 0 && b.checkVisibility() && !cut(b));
       const boxes = all.map((button) => [button.textContent, button.getBoundingClientRect()]);
       return boxes.flatMap(([name, a], at) =>
         boxes.slice(at + 1).flatMap(([other, b]) => {
