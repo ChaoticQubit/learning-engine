@@ -5,13 +5,11 @@ use dioxus::prelude::*;
 
 use crate::book::choice::Choice;
 use crate::book::outline::Outline;
-use crate::book::promised::promised;
 use crate::place::Place;
-use crate::screens::address::go;
 use crate::screens::book::opened::Opened;
 use crate::screens::count::use_count;
-use crate::screens::icon::{Icon, Picture};
 use crate::screens::practice::Practice;
+use crate::screens::practise_button::PractiseButton;
 
 /// Read, pick, and the one gold button.
 #[component]
@@ -56,7 +54,6 @@ pub(crate) fn Actions(
 /// the open one has no questions. The program counts what a round would give.
 #[component]
 fn Practise(book: BookId, title: String, outline: Rc<Outline>, opened: Opened) -> Element {
-    let practice = use_context::<Practice>();
     let tree = outline.clone();
     let wanted = use_memo(move || {
         let held = |at: &usize| tree.section(*at).is_some_and(|one| one.questions > 0);
@@ -79,19 +76,7 @@ fn Practise(book: BookId, title: String, outline: Rc<Outline>, opened: Opened) -
         return rsx! {};
     }
     rsx! {
-        button {
-            class: "main",
-            r#type: "button",
-            onclick: move |_| {
-                practice.choose(choice.clone());
-                go(Place::Chosen);
-            },
-            "Practise this {what} "
-            if let Some(total) = total {
-                span { class: "number", "{promised(total)}" }
-            }
-            Icon { picture: Picture::Go }
-        }
+        PractiseButton { choice, words: "Practise this {what}", total }
     }
 }
 

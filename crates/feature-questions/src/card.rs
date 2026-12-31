@@ -11,5 +11,6 @@ pub(crate) fn card(question: Question) -> Result<QuestionCard, QuizError> {
         quotes: question.quotes,
         origin: question.origin,
         state: question.state,
+        mark: question.mark,
     })
 }

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::content::Content;
-use crate::id::{BookId, QuestionId};
+use crate::id::{BookId, HighlightId, QuestionId};
 use crate::quote::Quote;
 use crate::study::Origin;
 
@@ -35,6 +35,9 @@ pub struct QuestionCard {
     pub quotes: Vec<Quote>,
     pub origin: Origin,
     pub state: QuestionState,
+    /// The mark of the learner that the question came from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<HighlightId>,
 }
 
 /// The questions of a book, and how many more could not be read.

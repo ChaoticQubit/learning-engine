@@ -1,6 +1,6 @@
 use contract::{
-    BookId, BookQuestions, CharRange, Content, NewQuestion, Origin, PageIndex, QuestionCard,
-    QuestionId, QuestionState, Quote, TypedContent,
+    BookId, BookQuestions, CharRange, Content, HighlightId, NewQuestion, Origin, PageIndex,
+    QuestionCard, QuestionId, QuestionState, Quote, TypedContent,
 };
 use pinned::{A, B, pinned, refusal, uuid};
 
@@ -69,6 +69,7 @@ fn a_question_card_is_pinned_with_and_without_a_book() {
         quotes: quotes(),
         origin: Origin::UserNote,
         state: QuestionState::Draft,
+        mark: None,
     };
     let json = |book: &str| {
         format!(
@@ -76,7 +77,20 @@ fn a_question_card_is_pinned_with_and_without_a_book() {
         )
     };
     pinned(card.clone(), &json(&format!(r#""{B}""#)));
-    pinned(QuestionCard { book: None, ..card }, &json("null"));
+    pinned(
+        QuestionCard {
+            book: None,
+            ..card.clone()
+        },
+        &json("null"),
+    );
+    let marked = QuestionCard {
+        mark: Some(HighlightId::from_uuid(uuid(A))),
+        ..card
+    };
+    let named =
+        json(&format!(r#""{B}""#)).replace("\"draft\"}", &format!("\"draft\",\"mark\":\"{A}\"}}"));
+    pinned(marked, &named);
 }
 
 #[test]

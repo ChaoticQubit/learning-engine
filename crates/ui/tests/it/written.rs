@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::marks::{book, mark, writing};
 
-fn card(id: u128, page: u32, state: QuestionState) -> QuestionCard {
+fn card(id: u128, named: Option<u128>, state: QuestionState) -> QuestionCard {
     let content = r#"{"prompt":"?","accepted":["a"],"wrong":[]}"#;
     let content: TypedContent = serde_json::from_str(content).expect("content");
     QuestionCard {
@@ -16,28 +16,32 @@ fn card(id: u128, page: u32, state: QuestionState) -> QuestionCard {
         content: Content::Typed(content),
         quotes: vec![Quote {
             text: "a".to_owned(),
-            page: PageIndex::new(page),
+            page: PageIndex::new(3),
             range: CharRange::new(0, 1).expect("a range"),
             boxes: Vec::new(),
         }],
         origin: Origin::Book,
         state,
+        mark: named.map(|number| mark(number).found.id),
     }
 }
 
 #[test]
-fn the_questions_shown_are_those_on_pages_of_kept_marks() {
+fn the_questions_shown_are_those_that_name_a_kept_mark() {
     let mut kept = mark(1);
     kept.state = MarkState::Kept;
-    let mut waiting = mark(2);
-    waiting.page = PageIndex::new(5);
+    let waiting = mark(2);
+    let mut removed = mark(3);
+    removed.state = MarkState::Removed;
     let cards = [
-        card(1, 3, QuestionState::Active),
-        card(2, 5, QuestionState::Active),
-        card(3, 3, QuestionState::Rejected),
-        card(4, 8, QuestionState::Active),
+        card(1, Some(1), QuestionState::Active),
+        card(2, Some(2), QuestionState::Active),
+        card(3, Some(3), QuestionState::Active),
+        card(4, Some(1), QuestionState::Suspended),
+        card(5, None, QuestionState::Active),
+        card(6, Some(4), QuestionState::Active),
     ];
-    let found = from_marks(&cards, &[kept, waiting]);
+    let found = from_marks(&cards, &[kept, waiting, removed]);
     assert_eq!(found, [cards[0].clone()]);
 }
 
