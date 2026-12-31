@@ -24,7 +24,7 @@ pub(crate) fn Shown(session: Signal<Session>, step: Callback<Event>, verdict: Ve
     let question = session.read().card().map(|card| card.question);
     let worn = question
         .zip(verdict.book)
-        .filter(|_| verdict.needs_rewrite && tone == Tone::Wrong);
+        .filter(|_| verdict.needs_rewrite && matches!(tone, Tone::Wrong | Tone::Guessed));
     rsx! {
         Answered { session, solution: verdict.solution.clone(), tone }
         div { class: "verdict",

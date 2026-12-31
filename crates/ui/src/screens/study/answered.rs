@@ -81,7 +81,7 @@ fn written(said: Option<&str>, solution: Option<&str>, tone: Option<Tone>) -> Ve
         let (class, picture) = match tone {
             Some(Tone::Wrong) => ("no", Some(Picture::No)),
             Some(Tone::Partly) => ("part", None),
-            Some(Tone::Right) | None => ("given", None),
+            Some(Tone::Right | Tone::Guessed) | None => ("given", None),
         };
         Tile {
             class,

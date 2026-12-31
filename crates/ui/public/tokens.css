@@ -39,6 +39,8 @@
   --part-ink: #8a3c0b;
   --out: #e1e8ea;
   --out-ink: #42525f;
+  --guess: #e9e3f7;
+  --guess-ink: #4b3a86;
   --mark: rgb(255 204 23 / 35%);
   --pencil: #59606c;
   --page-white: #ffffff;
@@ -156,6 +158,8 @@
     --part-ink: #ffc59b;
     --out: #26343c;
     --out-ink: #c0ced6;
+    --guess: #322a4b;
+    --guess-ink: #d3c9ff;
     --sky: #16232f;
     --hill-far: #1b2f3b;
     --hill-mid: #1f3a40;

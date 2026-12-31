@@ -95,6 +95,7 @@ fn a_right_reply_is_shown_and_counted() {
         question: question(1),
         grade: Some(Grade::Good),
         partly: false,
+        guessed: false,
         due: None,
     };
     assert_eq!(done.outcomes(), [outcome]);

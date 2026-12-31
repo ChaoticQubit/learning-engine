@@ -141,6 +141,20 @@ impl Session {
         ended.filter(|outcome| outcome.grade == grade).count()
     }
 
+    /// How many finished cards were guessed right.
+    pub fn guessed(&self) -> usize {
+        self.outcomes
+            .iter()
+            .filter(|outcome| outcome.guessed)
+            .count()
+    }
+
+    /// How many finished cards count as forgotten and were not guessed right.
+    pub fn not_right(&self) -> usize {
+        let forgotten = self.count(Some(Grade::Again));
+        forgotten - self.guessed()
+    }
+
     fn next_phase(&self) -> Phase {
         debug_assert!(
             self.outcomes.len() <= self.cards.len(),
@@ -153,24 +167,15 @@ impl Session {
     }
 
     fn leave(&mut self, event: &Event) {
-        let ended = match (&self.phase, event) {
-            (Phase::Shown(verdict), Event::Next) => {
-                let ruling = verdict.reading.as_ref().map(|reading| reading.ruling);
-                let partly = ruling == Some(Ruling::Partly);
-                (Some(verdict.grade), partly, verdict.due)
-            }
-            (Phase::Unsure(_) | Phase::Failed(..), Event::Skip) => (None, false, None),
+        let verdict = match (&self.phase, event) {
+            (Phase::Shown(verdict), Event::Next) => Some(verdict),
+            (Phase::Unsure(_) | Phase::Failed(..), Event::Skip) => None,
             _ => return,
         };
         let Some(question) = self.card().map(|card| card.question) else {
             return;
         };
-        self.outcomes.push(Outcome {
-            question,
-            grade: ended.0,
-            partly: ended.1,
-            due: ended.2,
-        });
+        self.outcomes.push(Outcome::of(question, verdict));
         self.said = None;
         self.judged = false;
         self.phase = self.next_phase();

@@ -62,6 +62,7 @@
 
 .walk .panel h2.good,
 .walk .panel h2.partly,
+.walk .panel h2.guessed,
 .walk .panel h2.bad {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-small);
@@ -75,6 +76,11 @@
 .partly {
   background: var(--part);
   color: var(--part-ink);
+}
+
+.guessed {
+  background: var(--guess);
+  color: var(--guess-ink);
 }
 
 .bad {
