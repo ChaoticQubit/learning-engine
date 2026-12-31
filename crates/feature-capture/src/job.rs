@@ -1,6 +1,7 @@
 use contract::{CaptureId, JobId, Timestamp};
 use gateway_store::{Job, NewJob, TaskKind, Work};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::progress::Progress;
 
@@ -13,6 +14,22 @@ pub(crate) struct Input {
     /// What an earlier job that was stopped had done.
     #[serde(default)]
     pub(crate) start: Progress,
+    /// How many jobs of the video came before, which tells the last one where
+    /// two became ready in the same moment.
+    #[serde(default)]
+    pub(crate) turn: u32,
+}
+
+/// The id for the next job of the same video, where nobody gives one.
+pub(crate) fn id_after(job: JobId) -> JobId {
+    JobId::from_uuid(Uuid::from_u128(job.uuid().as_u128().wrapping_add(1)))
+}
+
+/// What a job asks for, as far as it is by now.
+pub(crate) struct Asked {
+    pub(crate) video: CaptureId,
+    pub(crate) progress: Progress,
+    pub(crate) turn: u32,
 }
 
 pub fn kind() -> TaskKind {
@@ -22,18 +39,21 @@ pub fn kind() -> TaskKind {
 /// The job that reads one video, to be saved together with the video. Only one
 /// such job of a video waits or runs at a time.
 pub fn new_job(video: CaptureId, id: JobId, ready: Timestamp) -> NewJob {
-    job_from(video, id, ready, Progress::default())
+    let input = Input {
+        video,
+        start: Progress::default(),
+        turn: 0,
+    };
+    job_of(&input, id, ready)
 }
 
-/// The job that goes on where `start` says an earlier one stopped.
-pub(crate) fn job_from(video: CaptureId, id: JobId, ready: Timestamp, start: Progress) -> NewJob {
-    let input = Input { video, start };
+pub(crate) fn job_of(input: &Input, id: JobId, ready: Timestamp) -> NewJob {
     NewJob {
         id,
-        key: format!("{KIND}:{}", video.uuid()),
+        key: format!("{KIND}:{}", input.video.uuid()),
         work: Work::Task {
             kind: kind(),
-            input: serde_json::to_string(&input).expect("plain data is written"),
+            input: serde_json::to_string(input).expect("plain data is written"),
         },
         ready,
     }
@@ -41,7 +61,7 @@ pub(crate) fn job_from(video: CaptureId, id: JobId, ready: Timestamp, start: Pro
 
 /// The video of a job and where to go on. Nothing for a job that is not one of
 /// these or cannot be read.
-pub(crate) fn wanted(job: &Job) -> Option<(CaptureId, Progress)> {
+pub(crate) fn wanted(job: &Job) -> Option<Asked> {
     let Work::Task { input, .. } = &job.work else {
         return None;
     };
@@ -51,5 +71,9 @@ pub(crate) fn wanted(job: &Job) -> Option<(CaptureId, Progress)> {
         Some(text) => serde_json::from_str(text).ok()?,
         None => input.start,
     };
-    Some((input.video, progress))
+    Some(Asked {
+        video: input.video,
+        progress,
+        turn: input.turn,
+    })
 }

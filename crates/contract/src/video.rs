@@ -31,3 +31,41 @@ pub struct VideoPage {
     pub page: Option<PageIndex>,
     pub state: PageState,
 }
+
+/// Where the reading of a video stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum VideoState {
+    Waiting,
+    Reading,
+    /// Not finished, and not read until the learner takes it up again.
+    Stopped,
+    Done,
+    Failed,
+}
+
+/// What a video that is not done is read for next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum VideoStep {
+    FindingStillPages,
+    ReadingStills,
+    FindingMarks,
+}
+
+/// How far a video is, in counts of what was really done.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideoProgress {
+    pub id: CaptureId,
+    pub state: VideoState,
+    /// `None` once there is nothing left to do.
+    pub step: Option<VideoStep>,
+    pub stills: u32,
+    pub stills_read: u32,
+    pub pages_found: u32,
+    pub pages_done: u32,
+    /// The marks of this video that the learner has not removed.
+    pub marks: u32,
+    /// Why the last try failed, with no text of the book.
+    pub failure: Option<String>,
+}
