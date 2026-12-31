@@ -3,7 +3,6 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use web_sys::Element as Node;
 
-use crate::page_size::text_scroll;
 use crate::picking::Picking;
 use crate::screens::page::leaf::Loaded;
 use crate::screens::page::reader::Reader;
@@ -128,21 +127,7 @@ fn choose(reader: Reader, page: u32, mut finger: Signal<Picking>, next: Picking)
     }
 }
 
-/// Scrolls pages that are wider than the screen to where this one's text starts.
-pub(crate) fn scroll_to_text(page: u32, loaded: &Loaded) {
-    let (Some(scroll), Some(sheet)) = (node("strip-scroll"), sheet(page)) else {
-        return;
-    };
-    if scroll.scroll_left() == 0 {
-        let width = sheet.get_bounding_client_rect().width();
-        scroll.set_scroll_left(text_scroll(&loaded.view, width) as i32);
-    }
-}
-
 fn sheet(page: u32) -> Option<Node> {
-    node(&format!("sheet-{page}"))
-}
-
-fn node(id: &str) -> Option<Node> {
-    web_sys::window()?.document()?.get_element_by_id(id)
+    let id = format!("sheet-{page}");
+    web_sys::window()?.document()?.get_element_by_id(&id)
 }

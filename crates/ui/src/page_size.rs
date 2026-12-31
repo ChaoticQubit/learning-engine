@@ -1,25 +1,20 @@
-use contract::PageView;
-
-/// Room kept before the text when a wide page is scrolled to it.
-const MARGIN: f64 = 8.0;
+/// A page narrower than this is on a phone, where two fingers enlarge it.
+const NARROW: f64 = 640.0;
+/// How far a page on a phone can be enlarged and stay sharp.
+const ENLARGED: f64 = 2.0;
 const STEP: f64 = 200.0;
 
 /// The longer side of the picture to ask for, for a page shown `width` points
-/// wide, `tall` times as high, with `ratio` pixels to a point. Rounded up, so
-/// that pictures are reused.
+/// wide, `tall` times as high, with `ratio` pixels to a point, and on a phone
+/// enlarged. Rounded up, so that pictures are reused.
 pub fn picture_side(width: f64, ratio: f64, tall: f64) -> u32 {
-    let side = (width * ratio * tall.max(1.0) / STEP).ceil() * STEP;
+    let shown = if width < NARROW {
+        width * ENLARGED
+    } else {
+        width
+    };
+    let side = (shown * ratio * tall.max(1.0) / STEP).ceil() * STEP;
     side.max(600.0).clamp(600.0, 3000.0) as u32
-}
-
-/// How far to scroll a page shown `width` points wide, so that its text
-/// starts at the edge. One word in twenty may stand further left, such as a
-/// stamp down the side.
-pub fn text_scroll(page: &PageView, width: f64) -> f64 {
-    let mut lefts: Vec<f64> = page.words.iter().map(|word| word.place.left()).collect();
-    lefts.sort_by(f64::total_cmp);
-    let start = lefts.get(lefts.len() / 20).copied().unwrap_or(0.0);
-    (start * width - MARGIN).max(0.0)
 }
 
 /// The index of the page a learner typed, in a book of `count` pages.

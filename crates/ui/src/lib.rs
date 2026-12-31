@@ -55,7 +55,7 @@ pub use new_id::new_id;
 pub use outgoing::{Outgoing, send};
 pub use page_key::{PageKey, page_key};
 pub use page_name::{Found, find_page, page_name, place_name};
-pub use page_size::{page_number, picture_side, text_scroll};
+pub use page_size::{page_number, picture_side};
 pub use pending::{Back, Pending};
 pub use phase::{Outcome, Phase};
 pub use picking::Picking;
