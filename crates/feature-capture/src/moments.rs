@@ -28,7 +28,7 @@ pub(crate) async fn find_moments(
     loop {
         let now = held.parts.now.clone();
         let batch = tokio::task::spawn_blocking(move || look(work, &now));
-        let (next, more) = batch.await.map_err(Halt::failed)??;
+        let (next, more) = batch.await.map_err(Halt::crashed)??;
         work = next;
         if !more {
             break;

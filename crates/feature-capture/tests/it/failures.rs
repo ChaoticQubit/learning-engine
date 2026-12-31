@@ -8,7 +8,7 @@ use gateway_store::JobState;
 use testkit_film::Shot;
 
 use crate::fuse::{Fuse, Then};
-use crate::world::{World, book_id, scope};
+use crate::world::{World, book_id, scope, video_id};
 
 #[tokio::test]
 async fn a_broken_video_fails_the_job_after_three_tries() {
@@ -107,4 +107,17 @@ fn align_gives_no_more_words_to_a_read_word_than_capture_takes() {
         let span = found.words_of(10).expect("the joined word has words");
         assert!(PageSpan::of(span.clone()).is_some(), "{joined}: {span:?}");
     }
+}
+
+#[tokio::test]
+async fn what_the_database_said_is_not_kept_as_the_reason() {
+    let world = World::short().await;
+    let ran = Fuse::new(&world, 1, Then::Break).capture().run_next().await;
+    let why = match ran {
+        Ok(Ran::Failed(why)) => why,
+        other => panic!("{other:?}"),
+    };
+    assert!(!why.contains("words of a page"), "{why}");
+    let progress = world.capture().progress(&scope(), video_id()).await;
+    assert_eq!(progress.expect("it").failure, Some(why));
 }

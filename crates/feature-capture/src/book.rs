@@ -30,7 +30,7 @@ impl Book {
             return Err(Halt::Gone);
         }
         let ready = tokio::task::spawn_blocking(|| Self::made_ready(texts));
-        ready.await.map_err(Halt::failed)
+        ready.await.map_err(Halt::crashed)
     }
 
     fn made_ready(texts: Vec<String>) -> Self {

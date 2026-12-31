@@ -23,7 +23,7 @@ pub(crate) async fn open(
     }
     let videos = held.parts.videos.clone();
     let opened = tokio::task::spawn_blocking(move || videos.open(&path));
-    opened.await.map_err(Halt::failed)?.map_err(Halt::failed)
+    opened.await.map_err(Halt::crashed)?.map_err(Halt::failed)
 }
 
 /// Writes to a file of this turn alone, as the turn before may still write.
@@ -37,7 +37,7 @@ async fn make_copy(
     let partial = path.with_extension(format!("{}.part", held.claim.turn));
     let to = partial.clone();
     let written = tokio::task::spawn_blocking(move || write_closed(&to, &bytes));
-    let made = match written.await.map_err(Halt::failed)? {
+    let made = match written.await.map_err(Halt::crashed)? {
         Ok(()) => give_name(held, progress, &partial, path).await,
         Err(why) => Err(not_copied(&why)),
     };
