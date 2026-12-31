@@ -1,5 +1,8 @@
 use async_trait::async_trait;
-use contract::{BookId, CaptureId, Mark, MarkQuestions, VideoCard, VideoProgress, VideosState};
+use contract::{
+    BookId, CaptureId, HighlightId, Mark, MarkQuestions, VideoCard, VideoPage, VideoProgress,
+    VideosState,
+};
 
 use crate::error::BackendError;
 use crate::http::{HttpBackend, get, post_nothing};
@@ -26,6 +29,26 @@ impl VideoBackend for HttpBackend {
 
     async fn resume_video(&self, video: CaptureId) -> Result<(), BackendError> {
         post_nothing(&routes::resume_video(video)).await
+    }
+
+    async fn video_pages(&self, video: CaptureId) -> Result<Vec<VideoPage>, BackendError> {
+        get(&routes::video_pages(video)).await
+    }
+
+    async fn keep_mark(&self, mark: HighlightId) -> Result<(), BackendError> {
+        post_nothing(&routes::keep_mark(mark)).await
+    }
+
+    async fn remove_mark(&self, mark: HighlightId) -> Result<(), BackendError> {
+        post_nothing(&routes::remove_mark(mark)).await
+    }
+
+    async fn write_mark_questions(&self, book: BookId) -> Result<(), BackendError> {
+        post_nothing(&routes::mark_questions(book)).await
+    }
+
+    async fn stop_mark_questions(&self, book: BookId) -> Result<(), BackendError> {
+        post_nothing(&routes::stop_mark_questions(book)).await
     }
 
     async fn marks(&self, book: BookId) -> Result<Vec<Mark>, BackendError> {

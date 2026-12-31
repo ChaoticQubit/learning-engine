@@ -1,4 +1,4 @@
-use contract::{BookId, CaptureId, PageIndex, QuestionId};
+use contract::{BookId, CaptureId, HighlightId, PageIndex, QuestionId};
 use uuid::Uuid;
 
 const ID: &str = "00000000-0000-0000-0000-000000000007";
@@ -86,4 +86,10 @@ fn the_routes_of_videos_and_marks() {
     assert_eq!(ui::book_marks(book()), format!("/v1/books/{ID}/marks"));
     let asked = format!("/v1/books/{ID}/marks/questions");
     assert_eq!(ui::mark_questions(book()), asked);
+    let mark = HighlightId::from_uuid(Uuid::from_u128(7));
+    assert_eq!(ui::video_pages(video), format!("/v1/videos/{ID}/pages"));
+    assert_eq!(ui::keep_mark(mark), format!("/v1/marks/{ID}/keep"));
+    assert_eq!(ui::remove_mark(mark), format!("/v1/marks/{ID}/remove"));
+    let stop = ui::stop_mark_questions(book());
+    assert_eq!(stop, format!("{asked}/stop"));
 }

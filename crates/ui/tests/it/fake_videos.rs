@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use contract::{
-    BookId, CaptureId, Mark, MarkQuestions, MarkQuestionsState, Timestamp, VideoCard,
-    VideoProgress, VideosState,
+    BookId, CaptureId, HighlightId, Mark, MarkQuestions, MarkQuestionsState, Timestamp, VideoCard,
+    VideoPage, VideoProgress, VideosState,
 };
 use ui::{BackendError, VideoBackend};
 
@@ -58,6 +58,29 @@ impl VideoBackend for Fake {
 
     async fn marks(&self, _: BookId) -> Result<Vec<Mark>, BackendError> {
         Ok(self.videos.borrow().marks.clone())
+    }
+
+    async fn video_pages(&self, _: CaptureId) -> Result<Vec<VideoPage>, BackendError> {
+        Err(BackendError::NotThere)
+    }
+
+    async fn keep_mark(&self, mark: HighlightId) -> Result<(), BackendError> {
+        let id = mark.uuid().as_u128();
+        self.videos.borrow_mut().log.push(format!("keep {id}"));
+        Ok(())
+    }
+
+    async fn remove_mark(&self, _: HighlightId) -> Result<(), BackendError> {
+        Err(BackendError::NotThere)
+    }
+
+    async fn write_mark_questions(&self, _: BookId) -> Result<(), BackendError> {
+        self.videos.borrow_mut().log.push("write".to_owned());
+        Ok(())
+    }
+
+    async fn stop_mark_questions(&self, _: BookId) -> Result<(), BackendError> {
+        Err(BackendError::NotThere)
     }
 
     async fn mark_questions(&self, _: BookId) -> Result<MarkQuestions, BackendError> {

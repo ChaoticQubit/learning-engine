@@ -1,4 +1,4 @@
-use contract::{BookId, CaptureId};
+use contract::{BookId, CaptureId, HighlightId};
 
 use crate::routes::book;
 
@@ -29,4 +29,20 @@ pub fn marks(of: BookId) -> String {
 
 pub fn mark_questions(of: BookId) -> String {
     format!("{}/questions", marks(of))
+}
+
+pub fn video_pages(of: CaptureId) -> String {
+    format!("{}/pages", video(of))
+}
+
+pub fn keep_mark(mark: HighlightId) -> String {
+    format!("/v1/marks/{}/keep", mark.uuid())
+}
+
+pub fn remove_mark(mark: HighlightId) -> String {
+    format!("/v1/marks/{}/remove", mark.uuid())
+}
+
+pub fn stop_mark_questions(of: BookId) -> String {
+    format!("{}/stop", mark_questions(of))
 }
