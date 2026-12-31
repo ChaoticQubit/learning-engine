@@ -6,7 +6,7 @@ use contract::MarkQuestionsState;
 use engine::{ModelError, Ran};
 use serde_json::json;
 use testkit::ScriptedModel;
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 use crate::mark_app::{App, far};
 
@@ -51,8 +51,24 @@ pub(crate) fn agreeing(replies: impl IntoIterator<Item = Reply>) -> Arc<Scripted
     Arc::new(ScriptedModel::saying(replies).agreeing())
 }
 
+/// Every call of one try for a mark, none of which brings a question.
+pub(crate) fn unanswered() -> [Reply; 3] {
+    [nothing(), nothing(), nothing()]
+}
+
+/// What the model says when no try for the first mark brings a question:
+/// `first` for that mark, a question for each of the others, then `then`.
+pub(crate) fn but_the_first(
+    first: [Reply; 3],
+    then: impl IntoIterator<Item = Reply>,
+) -> Vec<Reply> {
+    let [_, second, third] = good();
+    let all = first.into_iter().chain([second, third]);
+    all.chain(then).collect()
+}
+
 /// A book whose first wish, answered by `replies`, is done with these counts.
-pub(crate) async fn wished(replies: impl IntoIterator<Item = Reply>, counts: [u32; 4]) -> App {
+pub(crate) async fn wished(replies: Vec<Reply>, counts: [u32; 4]) -> App {
     let app = App::new(&agreeing(replies)).await;
     app.start().await;
     app.finishes(counts).await;
@@ -64,6 +80,12 @@ impl App {
     pub(crate) async fn counts(&self) -> [u32; 3] {
         let stands = self.progress().await;
         [stands.marks_done, stands.questions, stands.without]
+    }
+
+    /// The writing is cut off while the model is silent.
+    pub(crate) async fn is_cut(&self) {
+        let cut = timeout(Duration::from_secs(2), self.writer().write_next()).await;
+        assert!(cut.is_err());
     }
 
     /// The program stops and starts again on the same data.

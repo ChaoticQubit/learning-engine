@@ -7,7 +7,7 @@ use tokio::time::sleep;
 use uuid::Uuid;
 
 use super::held::{Halt, Held};
-use super::job::{Input, Without, kind, new_job, read};
+use super::job::{Input, kind, new_job, read};
 use super::one::Written;
 use super::writer::MarkWriter;
 use crate::{EngineError, Ran};
@@ -65,7 +65,7 @@ impl MarkWriter {
     async fn go_on(&self, held: &mut Held, book: BookId) -> Result<(), Halt> {
         held.progress.note = None;
         held.save().await?;
-        while let Some(&mark) = held.progress.marks.get(held.progress.done) {
+        while let Some(mark) = held.progress.next() {
             self.learner_first(held).await?;
             let written = tokio::select! {
                 written = self.one(&held.scope, book, mark) => written?,
@@ -75,11 +75,11 @@ impl MarkWriter {
                 Written::Questions(made) => {
                     held.save().await?;
                     self.save_marked(&held.scope, book, mark, made).await?;
+                    held.progress.settle();
                 }
-                Written::Without(why) => held.progress.without.push(Without { mark, why }),
-                Written::Skipped => {}
+                Written::Without(why) => held.progress.none(mark, why),
+                Written::Skipped => held.progress.settle(),
             }
-            held.progress.done += 1;
             held.save().await?;
         }
         Ok(())

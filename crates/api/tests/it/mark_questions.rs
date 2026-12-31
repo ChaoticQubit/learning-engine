@@ -12,7 +12,7 @@ use crate::{App, ByHeader};
 
 /// An app with a model that finds nothing to ask, and one kept mark in a book.
 async fn app() -> (App, Engine, String, TempDir) {
-    let nothing = [(); 3].map(|()| Ok(r#"{"questions":[]}"#.to_owned()));
+    let nothing = [(); 6].map(|()| Ok(r#"{"questions":[]}"#.to_owned()));
     let model = Arc::new(ScriptedModel::saying(nothing));
     let (app, engine, book, folder) = app_with(None, |plain| plain.with_model(model)).await;
     add_video(&app, &book).await;

@@ -8,7 +8,7 @@ use testkit::samples::{id, scope};
 use tokio::time::timeout;
 
 use crate::mark_app::{App, far};
-use crate::mark_replies::{agreeing, asked, good, held, nothing, wished};
+use crate::mark_replies::{agreeing, asked, but_the_first, good, held, unanswered, wished};
 
 #[tokio::test]
 async fn every_kept_mark_gets_active_questions_that_name_it() {
@@ -29,8 +29,7 @@ async fn a_program_stopped_after_any_mark_writes_no_question_twice() {
         let stopping = Arc::new(ScriptedModel::silent_after(first).agreeing());
         let mut app = App::new(&stopping).await;
         app.start().await;
-        let cut = timeout(Duration::from_secs(2), app.writer().write_next()).await;
-        assert!(cut.is_err());
+        app.is_cut().await;
         let rest = agreeing(good().into_iter().skip(done));
         app.restart(&rest).await;
         assert_eq!(app.run().await, Ran::Done);
@@ -61,8 +60,9 @@ async fn a_mark_that_a_question_names_already_is_not_asked_about() {
 
 #[tokio::test]
 async fn a_mark_with_no_good_question_is_kept_so_and_tried_only_when_asked_again() {
-    let [first, second, third] = good();
-    let replies = [nothing(), nothing(), nothing(), second, third, first];
+    let [first, ..] = good();
+    let again = unanswered().into_iter().chain([first]);
+    let replies = but_the_first(unanswered(), again);
     let app = wished(replies, [3, 3, 2, 1]).await;
     app.asks_again([1, 1, 1, 0]).await;
 }

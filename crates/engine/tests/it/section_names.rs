@@ -133,8 +133,8 @@ async fn a_mark_is_told_its_section_when_no_full_stop_precedes_the_heading() {
 async fn a_kept_mark_is_told_the_section_it_starts_in() {
     let line = "Oder Ingrained Ways Habit.";
     let nothing = || Ok(r#"{"questions":[]}"#.to_owned());
-    let model = ScriptedModel::saying([nothing(), nothing(), nothing()]).agreeing();
-    let model = Arc::new(model);
+    let replies = std::iter::repeat_with(nothing).take(6);
+    let model = Arc::new(ScriptedModel::saying(replies).agreeing());
     let (dir, engine, _clock) = engine();
     let engine = with_marks(engine.with_model(model.clone()), dir.path());
     let made = Marked::new(&engine, dir.path(), line, &[&[(20, 25)]]).await;
