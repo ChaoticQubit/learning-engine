@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
-use contract::{BookId, Memory, QuestionId, Scope, Timestamp};
+use contract::{BookId, HighlightId, Memory, QuestionId, Scope, Timestamp};
 use gateway_store::{
     Answer, Drawn, NewJob, Part, PlacedQuestion, Question, QuestionState, StoreError, StudyStore,
 };
@@ -56,6 +56,15 @@ impl StudyStore for FailingStore {
             return Err(gone());
         }
         self.inner.set_state(scope, id, state).await
+    }
+
+    async fn tie_mark(
+        &self,
+        scope: &Scope,
+        question: QuestionId,
+        mark: HighlightId,
+    ) -> Result<bool, StoreError> {
+        self.inner.tie_mark(scope, question, mark).await
     }
 
     async fn questions(&self, scope: &Scope, book: BookId) -> Result<Vec<Question>, StoreError> {
