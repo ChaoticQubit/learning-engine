@@ -43,7 +43,7 @@ async (kit) => {
   await app.goto(`${kit.settings.base}/#/study`);
   await button('I do not know').press('Enter');
   await heading('Not right');
-  const named = app.locator('.source a');
+  const named = app.locator('.source .from');
   await named.filter({ hasText: /^Page 2$/ }).waitFor();
   await stage('named-under-the-answer');
 

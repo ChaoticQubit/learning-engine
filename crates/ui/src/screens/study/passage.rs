@@ -3,27 +3,31 @@ use dioxus::prelude::*;
 
 use crate::page_name::page_name;
 use crate::place::Place;
+use crate::screens::icon::{Icon, Picture};
 use crate::screens::study::labels::use_labels;
 
-/// The words of the book the answer comes from. The link names its opener,
-/// because only then the new window gets the key of this one, and it leads
-/// nowhere but into the app.
+/// The words of the book the answer comes from. Pressing them opens the book
+/// there. The link names its opener, because only then the new window gets the
+/// key of this one, and it leads nowhere but into the app.
 #[component]
 pub(crate) fn Passage(verdict: Verdict, question: Option<QuestionId>) -> Element {
     let labels = use_labels(verdict.book);
     rsx! {
         for quote in verdict.quotes {
             figure { class: "source",
-                blockquote { "{quote.text}" }
                 if let Some((book, labels)) = verdict.book.zip(labels.as_ref()) {
-                    figcaption {
-                        a {
-                            href: opened_at(book, quote.page.get(), question).address(),
-                            target: "_blank",
-                            rel: "opener",
+                    a {
+                        href: opened_at(book, quote.page.get(), question).address(),
+                        target: "_blank",
+                        rel: "opener",
+                        blockquote { "{quote.text}" }
+                        span { class: "from",
                             "{page_name(quote.page.get(), labels)}"
+                            Icon { picture: Picture::Go }
                         }
                     }
+                } else {
+                    blockquote { "{quote.text}" }
                 }
             }
         }

@@ -35,7 +35,7 @@ async (kit) => {
   };
   const source = async () => {
     const opening = app.context().waitForEvent('page');
-    await app.locator('.source a').first().click();
+    await app.locator('.source blockquote').first().click();
     const opened = await opening;
     const picture = opened.locator('img').first();
     await picture.waitFor({ timeout: 20000 });
