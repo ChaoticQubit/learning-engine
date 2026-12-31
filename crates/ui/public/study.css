@@ -134,6 +134,10 @@ kbd {
   transform: translateY(var(--lip));
 }
 
+.guess:has(:checked) {
+  background: var(--here);
+}
+
 .guess input {
   width: auto;
   min-width: 1.25rem;
