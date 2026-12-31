@@ -1,6 +1,7 @@
 use contract::{LongestSide, Rect};
 use gateway_pdf::{PageWords, PdfDocument};
 
+use crate::marks::read;
 use crate::pdf_file::{FIRST, Page, document, document_with, open, opened, page, stream};
 
 const WIDE: &str = "0 0 200 100";
@@ -165,6 +166,24 @@ fn joined_letters_are_written_out_and_unreadable_ones_dropped() {
     let pairs = "<41> <FB01> <42> <FB04> <43> <FFFD> <44> <0007>";
     let objects = [font.to_owned(), unicode_map(pairs, 4)];
     assert_eq!(read_in_font(&objects, "(AxBCDy)"), "fixffly");
+}
+
+#[test]
+fn the_text_of_one_letter_ends_after_thirty_two_characters() {
+    let font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica \
+                /Encoding /WinAnsiEncoding /ToUnicode 5 0 R >>";
+    let pairs = format!("<41> <{}>", "007A".repeat(100));
+    let objects = [font.to_owned(), unicode_map(&pairs, 1)];
+    let content = "BT /F2 12 Tf 20 60 Td (A) Tj ET";
+    let sample = Page {
+        fonts: "/F2 4 0 R",
+        ..page(WIDE, content)
+    };
+    let bytes = document_with(&[sample], "", &objects);
+    let cut = "z".repeat(32);
+
+    assert_eq!(read_in_font(&objects, "(A)"), cut);
+    assert_eq!(read(bytes).letters()[0].text, cut);
 }
 
 #[test]
