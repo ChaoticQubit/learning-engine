@@ -1,3 +1,4 @@
+mod background;
 mod browser;
 mod data;
 mod entry;
