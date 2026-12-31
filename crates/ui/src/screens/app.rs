@@ -18,6 +18,7 @@ use crate::screens::questions::list::QuestionList;
 use crate::screens::shell::Shell;
 use crate::screens::study::studying::Study;
 use crate::screens::study::today::Today;
+use crate::screens::videos::marks_screen::MarksScreen;
 
 /// Puts the screens into the page, speaking to the program that served them.
 pub fn start() {
@@ -43,6 +44,11 @@ fn App() -> Element {
                 },
                 Place::Pick => rsx! { PickScreen {} },
                 Place::Chosen => rsx! { ChosenStudy {} },
+                Place::Marks { book } => rsx! {
+                    for book in [book] {
+                        MarksScreen { key: "{book.uuid()}", book }
+                    }
+                },
                 Place::Questions { book } => rsx! {
                     for book in [book] {
                         QuestionList { key: "{book.uuid()}", book }

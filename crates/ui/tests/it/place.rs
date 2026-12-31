@@ -16,6 +16,7 @@ fn a_place_survives_its_address() {
         Place::Read { book },
         Place::Pick,
         Place::Chosen,
+        Place::Marks { book },
     ] {
         assert_eq!(Place::parse(&place.address()), place);
     }

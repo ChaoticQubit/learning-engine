@@ -11,6 +11,7 @@ use crate::screens::book::contents::Contents;
 use crate::screens::book::head::Head;
 use crate::screens::book::opened::Opened;
 use crate::screens::load::use_load;
+use crate::screens::videos::entry::MarksEntry;
 
 /// One book: how well it is known, its chapters, and what to do with it.
 #[component]
@@ -40,6 +41,7 @@ fn Shown(book: BookId, title: String, score: BookScore, outline: Rc<Outline>) ->
     rsx! {
         Head { title: title.clone(), facts, due: score.due > 0, outline: outline.clone(), opened }
         Actions { book, title, questions: score.questions, outline: outline.clone(), opened }
+        MarksEntry { book }
         Contents { book, outline, opened }
         More { book }
     }
