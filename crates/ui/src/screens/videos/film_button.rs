@@ -16,12 +16,15 @@ pub(crate) fn FilmButton(
     book: BookId,
     #[props(default = "Add a video of my marks")] label: &'static str,
     #[props(default = true)] how: bool,
+    /// Set where another button is the one to press.
+    #[props(default)]
+    plain: bool,
 ) -> Element {
     let uploads = use_context::<Uploads>();
     let id = if how { "film" } else { "film-again" };
     rsx! {
         div { class: "filming",
-            label { class: "button main film",
+            label { class: if plain { "button film" } else { "button main film" },
                 {label}
                 input {
                     id,

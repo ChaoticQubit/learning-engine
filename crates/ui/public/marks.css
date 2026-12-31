@@ -37,7 +37,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap);
-  margin-top: var(--gap);
+  margin-block: var(--gap);
 }
 
 .marks-screen {
@@ -58,4 +58,153 @@
 
 .marks-screen .panel .actions {
   margin-top: 0;
+}
+
+.marks-screen .panel.look-over h2 {
+  margin: var(--space-3) 0 0;
+  font-size: var(--size-head);
+}
+
+.marks-screen button.page-link,
+.gave-nothing summary {
+  padding-inline: var(--space-1);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.marks-screen button.page-link:hover,
+.gave-nothing summary:hover {
+  background: var(--here);
+}
+
+
+.found-marks,
+.proposed-marks {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mark-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-small) var(--gap);
+  padding: var(--space-3) var(--gap);
+  border-left: var(--lip) solid var(--pencil);
+  border-radius: var(--radius-small);
+  background: var(--ground);
+}
+
+.marks-screen .mark-card .words {
+  flex: 1 1 18rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mark-card mark {
+  background: var(--mark);
+  color: inherit;
+}
+
+.mark-card.left-out .words {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.mark-card .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.mark-card button[aria-pressed="true"] {
+  border-color: var(--act-edge);
+  background: var(--lit);
+  box-shadow: none;
+  color: var(--lit-ink);
+  transform: translateY(var(--lip));
+}
+
+.make {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--gap);
+}
+
+.gave-nothing summary {
+  justify-content: start;
+  margin-bottom: var(--space-3);
+}
+
+.proposed-marks li {
+  padding: var(--space-3) var(--gap);
+  border-radius: var(--radius-small);
+  background: var(--ground);
+}
+
+.page-dialog {
+  width: min(100% - 2 * var(--gap), 40rem);
+  max-height: calc(100% - 2 * var(--gap));
+  padding: var(--gap);
+  border: 0;
+  border-radius: var(--radius-large);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.page-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.page-dialog .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.page-dialog h2 {
+  margin: 0;
+}
+
+.page-dialog .drawn {
+  position: relative;
+  margin-top: var(--gap);
+  background: var(--page-white);
+}
+
+.page-dialog img {
+  display: block;
+  width: 100%;
+}
+
+.marks-screen .by .wick {
+  flex-shrink: 0;
+}
+
+.mark-card .row button:not(.page-link) {
+  padding-inline: var(--space-3);
+  font-size: var(--size-small);
+}
+
+@media (max-width: 40rem) {
+  .unsure .mark-card .row {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .marks-screen .unsure button.page-link {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }
