@@ -45,6 +45,11 @@ pub struct Draft {
 pub trait Hand: Send {
     fn hand(&mut self, draft: Draft);
 
+    /// Told before [`Thrown::Known`] which questions the proposed one repeats,
+    /// by their position in [`Book::questions`]. A position past its end is
+    /// a draft of this wish.
+    fn repeated(&mut self, _held: &[usize]) {}
+
     /// Told of each proposed question, or reply, that brought no draft.
     fn thrown(&mut self, _why: Thrown) {}
 }
@@ -172,7 +177,7 @@ impl Drafts {
                     continue;
                 }
             };
-            if let Some(why) = self.checked(material, &proven, round).await? {
+            if let Some(why) = self.checked(material, &proven, round, to).await? {
                 to.thrown(why);
             } else if let Some(draft) = draft(&material.passage, proven) {
                 round.made += 1;
@@ -191,10 +196,13 @@ impl Drafts {
         material: &Material,
         proven: &Proven,
         round: &mut Round,
+        to: &mut impl Hand,
     ) -> Result<Option<Thrown>, DraftsError> {
         let content = &proven.content;
         round.given.push(proven.question.clone());
-        if round.known.repeats(content) {
+        let repeated = round.known.repeated(content);
+        if !repeated.is_empty() {
+            to.repeated(&repeated);
             return Ok(Some(Thrown::Known));
         }
         let Ok(looking) = look::prompt(content) else {

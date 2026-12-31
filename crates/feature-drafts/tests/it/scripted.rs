@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use contract::{CharRange, Content, PageIndex, QuestionKind, Quote, Wanted};
+use contract::{CharRange, Content, PageIndex, QuestionKind, Quote, TypedContent, Wanted};
 use feature_drafts::{Book, Draft, Drafts, DraftsError, Form, Material};
 use gateway_model::ModelError;
 use serde_json::{Value, json};
@@ -98,4 +98,13 @@ pub(crate) fn said(reply: Value) -> Said {
 /// What the second look says of a question with no fault.
 pub(crate) fn faultless() -> Said {
     said(json!({"why": "", "fault": "none"}))
+}
+
+/// A typed question that the book holds.
+pub(crate) fn held(prompt: &str, answer: &str) -> Content {
+    Content::Typed(TypedContent {
+        prompt: prompt.into(),
+        accepted: vec![answer.into()],
+        wrong: Vec::new(),
+    })
 }
