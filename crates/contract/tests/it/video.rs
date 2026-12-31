@@ -1,6 +1,6 @@
 use contract::{
     BookId, CaptureId, HighlightId, Mark, MarkKind, MarkState, NewMark, PageIndex, PageState,
-    Sureness, Timestamp, VideoCard, VideoPage,
+    Sureness, Timestamp, VideoCard, VideoPage, VideosState,
 };
 use pinned::{A, B, C, pinned, uuid};
 
@@ -40,4 +40,13 @@ fn a_saved_mark_is_pinned_with_what_was_found_beside_it() {
         r#"{{"video":"{A}","book":"{B}","page":3,"state":"kept","questions":2,"id":"{C}","kind":"underline","ranges":[{{"start":1,"end":4}}],"words":"abc","sure":0.21}}"#
     );
     pinned(mark, &json);
+}
+
+#[test]
+fn whether_videos_can_be_read_is_pinned() {
+    let off = VideosState {
+        ready: false,
+        why: Some("no".to_owned()),
+    };
+    pinned(off, r#"{"ready":false,"why":"no"}"#);
 }

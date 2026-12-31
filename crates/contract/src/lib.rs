@@ -77,4 +77,6 @@ pub use study::{Grade, Memory, MemoryError, Origin, Reading, Ruling};
 pub use table::{Cell, Column, MOST_COLUMNS, MOST_ROWS, Table, TableError};
 pub use time::{MOST_OFFSET_MINUTES, OffsetError, Timestamp, UtcOffset};
 pub use top::{RowCount, RowCountError, Top};
-pub use video::{PageState, VideoCard, VideoPage, VideoProgress, VideoState, VideoStep};
+pub use video::{
+    PageState, VideoCard, VideoPage, VideoProgress, VideoState, VideoStep, VideosState,
+};

@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use contract::Code;
+use contract::{Code, VideosState};
 use gateway_model::Model;
 use gateway_pdf::PdfReader;
 use gateway_store::Store;
@@ -111,6 +111,18 @@ impl Engine {
         Self {
             videos: Some(videos),
             ..self
+        }
+    }
+
+    /// Answers also while the reading of videos is switched off.
+    pub fn videos_state(&self) -> VideosState {
+        let why = match &self.videos {
+            None => Some("reading videos is switched off"),
+            Some(videos) => videos.missing(),
+        };
+        VideosState {
+            ready: why.is_none(),
+            why: why.map(str::to_owned),
         }
     }
 

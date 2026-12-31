@@ -76,6 +76,7 @@ fn draft_routes() -> Router<Engine> {
 fn video_routes() -> Router<Engine> {
     Router::new()
         .route("/v1/books/{id}/videos", get(videos::list).post(videos::add))
+        .route("/v1/videos/state", get(videos::state))
         .route("/v1/videos/{id}", get(videos::progress))
         .route("/v1/videos/{id}/pages", get(videos::pages))
         .route("/v1/videos/{id}/stop", videos::asks(videos::Wish::Stop))
