@@ -15,6 +15,10 @@ pub(super) struct HeldMark {
 }
 
 impl HeldMark {
+    pub(super) fn is_kept(&self) -> bool {
+        self.mark.state == MarkState::Kept
+    }
+
     pub(super) fn is_of(&self, book: BookId) -> bool {
         self.mark.book == book
     }

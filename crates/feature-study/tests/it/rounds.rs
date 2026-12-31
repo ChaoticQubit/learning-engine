@@ -7,7 +7,11 @@ use feature_study::{Refusal, StudyError};
 
 fn whole_book() -> [Part; 1] {
     let (book, _) = source();
-    [Part { book, spans: None }]
+    [Part {
+        book,
+        spans: None,
+        marked: false,
+    }]
 }
 
 impl Desk {

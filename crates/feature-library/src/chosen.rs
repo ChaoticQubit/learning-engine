@@ -15,8 +15,9 @@ struct OfBook {
 }
 
 impl Library {
-    /// The places of each chosen book, one part for each. Every section named
-    /// has to be in the list of its book as it is now.
+    /// The places of each chosen book, one part for each, and another for what
+    /// is chosen of its marks. Every section named has to be in the list of its
+    /// book as it is now.
     pub async fn parts(
         &self,
         scope: &Scope,
@@ -26,8 +27,9 @@ impl Library {
             return Err(LibraryError::TooMuchChosen);
         }
         let mut parts = Vec::new();
-        for (book, chosen) in by_book(choice) {
-            parts.push(self.part(scope, book, chosen).await?);
+        for ((book, marked), chosen) in by_book(choice) {
+            let part = self.part(scope, book, chosen).await?;
+            parts.push(Part { marked, ..part });
         }
         Ok(parts)
     }
@@ -50,14 +52,15 @@ impl Library {
         Ok(Part {
             book,
             spans: (!chosen.whole).then_some(spans),
+            marked: false,
         })
     }
 }
 
-fn by_book(choice: &StudyScope) -> BTreeMap<BookId, OfBook> {
-    let mut books: BTreeMap<BookId, OfBook> = BTreeMap::new();
+fn by_book(choice: &StudyScope) -> BTreeMap<(BookId, bool), OfBook> {
+    let mut books: BTreeMap<(BookId, bool), OfBook> = BTreeMap::new();
     for chosen in &choice.0 {
-        let of_book = books.entry(chosen.book).or_default();
+        let of_book = books.entry((chosen.book, chosen.marked)).or_default();
         match chosen.section {
             Some(number) => of_book.numbers.push(number),
             None => of_book.whole = true,

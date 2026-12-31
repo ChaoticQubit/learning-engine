@@ -4,13 +4,16 @@ use crate::id::BookId;
 use crate::session::StudyCard;
 
 /// A book, or one of its sections with all that is below it. `section` is the
-/// `number` of a [`crate::Section`].
+/// `number` of a [`crate::Section`]. With `marked` only the questions there
+/// that name a kept mark of the learner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chosen {
     pub book: BookId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<u32>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub marked: bool,
 }
 
 /// What the learner chose to practise. Empty means everything that is due.

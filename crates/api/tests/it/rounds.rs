@@ -100,3 +100,13 @@ async fn a_round_holds_as_many_cards_as_asked_for() {
     let got: Round = serde_json::from_value(answer.json()).expect("a round");
     assert_eq!(drawn(&got), (vec![0, 1], 3, 3));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_round_of_the_marks_of_a_book_leaves_out_what_names_no_mark() {
+    let (app, book) = three_questions().await;
+    let whole = json!([{ "book": book }]);
+    let marks = json!([{"book": book, "marked": true}]);
+
+    assert_eq!(round(&app, whole).await.total, 3);
+    assert_eq!(drawn(&round(&app, marks).await), (vec![], 0, 0));
+}
