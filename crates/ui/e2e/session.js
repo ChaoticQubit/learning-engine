@@ -4,10 +4,10 @@
 // program, or a list of them, one for each program the script speaks to.
 async (page, given) => {
   const settings = { ...given, base: given.base.replace(/\/$/, '') };
-  const { base, videos, shots, control, phone = false, touch = false } = settings;
+  const { base, videos, shots, control, phone = false, touch = false, dark = false } = settings;
   const size = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
   const record = videos && !phone && { recordVideo: { dir: videos, size } };
-  const context = await page.context().browser().newContext({ viewport: size, hasTouch: phone || touch, ...record });
+  const context = await page.context().browser().newContext({ viewport: size, hasTouch: phone || touch, colorScheme: dark ? 'dark' : 'light', ...record });
   // A script's own calls, made by path, carry the key of the tab. The screens
   // make theirs from a Request, which is left alone, so they have to do it.
   await context.addInitScript(() => {
@@ -86,7 +86,7 @@ async (page, given) => {
     const [wide, width] = await app.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ensure(wide <= width, `${name}: the screen is ${wide} wide in ${width}`);
     stages += 1;
-    if (shots) await app.screenshot({ path: `${shots}-${size.width}-${stages}-${name}.png` });
+    if (shots) await app.screenshot({ path: `${shots}-${size.width}${dark ? '-dark' : ''}-${stages}-${name}.png` });
     const close = await crowded();
     ensure(close.length === 0, `${name}: crowded labels: ${close}`);
     const met = await touching();
