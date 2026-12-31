@@ -9,6 +9,7 @@ mod label;
 mod local_day;
 mod log;
 mod mark;
+mod mark_questions;
 mod names;
 mod period;
 mod picture;

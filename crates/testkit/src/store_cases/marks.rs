@@ -72,6 +72,7 @@ fn waiting(video: &Video, page: u32, found: &NewMark) -> Mark {
         book: video.book,
         page: PageIndex::new(page),
         state: MarkState::Waiting,
+        questions: 0,
         found: found.clone(),
     }
 }

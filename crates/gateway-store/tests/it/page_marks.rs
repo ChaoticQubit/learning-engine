@@ -12,6 +12,7 @@ fn marks_of_another_page_are_never_compared() {
         book: BookId::from_uuid(uuid(pinned::A)),
         page: PageIndex::new(2),
         state: MarkState::Kept,
+        questions: 0,
         found: one_character_mark(1),
     };
     unsaved(PageIndex::new(1), &[], &[saved]);

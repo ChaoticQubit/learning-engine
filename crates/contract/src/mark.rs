@@ -199,6 +199,9 @@ pub struct Mark {
     pub book: BookId,
     pub page: PageIndex,
     pub state: MarkState,
+    /// The questions of every state that name this mark, so also those the
+    /// learner removed. A mark with one is not written again.
+    pub questions: u32,
     #[serde(flatten)]
     pub found: NewMark,
 }

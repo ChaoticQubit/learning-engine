@@ -27,6 +27,7 @@ fn a_saved_mark_is_pinned_with_what_was_found_beside_it() {
         book: BookId::from_uuid(uuid(B)),
         page: PageIndex::new(3),
         state: MarkState::Kept,
+        questions: 2,
         found: NewMark {
             id: HighlightId::from_uuid(uuid(C)),
             kind: MarkKind::Underline,
@@ -36,7 +37,7 @@ fn a_saved_mark_is_pinned_with_what_was_found_beside_it() {
         },
     };
     let json = format!(
-        r#"{{"video":"{A}","book":"{B}","page":3,"state":"kept","id":"{C}","kind":"underline","ranges":[{{"start":1,"end":4}}],"words":"abc","sure":0.21}}"#
+        r#"{{"video":"{A}","book":"{B}","page":3,"state":"kept","questions":2,"id":"{C}","kind":"underline","ranges":[{{"start":1,"end":4}}],"words":"abc","sure":0.21}}"#
     );
     pinned(mark, &json);
 }

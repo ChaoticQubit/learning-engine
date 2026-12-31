@@ -5,6 +5,8 @@ mod failing;
 mod fallback;
 mod judge;
 mod labels;
+mod mark_counts;
+mod marked_book;
 mod real_model;
 mod score;
 mod warming;
@@ -50,6 +52,12 @@ fn engine() -> (TempDir, Engine, Arc<Hands>) {
     let clock = Arc::new(Hands::default());
     let engine = engine_with(dir.path(), Arc::new(LocalPdf), Arc::clone(&clock));
     (dir, engine, clock)
+}
+
+async fn add_pdf(engine: &Engine, pdf: Vec<u8>) -> BookId {
+    let (books, learner) = (engine.books(), scope(1));
+    let added = books.add(&learner, "A book".into(), pdf.into()).await;
+    added.expect("the sample is a book").book.id
 }
 
 async fn add_book(engine: &Engine, scope: &Scope, line: &str) -> BookId {

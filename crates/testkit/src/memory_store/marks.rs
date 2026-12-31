@@ -193,6 +193,7 @@ fn keep_page(
             book,
             page,
             state: MarkState::Waiting,
+            questions: 0,
             found: found.clone(),
         };
         let held = HeldMark {

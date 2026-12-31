@@ -117,6 +117,7 @@ fn mark_from(row: &Row<'_>) -> Result<Mark, StoreError> {
         book: id(row, "book")?,
         page,
         state: named(row, "state")?,
+        questions: 0,
         found: NewMark {
             id: id(row, "id")?,
             kind: named(row, "kind")?,

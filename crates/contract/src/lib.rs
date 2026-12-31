@@ -16,6 +16,7 @@ mod label;
 mod log;
 mod longest_side;
 mod mark;
+mod mark_questions;
 mod measure;
 pub mod names;
 mod period;
@@ -60,6 +61,7 @@ pub use mark::{
     MOST_RANGES, MOST_WORDS, Mark, MarkError, MarkKind, MarkRanges, MarkState, MarkWords, NewMark,
     Sureness,
 };
+pub use mark_questions::{MarkQuestions, MarkQuestionsState};
 pub use measure::{Measure, Shape, Unit};
 pub use period::{Day, DayError, MOST_DAYS, Period, PeriodError};
 pub use picture::{Colour, Grey, Picture, PixelKind};
