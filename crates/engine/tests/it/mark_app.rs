@@ -23,10 +23,14 @@ pub(crate) struct App {
 
 impl App {
     pub(crate) async fn new(model: &Arc<ScriptedModel>) -> Self {
+        Self::with_marks_at(model, &MARKS).await
+    }
+
+    pub(crate) async fn with_marks_at(model: &Arc<ScriptedModel>, marks: &[&[(u32, u32)]]) -> Self {
         let dir = TempDir::new().expect("a folder");
         let clock = Arc::new(Hands::default());
         let engine = Self::open(&dir, &clock, model);
-        let made = Marked::new(&engine, dir.path(), LINE, &MARKS).await;
+        let made = Marked::new(&engine, dir.path(), LINE, marks).await;
         Self {
             dir,
             clock,

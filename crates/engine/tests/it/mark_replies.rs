@@ -2,10 +2,11 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use contract::MarkQuestionsState;
+use contract::{MarkQuestionsState, MarkState};
 use engine::{ModelError, Ran};
 use serde_json::json;
 use testkit::ScriptedModel;
+use testkit::samples::scope;
 use tokio::time::{sleep, timeout};
 
 use crate::mark_app::{App, far};
@@ -86,6 +87,21 @@ impl App {
     pub(crate) async fn is_cut(&self) {
         let cut = timeout(Duration::from_secs(2), self.writer().write_next()).await;
         assert!(cut.is_err());
+    }
+
+    /// The writing is done, and the first mark is removed while `model` is
+    /// asked.
+    pub(crate) async fn runs_while_the_first_is_removed(&self, model: &ScriptedModel) {
+        let videos = self.engine.videos().expect("switched on");
+        let learner = scope(1);
+        let remove = async {
+            asked(model).await;
+            let removed = videos.set_mark(&learner, self.made.marks[0], MarkState::Removed);
+            removed.await.expect("removed");
+            model.release();
+        };
+        let (ran, ()) = tokio::join!(self.run(), remove);
+        assert_eq!(ran, Ran::Done);
     }
 
     /// The program stops and starts again on the same data.

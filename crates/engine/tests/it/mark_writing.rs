@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use contract::{MarkQuestionsState as State, MarkState, QuestionState};
+use contract::{MarkQuestionsState as State, QuestionState};
 use engine::{ModelError, Ran};
 use testkit::ScriptedModel;
 use testkit::samples::{id, scope};
@@ -110,16 +110,7 @@ async fn a_stop_ends_the_call_saves_nothing_more_and_a_new_wish_goes_on() {
 #[tokio::test]
 async fn a_mark_removed_while_its_question_is_written_gets_none() {
     let (model, app) = held().await;
-    let videos = app.engine.videos().expect("switched on");
-    let learner = scope(1);
-    let remove = async {
-        asked(&model).await;
-        let removed = videos.set_mark(&learner, app.made.marks[0], MarkState::Removed);
-        removed.await.expect("removed");
-        model.release();
-    };
-    let (ran, ()) = tokio::join!(app.run(), remove);
-    assert_eq!(ran, Ran::Done);
+    app.runs_while_the_first_is_removed(&model).await;
     assert_eq!(app.named().await, [0, 1, 1]);
     assert_eq!(app.progress().await, far(State::Done, [3, 3, 2, 0]));
 }
