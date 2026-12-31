@@ -81,7 +81,7 @@ impl Capture {
 
     async fn run(&self, taken: Taken) -> Result<Ran, StoreError> {
         let claim = taken.claim;
-        let Some((video, progress)) = job::wanted(&taken.job) else {
+        let Some(asked) = job::wanted(&taken.job) else {
             let why = "the job cannot be read".to_owned();
             return self.end(claim, Halt::Failed(why)).await;
         };
@@ -89,14 +89,18 @@ impl Capture {
             parts: &self.parts,
             claim,
             scope: taken.job.scope,
-            video,
+            video: asked.video,
         };
-        let ran = match run::read_video(&held, progress).await {
+        let ran = match run::read_video(&held, asked.progress).await {
             Ok(()) => self.finished(claim, Ran::Done).await,
             Err(halt) => self.end(claim, halt).await,
         };
         if ran != Ok(Ran::Lost) {
-            remove_copy(&self.parts.folder, video);
+            remove_copy(&self.parts.folder, asked.video);
+        }
+        if ran == Ok(Ran::Stopped) {
+            let next = job::id_after(taken.job.id);
+            self.go_on(&held.scope, held.video, next).await?;
         }
         ran
     }

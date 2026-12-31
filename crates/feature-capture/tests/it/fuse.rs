@@ -12,7 +12,7 @@ use gateway_store::{
 };
 use testkit::MemoryStore;
 
-use crate::world::{World, book_id, scope, video_id};
+use crate::world::{World, book_id, id, scope, video_id};
 
 /// What happens at one write of a run.
 #[derive(Clone, Copy, PartialEq)]
@@ -22,6 +22,10 @@ pub(crate) enum Then {
     /// Another runner takes the job before this write.
     Steal,
     Stop,
+    /// The same, and the learner has it read on just before the run ends.
+    StopThenTakeUp,
+    /// The run of this claim ends just before the learner has it read on.
+    End(Claim),
     RemoveBook,
 }
 
@@ -60,9 +64,9 @@ impl Fuse {
             return Ok(());
         }
         match self.then {
-            Then::Die => {}
+            Then::Die | Then::End(_) => {}
             Then::Steal => self.steal().await?,
-            Then::Stop => {
+            Then::Stop | Then::StopThenTakeUp => {
                 let capture = self.world.capture();
                 capture.stop(&scope(), video_id()).await?;
             }
@@ -110,6 +114,10 @@ impl JobStore for Fuse {
 
     async fn finish(&self, claim: Claim, follow_ups: &[NewJob]) -> Result<(), StoreError> {
         self.write().await?;
+        if self.then == Then::StopThenTakeUp {
+            let capture = self.world.capture();
+            capture.take_up(&scope(), video_id(), id(6)).await?;
+        }
         self.store().finish(claim, follow_ups).await
     }
 
@@ -145,6 +153,9 @@ impl MarkStore for Fuse {
         stopped: bool,
         announce: &[NewJob],
     ) -> Result<(), StoreError> {
+        if let Then::End(claim) = self.then {
+            self.store().finish(claim, &[]).await?;
+        }
         self.store()
             .set_video_stopped(scope, video, stopped, announce)
             .await
@@ -196,8 +207,13 @@ impl MarkStore for Fuse {
 
 /// A short world whose video the learner stopped at the `at`th write.
 pub(crate) async fn stopped_at(at: usize) -> World {
+    halted(at, Then::Stop).await
+}
+
+/// The same for whatever stops it.
+pub(crate) async fn halted(at: usize, then: Then) -> World {
     let world = World::short().await;
-    let ran = Fuse::new(&world, at, Then::Stop).capture().run_next().await;
+    let ran = Fuse::new(&world, at, then).capture().run_next().await;
     assert_eq!(ran, Ok(Ran::Stopped), "write {at}");
     world
 }

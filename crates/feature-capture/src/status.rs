@@ -9,6 +9,7 @@ use crate::progress::{Moment, Progress, units};
 pub(crate) struct Latest {
     pub(crate) job: Job,
     pub(crate) progress: Progress,
+    pub(crate) turn: u32,
 }
 
 impl Latest {
@@ -39,10 +40,15 @@ impl Capture {
     ) -> Result<Option<Latest>, StoreError> {
         let jobs = self.parts.jobs.jobs(scope).await?;
         let of_video = jobs.into_iter().filter_map(|job| {
-            let (wanted, progress) = job::wanted(&job)?;
-            (wanted == video).then_some(Latest { job, progress })
+            let asked = job::wanted(&job)?;
+            let (progress, turn) = (asked.progress, asked.turn);
+            (asked.video == video).then_some(Latest {
+                job,
+                progress,
+                turn,
+            })
         });
-        Ok(of_video.max_by_key(Latest::is_active))
+        Ok(of_video.max_by_key(|latest| (latest.is_active(), latest.turn)))
     }
 
     /// How far the reading of a video is.
