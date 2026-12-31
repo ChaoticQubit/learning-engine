@@ -8,4 +8,6 @@ pub(crate) mod routes;
 pub(crate) mod sending;
 pub(crate) mod sureness;
 pub(crate) mod told;
+#[cfg(target_arch = "wasm32")]
+pub(crate) mod upload;
 pub(crate) mod way;

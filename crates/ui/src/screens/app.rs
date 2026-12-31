@@ -19,6 +19,7 @@ use crate::screens::shell::Shell;
 use crate::screens::study::studying::Study;
 use crate::screens::study::today::Today;
 use crate::screens::videos::marks_screen::MarksScreen;
+use crate::screens::videos::uploads::use_uploads_provider;
 
 /// Puts the screens into the page, speaking to the program that served them.
 pub fn start() {
@@ -30,6 +31,7 @@ pub fn start() {
 fn App() -> Element {
     use_context_provider(|| Rc::new(HttpBackend) as Rc<dyn Backend>);
     use_practice_provider();
+    use_uploads_provider();
     let place = use_place();
     rsx! {
         Shell { place: place(),
