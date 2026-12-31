@@ -96,7 +96,12 @@ pub use study::strip::{Stop, Strip, light_of, strip};
 pub use study::walk::{Walk, walk};
 pub use study::when::when;
 pub use study::wick_line::{asking_line, done_line, marked_line};
+pub use videos::backend::VideoBackend;
 pub use videos::file::{LARGEST_VIDEO, video_type};
+pub use videos::routes::{
+    mark_questions, marks as book_marks, resume_video, stop_video, video, videos, videos_state,
+};
 pub use videos::sending::{Sending, after_sending, sent_words};
 pub use videos::sureness::{SURE_FROM, is_sure};
 pub use videos::told::{found_words, step_words};
+pub use videos::way::{Way, fresh, way, way_of};

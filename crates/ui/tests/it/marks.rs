@@ -1,5 +1,6 @@
 use contract::{
-    BookId, CaptureId, CharRange, HighlightId, Mark, MarkKind, MarkState, NewMark, PageIndex,
+    BookId, CaptureId, CharRange, HighlightId, Mark, MarkKind, MarkQuestions, MarkQuestionsState,
+    MarkState, NewMark, PageIndex,
 };
 use uuid::Uuid;
 
@@ -23,5 +24,16 @@ pub(crate) fn mark(id: u128) -> Mark {
             words: "abc".to_owned().try_into().expect("words"),
             sure: 0.9.try_into().expect("sure"),
         },
+    }
+}
+
+pub(crate) fn writing(state: MarkQuestionsState) -> MarkQuestions {
+    MarkQuestions {
+        state,
+        marks: 2,
+        marks_done: 0,
+        questions: 0,
+        without: 0,
+        failure: None,
     }
 }
