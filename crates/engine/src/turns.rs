@@ -29,6 +29,10 @@ impl Turns {
         timeout(patience, self.next(scope)).await.ok()
     }
 
+    pub(crate) fn is_taken(&self, scope: Scope) -> bool {
+        self.served().contains(&scope)
+    }
+
     async fn next(&self, scope: Scope) -> Turn {
         loop {
             let freed = self.0.freed.notified();

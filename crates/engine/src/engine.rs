@@ -128,6 +128,7 @@ impl Engine {
             self.store.clone(),
             self.clock.clone(),
             self.drafts.clone(),
+            self.study.rulings.clone(),
         ))
     }
 
