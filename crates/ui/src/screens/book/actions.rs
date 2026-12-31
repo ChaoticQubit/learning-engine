@@ -37,15 +37,15 @@ pub(crate) fn Actions(
                 h2 { "Chapters" }
             }
             a { class: "button", href: start.address(), "{read}" }
-            a {
-                class: "button",
-                href: Place::Pick.address(),
-                onclick: move |_| {
-                    practice.opened.write().insert(book);
-                },
-                "Pick what to practise"
-            }
             if questions > 0 {
+                a {
+                    class: "button",
+                    href: Place::Pick.address(),
+                    onclick: move |_| {
+                        practice.opened.write().insert(book);
+                    },
+                    "Pick what to practise"
+                }
                 Practise { book, title, outline, opened }
             }
         }

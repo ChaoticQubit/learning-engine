@@ -107,5 +107,5 @@ pub use videos::routes::{
 pub use videos::sending::{Sending, after_sending, sent_words};
 pub use videos::sentence::{Piece, in_its_sentence};
 pub use videos::sureness::{SURE_FROM, is_sure};
-pub use videos::told::{found_words, step_words};
+pub use videos::told::{found_words, share, step_words};
 pub use videos::way::{Way, fresh, way, way_of};
