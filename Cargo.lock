@@ -1316,6 +1316,7 @@ dependencies = [
  "pdf-local",
  "pdf-process",
  "png",
+ "serde",
  "serde_json",
  "store-sqlite",
  "tempfile",

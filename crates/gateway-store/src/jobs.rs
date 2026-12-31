@@ -70,6 +70,26 @@ pub struct NewJob {
     pub ready: Timestamp,
 }
 
+impl NewJob {
+    /// A job that does a task of one kind for one thing. Its key names both.
+    pub fn task(
+        id: JobId,
+        kind: TaskKind,
+        of: impl std::fmt::Display,
+        input: String,
+        ready: Timestamp,
+    ) -> Self {
+        let key = format!("{}:{of}", kind.as_str());
+        let work = Work::Task { kind, input };
+        Self {
+            id,
+            key,
+            work,
+            ready,
+        }
+    }
+}
+
 /// Where a job stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

@@ -48,15 +48,8 @@ pub fn new_job(video: CaptureId, id: JobId, ready: Timestamp) -> NewJob {
 }
 
 pub(crate) fn job_of(input: &Input, id: JobId, ready: Timestamp) -> NewJob {
-    NewJob {
-        id,
-        key: format!("{KIND}:{}", input.video.uuid()),
-        work: Work::Task {
-            kind: kind(),
-            input: serde_json::to_string(input).expect("plain data is written"),
-        },
-        ready,
-    }
+    let written = serde_json::to_string(input).expect("plain data is written");
+    NewJob::task(id, kind(), input.video.uuid(), written, ready)
 }
 
 /// The video of a job and where to go on. Nothing for a job that is not one of

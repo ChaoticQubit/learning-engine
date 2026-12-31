@@ -28,8 +28,10 @@ ocr-apple = { path = "../ocr-apple" }
 pdf-local = { path = "../pdf-local" }
 pdf-process = { path = "../pdf-process" }
 png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 store-sqlite = { path = "../store-sqlite" }
-tokio = { version = "1", features = ["rt", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 video-ffmpeg = { path = "../video-ffmpeg" }
 uuid = { version = "1", default-features = false, features = ["v4"] }
 
