@@ -133,6 +133,10 @@ impl JobStore for Fuse {
         self.store().retry(scope, id).await
     }
 
+    async fn cancel(&self, scope: &Scope, id: JobId) -> Result<(), StoreError> {
+        self.store().cancel(scope, id).await
+    }
+
     async fn jobs(&self, scope: &Scope) -> Result<Vec<Job>, StoreError> {
         self.store().jobs(scope).await
     }

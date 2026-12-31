@@ -180,6 +180,11 @@ pub trait JobStore: Send + Sync {
     /// again, is left alone. `NotFound` for an id the learner does not have.
     async fn retry(&self, scope: &Scope, id: JobId) -> Result<(), StoreError>;
 
+    /// Makes a queued or running job `Done`, so that its key is free and a claim
+    /// on it is lost. An ended job is left alone. `NotFound` for an id the
+    /// learner does not have.
+    async fn cancel(&self, scope: &Scope, id: JobId) -> Result<(), StoreError>;
+
     /// Every job of the learner in any state, by `ready`, then id.
     async fn jobs(&self, scope: &Scope) -> Result<Vec<Job>, StoreError>;
 }

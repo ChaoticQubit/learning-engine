@@ -92,6 +92,10 @@ impl JobStore for SqliteStore {
         self.step(WRITE, |connection| retry(connection, scope, id))
     }
 
+    async fn cancel(&self, scope: &Scope, id: JobId) -> Result<(), StoreError> {
+        self.step(WRITE, |connection| cancel(connection, scope, id))
+    }
+
     async fn jobs(&self, scope: &Scope) -> Result<Vec<Job>, StoreError> {
         let sql = "SELECT * FROM jobs WHERE tenant = ?1 AND learner = ?2 ORDER BY ready, id";
         self.step(READ, |connection| {
@@ -251,6 +255,15 @@ fn retry(connection: &Connection, scope: &Scope, job: JobId) -> Result<(), Store
     }
     let sql = "UPDATE jobs SET state = 'queued', attempts = 0
                WHERE tenant = ?1 AND learner = ?2 AND id = ?3";
+    run(connection, sql, params![tenant, learner, blob(job)]).map(drop)
+}
+
+fn cancel(connection: &Connection, scope: &Scope, job: JobId) -> Result<(), StoreError> {
+    find(connection, scope, job)?.ok_or(StoreError::NotFound)?;
+    let sql = "UPDATE jobs SET state = 'done', turn = turn + 1, ended = NULL
+               WHERE tenant = ?1 AND learner = ?2 AND id = ?3
+               AND state IN ('queued', 'running')";
+    let (tenant, learner) = owner(scope);
     run(connection, sql, params![tenant, learner, blob(job)]).map(drop)
 }
 

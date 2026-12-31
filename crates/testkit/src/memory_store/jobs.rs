@@ -96,6 +96,10 @@ impl JobStore for MemoryStore {
         self.step(|state| retry(state, scope, id))
     }
 
+    async fn cancel(&self, scope: &Scope, id: JobId) -> Result<(), StoreError> {
+        self.step(|state| cancel(state, scope, id))
+    }
+
     async fn jobs(&self, scope: &Scope) -> Result<Vec<Job>, StoreError> {
         self.step(|state| {
             let mut jobs: Vec<Job> = owned(&state.jobs, scope)
@@ -261,6 +265,19 @@ fn retry(state: &mut State, scope: &Scope, id: JobId) -> Result<(), StoreError> 
     if let Some((_, held)) = state.jobs.get_mut(&id) {
         held.job.state = JobState::Queued;
         held.job.attempts = 0;
+    }
+    Ok(())
+}
+
+fn cancel(state: &mut State, scope: &Scope, id: JobId) -> Result<(), StoreError> {
+    find(&state.jobs, scope, &id).ok_or(StoreError::NotFound)?;
+    let open = [JobState::Queued, JobState::Running];
+    if let Some((_, held)) = state.jobs.get_mut(&id)
+        && open.contains(&held.job.state)
+    {
+        held.job.state = JobState::Done;
+        held.turn += 1;
+        held.ended = None;
     }
     Ok(())
 }

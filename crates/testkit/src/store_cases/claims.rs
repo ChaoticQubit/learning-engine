@@ -24,6 +24,10 @@ pub(super) fn cases() -> Vec<Case> {
         a_claim_stays_lost_after_retry,
         a_claim_is_lost_once_a_take_applied_its_end,
         a_claim_on_no_job_is_lost,
+        cancel_ends_a_waiting_job_and_frees_its_key,
+        a_claim_is_lost_once_the_job_is_cancelled,
+        cancel_leaves_an_ended_job_as_it_is,
+        cancel_of_a_job_of_somebody_else_is_not_found,
     ]
 }
 
@@ -236,4 +240,39 @@ async fn a_claim_on_no_job_is_lost(store: Arc<dyn Store>) -> Outcome {
         turn: 1,
     };
     is_lost(&*store, claim).await
+}
+
+async fn cancel_ends_a_waiting_job_and_frees_its_key(store: Arc<dyn Store>) -> Outcome {
+    let job = added(&*store).await?;
+    store.cancel(&mine(), job.id).await?;
+    let done = Standing {
+        state: JobState::Done,
+        ..Standing::added(&job)
+    };
+    reads(&*store, &job, done).await?;
+    let again = keyed(2, 1);
+    let taken = add(&*store, std::slice::from_ref(&again)).await?;
+    equal(taken, vec![again.id], "added with the freed key")
+}
+
+async fn a_claim_is_lost_once_the_job_is_cancelled(store: Arc<dyn Store>) -> Outcome {
+    let claim = started(&*store).await?;
+    store.cancel(&mine(), claim.job).await?;
+    progress_is_lost(&*store, claim, 500).await?;
+    lost(store.finish(claim, &[]).await, "finish").await?;
+    lost(store.fail(claim, "late", at(9)).await, "fail").await
+}
+
+async fn cancel_leaves_an_ended_job_as_it_is(store: Arc<dyn Store>) -> Outcome {
+    let claim = started(&*store).await?;
+    store.finish(claim, &[]).await?;
+    equal(store.cancel(&mine(), claim.job).await, Ok(()), "cancel")?;
+    Ok(store.finish(claim, &[]).await?)
+}
+
+async fn cancel_of_a_job_of_somebody_else_is_not_found(store: Arc<dyn Store>) -> Outcome {
+    let job = added(&*store).await?;
+    let theirs = store.cancel(&other(), job.id).await;
+    refused(theirs, &StoreError::NotFound, "cancel")?;
+    reads(&*store, &job, Standing::added(&job)).await
 }
