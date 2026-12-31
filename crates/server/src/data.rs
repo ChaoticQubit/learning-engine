@@ -38,6 +38,11 @@ impl DataFolder {
         self.path.join("learning.db")
     }
 
+    /// Where files of videos are while they are worked on.
+    pub(crate) fn videos(&self) -> PathBuf {
+        self.path.join("videos")
+    }
+
     /// The page with the key, there only while the program runs.
     pub(crate) fn page(&self) -> PathBuf {
         self.path.join("open.html")

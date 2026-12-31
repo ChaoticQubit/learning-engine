@@ -98,3 +98,17 @@ fn the_screens_of_a_folder_are_served() {
     let server = Server::with_start_page(data.path(), b"<p>home</p>");
     assert_eq!(server.get("/").body, b"<p>home</p>");
 }
+
+#[test]
+fn videos_are_there_only_when_they_are_switched_on() {
+    let data = TempDir::new().expect("a folder");
+    let server = Server::start(data.path());
+    let videos = format!("{}/videos", book_with_question(&server));
+    assert_eq!(server.get(&videos).status, 404);
+    drop(server);
+    let mut command = crate::program();
+    command.arg("--data").arg(data.path()).arg("--videos");
+    let server = Server::of(command, data.path());
+    let listed = server.get(&videos);
+    assert_eq!((listed.status, listed.json()), (200, json!([])));
+}

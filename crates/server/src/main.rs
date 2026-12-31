@@ -6,6 +6,7 @@ mod learner;
 mod options;
 mod pdf_process;
 mod stop;
+mod videos;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -57,6 +58,10 @@ async fn run(folder: &DataFolder, options: Options) -> Result<(), String> {
     let engine = engine.map_err(|why| format!("cannot open the data: {why}"))?;
     let engine = with_models(engine, options.ollama, options.ollama_judge)?;
     fill_old_books(engine.books());
+    let engine = match options.videos {
+        true => videos::switch_on(engine, folder).await?,
+        false => engine,
+    };
     let port = options.port;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await;
     let listener = listener.map_err(|why| format!("cannot listen on port {port}: {why}"))?;
