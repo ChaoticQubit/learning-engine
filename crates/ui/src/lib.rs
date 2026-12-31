@@ -58,7 +58,7 @@ pub use page_name::{Found, find_page, page_name, place_name};
 pub use page_size::{page_number, picture_side};
 pub use pending::{Back, Pending};
 pub use phase::{Outcome, Phase};
-pub use picking::Picking;
+pub use picking::{Picking, Reach};
 pub use place::Place;
 pub use questions::draft::{Draft, Kind};
 pub use questions::draft_lines::{DraftLines, MOST_LINE};

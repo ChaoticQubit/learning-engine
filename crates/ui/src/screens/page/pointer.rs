@@ -3,7 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use web_sys::Element as Node;
 
-use crate::picking::Picking;
+use crate::picking::{Picking, Reach};
 use crate::screens::page::leaf::Loaded;
 use crate::screens::page::reader::Reader;
 use crate::screens::page::timer::{Timer, use_timer};
@@ -29,8 +29,10 @@ pub(crate) fn use_pointer(reader: Reader, page: u32, loaded: Rc<Loaded>) -> Poin
     let timer = use_timer();
     let shown = Rc::clone(&loaded);
     let held = use_callback(move |()| {
-        let next = finger.peek().held(&shown.view);
-        choose(reader, page, finger, next);
+        if let Some(reach) = reach(page) {
+            let next = finger.peek().held(&shown.view, reach);
+            choose(reader, page, finger, next);
+        }
     });
     Pointer {
         loaded,
@@ -44,7 +46,13 @@ pub(crate) fn use_pointer(reader: Reader, page: u32, loaded: Rc<Loaded>) -> Poin
 
 impl Pointer {
     /// The sheet keeps the pointer, also over a mark that goes away under it.
+    /// A second finger comes to enlarge the page, so it ends the first one's
+    /// wait to pick.
     pub(crate) fn down(&self, event: &PointerEvent) {
+        if !event.is_primary() {
+            self.cancel();
+            return;
+        }
         let (Some(sheet), Some(at)) = (sheet(self.page), self.place(event)) else {
             return;
         };
@@ -67,22 +75,22 @@ impl Pointer {
         }
     }
 
-    /// A tap that picks nothing lets go of the words, wherever they are.
+    /// A tap picks a word, or lets go of the words, wherever they are.
     pub(crate) fn up(&self, event: &PointerEvent) {
         self.timer.stop();
-        let Some(at) = self.place(event) else {
+        let (Some(at), Some(reach)) = (self.place(event), reach(self.page)) else {
             return;
         };
         let before = *self.finger.peek();
-        let next = before.release(&self.loaded.view, at);
-        let mut picked = self.reader.picked;
-        if before.tapping() && next.selection().is_none() {
-            picked.set(None);
+        let next = before.release(&self.loaded.view, at, reach);
+        if before.tapping() {
+            let mut picked = self.reader.picked;
+            picked.set(next.selection().map(|_| (self.page, next)));
         }
         choose(self.reader, self.page, self.finger, next);
     }
 
-    /// The browser took the pointer, to scroll.
+    /// The pointer no longer picks: the browser took it, or a finger joined it.
     pub(crate) fn cancel(&self) {
         self.timer.stop();
         let next = self.finger.peek().cancel();
@@ -125,6 +133,11 @@ fn choose(reader: Reader, page: u32, mut finger: Signal<Picking>, next: Picking)
     if before != next {
         finger.set(next);
     }
+}
+
+fn reach(page: u32) -> Option<Reach> {
+    let area = sheet(page)?.get_bounding_client_rect();
+    Some(Reach::on(area.width(), area.height()))
 }
 
 fn sheet(page: u32) -> Option<Node> {
