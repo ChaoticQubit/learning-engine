@@ -39,15 +39,8 @@ pub(super) fn kind() -> TaskKind {
 
 /// Only one such job of a book waits or runs at a time.
 pub(super) fn new_job(input: &Input, id: JobId, ready: Timestamp) -> NewJob {
-    NewJob {
-        id,
-        key: format!("{KIND}:{}", input.book.uuid()),
-        work: Work::Task {
-            kind: kind(),
-            input: serde_json::to_string(input).expect("plain data is written"),
-        },
-        ready,
-    }
+    let written = serde_json::to_string(input).expect("plain data is written");
+    NewJob::task(id, kind(), input.book.uuid(), written, ready)
 }
 
 /// The input of a job and how far it is. Nothing for a job that is not one of
