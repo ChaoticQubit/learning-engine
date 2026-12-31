@@ -16,6 +16,8 @@ pub enum Given {
 /// What happens to a session. The id of an event that starts a sending is new.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
+    /// Mark the option at this index, counted from 0. Nothing is sent.
+    Pick(usize),
     Reply {
         id: AnswerId,
         given: Given,
