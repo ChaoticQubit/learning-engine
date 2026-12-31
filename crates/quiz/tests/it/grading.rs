@@ -1,7 +1,7 @@
 use contract::{Grade, Help};
 use quiz::Quiz;
 
-use crate::{choice, cloze, grade, typed};
+use crate::{choice, cloze, grade, samples, typed};
 
 fn quizzes(accepted: &str, wrong: &[&str]) -> [Quiz; 2] {
     [
@@ -121,5 +121,18 @@ fn options_that_differ_at_all_are_different_options() {
             Some(quiz::QuizError::RepeatedOption),
             "{options:?}"
         );
+    }
+}
+
+#[test]
+fn whether_a_reply_matched_is_told_apart_from_the_grade() {
+    let [choice, ..] = samples();
+    assert!(choice.matches("0"));
+    assert!(!choice.matches("1"));
+    for quiz in quizzes("mitochondria", &["ribosome"]) {
+        assert!(quiz.matches(" Mitochondria. "));
+        for reply in ["ribosome", "mitocondria", "", " "] {
+            assert!(!quiz.matches(reply), "{reply:?}");
+        }
     }
 }

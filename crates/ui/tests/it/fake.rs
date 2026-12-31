@@ -103,6 +103,7 @@ pub(crate) fn verdict(grade: Grade) -> Verdict {
         due: None,
         needs_rewrite: false,
         reading: None,
+        right_guess: false,
     }
 }
 

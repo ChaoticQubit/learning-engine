@@ -115,17 +115,26 @@ impl Asked {
         schedule.recall(&reviews)
     }
 
+    /// Only help turns a reply that matched into `Again`, so the stored row
+    /// tells a right guess by itself.
+    fn was_right_guess(&self, answer: &Answer) -> bool {
+        let marked = answer.grader == Grader::Exact && answer.grade == Grade::Again;
+        marked && self.quiz.matches(&answer.reply)
+    }
+
     /// The same for an answer whenever it is asked for: `recall` is that of
     /// its position, so later answers do not change it.
     pub(crate) fn verdict(&self, position: usize, recall: Option<Recall>) -> Verdict {
+        let answer = &self.answers[position];
         Verdict {
-            grade: self.answers[position].grade,
+            grade: answer.grade,
             solution: self.quiz.solution().to_owned(),
             quotes: self.question.quotes.clone(),
             book: self.question.book,
             due: recall.map(|recall| recall.memory().due()),
             needs_rewrite: recall.is_some_and(|recall| recall.needs_rewrite()),
-            reading: self.answers[position].reading.clone(),
+            reading: answer.reading.clone(),
+            right_guess: self.was_right_guess(answer),
         }
     }
 }

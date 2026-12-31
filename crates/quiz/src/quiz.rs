@@ -55,6 +55,11 @@ impl Quiz {
         self.question().grade(reply, help)
     }
 
+    /// Whether `reply` is a right answer, however much help it was given with.
+    pub fn matches(&self, reply: &str) -> bool {
+        self.question().matches(reply)
+    }
+
     fn question(&self) -> &dyn Format {
         match self {
             Self::Choice(choice) => choice,

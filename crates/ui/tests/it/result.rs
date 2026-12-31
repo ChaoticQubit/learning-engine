@@ -9,6 +9,7 @@ fn verdict(grade: Grade, ruling: Option<Ruling>) -> Verdict {
         book: None,
         due: None,
         needs_rewrite: false,
+        right_guess: false,
         reading: ruling.map(|ruling| Reading {
             ruling,
             reason: "You said why.".to_owned(),

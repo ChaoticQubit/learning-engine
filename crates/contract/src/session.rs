@@ -67,4 +67,7 @@ pub struct Verdict {
     /// What a model said, when it is the model that judged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reading: Option<Reading>,
+    /// The reply was right and given as a guess, which counts as forgotten.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub right_guess: bool,
 }
