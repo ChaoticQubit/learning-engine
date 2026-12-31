@@ -11,7 +11,7 @@ use crate::videos::written::{writing_title, written_so_far};
 
 /// The questions of the kept marks: being written, halted or done.
 #[component]
-pub(crate) fn Writing(book: BookId, asked: MarkQuestions, watched: Watched) -> Element {
+pub(crate) fn Writing(book: BookId, asked: MarkQuestions, left: u32, watched: Watched) -> Element {
     use MarkQuestionsState::{Done, Failed, Idle, Stopped, Waiting, Writing};
     let going = matches!(asked.state, Waiting | Writing);
     let halted = matches!(asked.state, Stopped | Failed);
@@ -22,6 +22,7 @@ pub(crate) fn Writing(book: BookId, asked: MarkQuestions, watched: Watched) -> E
     };
     let share = (asked.marks > 0).then_some((asked.marks_done, asked.marks));
     let without = asked.without;
+    let again = asked.state == Done && left > 0;
     rsx! {
         Told { mood, line,
             div { role: "status",
@@ -36,13 +37,18 @@ pub(crate) fn Writing(book: BookId, asked: MarkQuestions, watched: Watched) -> E
             if let Some(why) = asked.failure.clone() {
                 p { class: "failed", {why} }
             }
-            if without > 0 {
+            if without > 0 && !again {
                 p { class: "quiet", "Marks that gave no question: {without}." }
             }
             if going || halted {
                 Ask { book, stop: going, failed: asked.state == Failed, watched }
             }
-            Proposed { book, count: asked.questions }
+            Proposed {
+                book,
+                count: asked.questions,
+                left: if again { left } else { 0 },
+                watched,
+            }
         }
         if asked.state == Done {
             FilmButton { book, label: "Film more pages", how: false, plain: true }

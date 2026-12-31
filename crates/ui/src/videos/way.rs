@@ -20,7 +20,12 @@ pub enum Way {
         halted: Option<VideoProgress>,
     },
     Writing(MarkQuestions),
-    Written(MarkQuestions),
+    Written {
+        /// The last run, with the questions of all kept marks as its count.
+        asked: MarkQuestions,
+        /// The kept marks without a question.
+        left: u32,
+    },
 }
 
 /// Asks the program no more than the step needs.
@@ -64,7 +69,7 @@ pub fn way_of(videos: &[VideoProgress], marks: &[Mark], asked: &MarkQuestions) -
     }
     match halted {
         Some(video) => Way::Halted(video.clone()),
-        None if !idle || marks.iter().any(|mark| mark.questions > 0) => Way::Written(asked.clone()),
+        None if !idle || marks.iter().any(|mark| mark.questions > 0) => written(marks, asked),
         None => Way::Look { halted: None },
     }
 }
@@ -74,6 +79,20 @@ pub fn way_of(videos: &[VideoProgress], marks: &[Mark], asked: &MarkQuestions) -
 pub fn fresh(mark: &Mark, idle: bool) -> bool {
     let unasked = idle && mark.state == MarkState::Kept && mark.questions == 0;
     mark.state == MarkState::Waiting || unasked
+}
+
+fn written(marks: &[Mark], asked: &MarkQuestions) -> Way {
+    let kept = marks.iter().filter(|mark| mark.state == MarkState::Kept);
+    let (mut questions, mut left) = (0, 0);
+    for mark in kept {
+        questions += mark.questions;
+        left += u32::from(mark.questions == 0);
+    }
+    let asked = MarkQuestions {
+        questions,
+        ..asked.clone()
+    };
+    Way::Written { asked, left }
 }
 
 fn busy(videos: &[VideoProgress]) -> Option<&VideoProgress> {

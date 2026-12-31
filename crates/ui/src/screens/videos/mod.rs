@@ -9,6 +9,7 @@ pub(crate) mod pressed;
 pub(crate) mod proposed;
 pub(crate) mod reading;
 pub(crate) mod send_bar;
+pub(crate) mod try_again;
 pub(crate) mod uploads;
 pub(crate) mod watched;
 pub(crate) mod writing;

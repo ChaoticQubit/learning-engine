@@ -71,9 +71,9 @@ fn Step(book: BookId, watched: Watched) -> Element {
             }
             LookOver { book, watched, after_run: false }
         },
-        Way::Writing(asked) => rsx! { Writing { book, asked, watched } },
-        Way::Written(asked) => rsx! {
-            Writing { book, asked, watched }
+        Way::Writing(asked) => rsx! { Writing { book, asked, left: 0, watched } },
+        Way::Written { asked, left } => rsx! {
+            Writing { book, asked, left, watched }
             LookOver { book, watched, after_run: true }
         },
     }

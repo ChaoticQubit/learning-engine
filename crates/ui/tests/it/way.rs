@@ -1,4 +1,6 @@
-use contract::{MarkQuestionsState as Writing, MarkState, VideoState, VideosState};
+use contract::{
+    Mark, MarkQuestions, MarkQuestionsState as Writing, MarkState, VideoState, VideosState,
+};
 use ui::{Way, way, way_of};
 
 use crate::fake::{Fake, run};
@@ -7,6 +9,14 @@ use crate::told::progress;
 
 fn done() -> [contract::VideoProgress; 1] {
     [progress(VideoState::Done, None)]
+}
+
+fn written(state: Writing, questions: u32, left: u32) -> Way {
+    let asked = MarkQuestions {
+        questions,
+        ..writing(state)
+    };
+    Way::Written { asked, left }
 }
 
 #[test]
@@ -32,8 +42,8 @@ fn kept_marks_that_never_got_their_run_are_still_looked_over() {
     let found = way_of(&done(), &[kept.clone()], &writing(Writing::Idle));
     assert_eq!(found, Way::Look { halted: None });
     kept.questions = 1;
-    let asked = writing(Writing::Idle);
-    assert_eq!(way_of(&done(), &[kept], &asked), Way::Written(asked));
+    let found = way_of(&done(), &[kept], &writing(Writing::Idle));
+    assert_eq!(found, written(Writing::Idle, 1, 0));
 }
 
 #[test]
@@ -62,9 +72,27 @@ fn after_the_questions_only_new_sure_marks_ask_to_be_looked_over() {
     unsure.found.sure = 0.2.try_into().expect("sure");
     let asked = writing(Writing::Done);
     let found = way_of(&done(), &[unsure.clone()], &asked);
-    assert_eq!(found, Way::Written(asked.clone()));
+    assert_eq!(found, written(Writing::Done, 0, 0));
     let found = way_of(&done(), &[unsure, mark(2)], &asked);
     assert_eq!(found, Way::Look { halted: None });
+}
+
+#[test]
+fn after_a_run_the_kept_marks_without_a_question_are_left_to_try_again() {
+    let marked = |id, state, questions| Mark {
+        state,
+        questions,
+        ..mark(id)
+    };
+    let marks = [
+        marked(1, MarkState::Kept, 2),
+        marked(2, MarkState::Kept, 0),
+        marked(3, MarkState::Kept, 0),
+        marked(4, MarkState::Removed, 0),
+        marked(5, MarkState::Removed, 1),
+    ];
+    let found = way_of(&done(), &marks, &writing(Writing::Done));
+    assert_eq!(found, written(Writing::Done, 2, 2));
 }
 
 #[test]
