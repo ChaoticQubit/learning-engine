@@ -109,3 +109,4 @@ pub use videos::sentence::{Piece, in_its_sentence};
 pub use videos::sureness::{SURE_FROM, is_sure};
 pub use videos::told::{found_words, share, step_words};
 pub use videos::way::{Way, fresh, way, way_of};
+pub use videos::written::{from_marks, writing_title, written_so_far};

@@ -14,3 +14,4 @@ pub(crate) mod told;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod upload;
 pub(crate) mod way;
+pub(crate) mod written;
