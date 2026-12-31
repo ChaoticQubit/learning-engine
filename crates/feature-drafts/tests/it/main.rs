@@ -10,3 +10,4 @@ mod rounds;
 mod rules;
 mod runs;
 mod scripted;
+mod thrown;
