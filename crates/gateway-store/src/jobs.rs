@@ -138,6 +138,16 @@ pub struct Taken {
     pub claim: Claim,
 }
 
+/// `done` once `ending` a claim worked, and `lost` when the claim was no
+/// longer held.
+pub fn unless_lost<T>(ending: Result<(), StoreError>, done: T, lost: T) -> Result<T, StoreError> {
+    match ending {
+        Ok(()) => Ok(done),
+        Err(StoreError::ClaimLost) => Ok(lost),
+        Err(why) => Err(why),
+    }
+}
+
 /// Work that survives a crash, safe to write again. A key is unique for one
 /// learner, an id for everyone: another learner's id is `Duplicate` when a call
 /// would create it, and unknown to any other call. Only `take` applies expired

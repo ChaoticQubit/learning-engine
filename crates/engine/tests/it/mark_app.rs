@@ -16,6 +16,7 @@ pub(crate) const MARKS: [&[(u32, u32)]; 3] = [&[(0, 34)], &[(35, 71)], &[(72, 11
 /// A book with three kept marks, on an engine whose model can be changed.
 pub(crate) struct App {
     pub(crate) dir: TempDir,
+    pub(crate) clock: Arc<Hands>,
     pub(crate) engine: Engine,
     pub(crate) made: Marked,
 }
@@ -26,7 +27,12 @@ impl App {
         let clock = Arc::new(Hands::default());
         let engine = Self::open(&dir, &clock, model);
         let made = Marked::new(&engine, dir.path(), LINE, &MARKS).await;
-        Self { dir, engine, made }
+        Self {
+            dir,
+            clock,
+            engine,
+            made,
+        }
     }
 
     pub(crate) fn open(dir: &TempDir, clock: &Arc<Hands>, model: &Arc<ScriptedModel>) -> Engine {
