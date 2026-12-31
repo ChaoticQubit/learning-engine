@@ -1,6 +1,6 @@
 // Run on a program with an empty data folder. Settings for compose.sh:
-// { base, pdf, videos, touch: true }. `pdf` has 700 pages with running text
-// from the top of each.
+// { base, pdf, videos, touch: true }, and `phone` and `dark` for the other
+// runs. `pdf` has 700 pages with running text from the top of each.
 async (kit) => {
   const { app, context, ensure, see, stage, button, settings } = kit;
   const asked = [];
@@ -37,6 +37,127 @@ async (kit) => {
     await app.keyboard.press('Escape');
     await button('Write one').waitFor({ state: 'detached' });
   };
+  const growsWhileLoading = async () => {
+    const full = app.viewportSize();
+    await app.setViewportSize({ width: 300, height: full.height });
+    let grown;
+    await app.route(/\/pages\/609\/picture/, async (route) => {
+      grown ??= app.setViewportSize(full).then(() => app.waitForTimeout(500));
+      await grown;
+      await route.continue();
+    });
+    await kit.goTo(610);
+    await app.locator('.where', { hasText: 'Sheet 610 of 700' }).waitFor();
+    await app
+      .waitForFunction(() => {
+        const picture = document.querySelector('.leaf.here img');
+        return picture?.naturalHeight >= picture?.getBoundingClientRect().height * devicePixelRatio;
+      })
+      .catch(() => ensure(false, 'a page that loaded while the window grew stayed blurred'));
+    ensure(grown, 'the page was loaded before the window grew');
+    await app.unroute(/\/pages\/609\/picture/);
+  };
+  const cdp = await context.newCDPSession(app);
+  const fingers = (type, ...points) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : points });
+  const fits = async () => {
+    const [screen, list, pages] = await app.evaluate(() => {
+      const strip = document.querySelector('#strip-scroll');
+      const sheets = [...document.querySelectorAll('.sheet')].map((sheet) => sheet.getBoundingClientRect());
+      return [
+        document.documentElement.scrollWidth - innerWidth,
+        strip.scrollWidth - strip.clientWidth,
+        sheets.filter(({ left, right }) => left < 0 || right > innerWidth).length,
+      ];
+    });
+    ensure(screen <= 0 && list <= 0 && pages === 0, `too wide: screen ${screen}, list ${list}, ${pages} pages cut`);
+  };
+  const scale = () => app.evaluate(() => visualViewport.scale);
+  const pinch = async (rest) => {
+    const at = { x: 195, y: 420 };
+    const pair = (apart) => [{ ...at, x: at.x - apart, id: 1 }, { ...at, x: at.x + apart, id: 2 }];
+    await fingers('touchStart', pair(20)[0]);
+    await fingers('touchStart', ...pair(20));
+    await app.waitForTimeout(rest);
+    for (let i = 1; i <= 10; i++) {
+      await fingers('touchMove', ...pair(20 + i * 10));
+      await app.waitForTimeout(30);
+    }
+    await app.waitForTimeout(300);
+    await fingers('touchMove', ...pair(120));
+    await fingers('touchEnd');
+    await app.waitForTimeout(800);
+    return scale();
+  };
+  // A word in the upper half of what is seen, and where a finger meets it just
+  // under its box. A touch is told from the corner of what an enlarged screen
+  // shows, in the points of the page.
+  const under = async () => {
+    const view = await app.evaluate(async () => {
+      const book = location.hash.split('/')[2];
+      return (await fetch(`/v1/books/${book}/pages/500`)).json();
+    });
+    if ((await scale()) === 1) {
+      await app.locator('#sheet-500').evaluate((sheet) => scrollBy(0, sheet.getBoundingClientRect().top - 100));
+      await app.waitForTimeout(500);
+    }
+    const box = await app.locator('#sheet-500').evaluate((sheet) => sheet.getBoundingClientRect().toJSON());
+    const [left, top, zoom] = await app.evaluate(() => [visualViewport.offsetLeft, visualViewport.offsetTop, visualViewport.scale]);
+    const [wide, high] = [app.viewportSize().width / zoom, app.viewportSize().height / zoom];
+    for (const { place, range } of view.words) {
+      const middle = box.x + ((place.left + place.right) / 2) * box.width;
+      const point = { x: middle - left, y: box.y + place.bottom * box.height + 1 - top };
+      if (point.x > wide * 0.15 && point.x < wide * 0.85 && point.y > high * 0.2 && point.y < high * 0.5) {
+        const word = [...view.text].slice(range.start, range.end).join('');
+        return { word, point, height: (place.bottom - place.top) * box.height * zoom };
+      }
+    }
+    ensure(false, 'no word to tap');
+  };
+  const tap = async (point) => {
+    await fingers('touchStart', point);
+    await fingers('touchEnd');
+    await app.waitForTimeout(500);
+  };
+  const tapsTake = async (when) => {
+    const meant = await under();
+    ensure(meant.height < 24, `${when}: the word is ${meant.height} high`);
+    await tap(meant.point);
+    const got = await picks(`a tap ${when}`);
+    ensure(got === meant.word, `a tap ${when} took "${got}" for "${meant.word}"`);
+    await stageOrShot(`tapped-${when}`);
+    await tap(meant.point);
+    await button('Write one').waitFor({ state: 'detached' });
+  };
+  const stageOrShot = async (name) => {
+    if ((await scale()) === 1) return stage(name);
+    const size = `${app.viewportSize().width}${settings.dark ? '-dark' : ''}`;
+    await app.screenshot({ path: `${settings.shots}-${size}-${name}.png` });
+  };
+  const onPhone = async () => {
+    const [side, tall] = await app.evaluate(() => {
+      const picture = document.querySelector('.leaf.here img');
+      return [picture.naturalHeight, picture.getBoundingClientRect().height * devicePixelRatio];
+    });
+    ensure(side >= Math.min(3000, tall * 2) - 1, `a picture ${side} high is shown ${tall} high`);
+    await tapsTake('small');
+    const before = [await shown(), await place()];
+    ensure((await pinch(0)) > 1.5, `two fingers left the page at ${await scale()}`);
+    const after = [await shown(), await place()];
+    ensure(after[0] === before[0] && Math.abs(after[1] - before[1]) < 2, `enlarging moved from ${before} to ${after}`);
+    ensure((await picked()) === '', `two fingers picked ${await picked()}`);
+    await stageOrShot('enlarged');
+    await tapsTake('enlarged');
+    await cdp.send('Emulation.resetPageScaleFactor');
+    await app.waitForTimeout(500);
+    ensure((await pinch(700)) > 1.5, `two fingers that rested first left the page at ${await scale()}`);
+    ensure((await picked()) === '', 'two fingers picked words');
+    await cdp.send('Emulation.resetPageScaleFactor');
+  };
+  if (settings.phone) {
+    const screen = { ...app.viewportSize(), deviceScaleFactor: 3, mobile: true };
+    await cdp.send('Emulation.setDeviceMetricsOverride', screen);
+  }
 
   await app.goto(`${settings.base}/#/books`);
   await kit.addBook(settings.pdf, 'Long');
@@ -45,8 +166,9 @@ async (kit) => {
   ensure((await shown()) === 'Sheet 1 of 700', `opened at ${await shown()}`);
   ensure((await app.getByRole('button', { name: /next|previous/i }).count()) === 0, 'page buttons');
   await stage('opened');
+  await fits();
 
-  await app.mouse.move(640, 500);
+  await app.mouse.move(app.viewportSize().width / 2, 500);
   await app.mouse.wheel(0, 3000);
   await app.waitForFunction(() => document.querySelector('.where').textContent !== 'Sheet 1 of 700');
   for (const key of ['PageDown', 'Space']) {
@@ -98,16 +220,17 @@ async (kit) => {
   await sharp();
   const sheet = app.locator('#sheet-500');
   const box = await sheet.boundingBox();
-  const width = app.viewportSize().width;
   const line = box.y + box.height * (60 / 792) + 2;
-  ensure(width >= 1000, 'the mouse part wants a laptop');
-  await app.mouse.move(box.x + box.width * 0.12, line);
-  await app.mouse.down();
-  await app.mouse.move(box.x + box.width * 0.45, line, { steps: 15 });
-  await app.mouse.up();
-  const dragged = await picks('the mouse');
-  await stage('mouse');
-  await letGo();
+  let dragged;
+  if (!settings.phone) {
+    await app.mouse.move(box.x + box.width * 0.12, line);
+    await app.mouse.down();
+    await app.mouse.move(box.x + box.width * 0.45, line, { steps: 15 });
+    await app.mouse.up();
+    dragged = await picks('the mouse');
+    await stage('mouse');
+    await letGo();
+  }
 
   await app.locator('#strip').focus();
   await app.keyboard.press('ArrowRight');
@@ -123,31 +246,9 @@ async (kit) => {
   await app.keyboard.press('Escape');
   await letGo();
 
-  const growsWhileLoading = async () => {
-    const full = app.viewportSize();
-    await app.setViewportSize({ width: 300, height: full.height });
-    let grown;
-    await app.route(/\/pages\/609\/picture/, async (route) => {
-      grown ??= app.setViewportSize(full).then(() => app.waitForTimeout(500));
-      await grown;
-      await route.continue();
-    });
-    await kit.goTo(610);
-    await app.locator('.where', { hasText: 'Sheet 610 of 700' }).waitFor();
-    await app
-      .waitForFunction(() => {
-        const picture = document.querySelector('.leaf.here img');
-        return picture?.naturalHeight >= picture?.getBoundingClientRect().height * devicePixelRatio;
-      })
-      .catch(() => ensure(false, 'a page that loaded while the window grew stayed blurred'));
-    ensure(grown, 'the page was loaded before the window grew');
-    await app.unroute(/\/pages\/609\/picture/);
-  };
-  const cdp = await context.newCDPSession(app);
-  const touch = (type, x, y) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const touch = (type, x, y) => fingers(type, { x, y });
   const spot = await sheet.boundingBox();
-  const x = spot.x + spot.width * 0.2;
+  const x = spot.x + spot.width * 0.15;
   const y = spot.y + spot.height * (60 / 792) + 2;
   const still = await place();
   await touch('touchStart', x, y + 200);
@@ -171,7 +272,9 @@ async (kit) => {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
   await picks('a finger the browser took away');
   await letGo();
-  await growsWhileLoading();
+  if (settings.phone) await onPhone();
+  await fits();
+  if (!settings.phone) await growsWhileLoading();
 
   await app.locator('#strip').focus();
   await app.keyboard.press('ArrowRight');
@@ -189,7 +292,7 @@ async (kit) => {
   await app.locator('.where', { hasText: 'Sheet 321 of 700' }).waitFor();
   await app.mouse.wheel(0, 400);
   await quiet();
-  const left = await place();
+  const [left, read] = [await place(), await shown()];
   await app.reload();
   await sharp();
   await quiet();
@@ -197,7 +300,7 @@ async (kit) => {
   await app.getByRole('link', { name: 'Back to the book' }).click();
   await app.getByRole('link', { name: 'Read', exact: true }).click();
   await sharp();
-  ensure((await shown()) === 'Sheet 321 of 700', `opened again at ${await shown()}`);
+  ensure((await shown()) === read, `opened again at ${await shown()}, not ${read}`);
   await quiet();
   for (const page of [300, 1]) {
     await app.evaluate((page) => {
