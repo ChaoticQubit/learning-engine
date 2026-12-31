@@ -155,7 +155,8 @@ impl Study {
             return Ok(());
         }
         let answer = &asked.answers[position];
-        let state = if worn_out && answer.grade == Grade::Again && asked.is_active() {
+        let forgot = answer.grade == Grade::Again || asked.is_unmatched_guess(position);
+        let state = if worn_out && forgot && asked.is_active() {
             QuestionState::Suspended
         } else if !worn_out && self.overrules_the_wear(asked, position)? {
             QuestionState::Active
@@ -198,10 +199,11 @@ impl Study {
         Ok(position)
     }
 
-    /// A judgement is taken for a question that the last answer set aside.
+    /// A judgement or a ruling is taken for a question that the last answer
+    /// set aside.
     fn may_still_judge(&self, asked: &Asked, offered: &Answer) -> Result<bool, StudyError> {
         let last = asked.answers.len().checked_sub(1);
-        let judges = offered.grader == Grader::Learner && asked.is_suspended();
+        let judges = offered.grader != Grader::Exact && asked.is_suspended();
         let Some(last) = last.filter(|_| judges) else {
             return Ok(false);
         };

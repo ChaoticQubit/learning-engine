@@ -55,3 +55,15 @@ fn the_end_counts_a_right_guess_apart_from_what_was_not_right() {
     let done = guessed(typed(), nice, verdict(Grade::Again)).step(Event::Next);
     assert_eq!((done.guessed(), done.not_right()), (0, 1));
 }
+
+#[test]
+fn keeping_a_guess_the_ai_found_right_does_not_keep_it_as_wrong() {
+    assert_eq!(Tone::of(&right_guess()).kept(), "Keep it as right");
+    let cases = [
+        (verdict(Grade::Good), "Keep it as right"),
+        (verdict(Grade::Again), "Keep it as wrong"),
+    ];
+    for (shown, label) in cases {
+        assert_eq!(Tone::of(&shown).kept(), label);
+    }
+}

@@ -36,6 +36,15 @@ impl Tone {
         }
     }
 
+    /// What the button says that leaves this verdict as it is.
+    pub fn kept(self) -> &'static str {
+        match self {
+            Self::Right | Self::Guessed => "Keep it as right",
+            Self::Partly => "Keep it as partly right",
+            Self::Wrong => "Keep it as wrong",
+        }
+    }
+
     /// The name the style sheet colours the mark by.
     pub fn class(self) -> &'static str {
         match self {

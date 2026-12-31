@@ -39,6 +39,11 @@ pub(crate) trait Format {
         self.found(reply).is_ok_and(|found| found == Match::Right)
     }
 
+    /// Whether the program can say neither that `reply` is right nor wrong.
+    fn cannot_tell(&self, reply: &str) -> bool {
+        self.found(reply).is_ok_and(|found| found == Match::Unclear)
+    }
+
     fn grade(&self, reply: &str, help: Help) -> Result<Grade, QuizError> {
         Ok(match (self.found(reply)?, help) {
             (Match::Unclear, Help::None) => Grade::Unsure,

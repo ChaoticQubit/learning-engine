@@ -65,6 +65,16 @@ impl Asked {
         })
     }
 
+    /// Whether the row at `position` is, or judges, a guess that the program
+    /// could not match. Only help stores such a reply as `Again`, and the plan
+    /// keeps counting that, whatever is said about it later.
+    pub(crate) fn is_unmatched_guess(&self, position: usize) -> bool {
+        let mut rows = self.answers[..=position].iter().rev();
+        let reply = rows.find(|one| one.grader == Grader::Exact);
+        reply
+            .is_some_and(|reply| reply.grade == Grade::Again && self.quiz.cannot_tell(&reply.reply))
+    }
+
     fn holds_own_words(&self, answer: &Answer) -> bool {
         !matches!(self.quiz, Quiz::Choice(_)) && !answer.reply.trim().is_empty()
     }
@@ -77,7 +87,8 @@ impl Asked {
         position: usize,
     ) -> Result<bool, ScheduleError> {
         let answer = &self.answers[position];
-        let forgot = answer.grader != Grader::Learner && answer.grade == Grade::Again;
+        let marked = answer.grader != Grader::Learner && answer.grade == Grade::Again;
+        let forgot = marked || self.is_unmatched_guess(position);
         let recall = self.recall(schedule, position)?;
         Ok(forgot && recall.is_some_and(|recall| recall.needs_rewrite()))
     }
@@ -93,7 +104,8 @@ impl Asked {
     }
 
     /// What was remembered after the answer at `position`. An answer that the
-    /// learner's judgement had by then taken the place of does not count.
+    /// learner's judgement had by then taken the place of does not count, and
+    /// neither does a judgement of an unmatched guess.
     pub(crate) fn recall(
         &self,
         schedule: &Schedule,
@@ -105,6 +117,9 @@ impl Asked {
             next.is_some_and(|next| next.grader == Grader::Learner)
         };
         let stands = |(index, answer): &(usize, &Answer)| {
+            if self.is_unmatched_guess(*index) {
+                return answer.grader == Grader::Exact;
+            }
             answer.grader == Grader::Learner || !is_judged(*index)
         };
         let review = |(_, answer): (usize, &Answer)| Review {
@@ -126,15 +141,22 @@ impl Asked {
     /// its position, so later answers do not change it.
     pub(crate) fn verdict(&self, position: usize, recall: Option<Recall>) -> Verdict {
         let answer = &self.answers[position];
+        let guess = self.is_unmatched_guess(position);
+        let judged = guess && answer.grader != Grader::Exact;
+        let grade = match guess {
+            false => answer.grade,
+            true if judged => Grade::Again,
+            true => Grade::Unsure,
+        };
         Verdict {
-            grade: answer.grade,
+            grade,
             solution: self.quiz.solution().to_owned(),
             quotes: self.question.quotes.clone(),
             book: self.question.book,
             due: recall.map(|recall| recall.memory().due()),
             needs_rewrite: recall.is_some_and(|recall| recall.needs_rewrite()),
             reading: answer.reading.clone(),
-            right_guess: self.was_right_guess(answer),
+            right_guess: self.was_right_guess(answer) || judged && answer.grade == Grade::Good,
         }
     }
 }

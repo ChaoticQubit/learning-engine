@@ -33,7 +33,8 @@ pub struct Ruled {
 }
 
 impl Study {
-    /// Only the last reply, in own words and `Unsure`, is there to be ruled on.
+    /// Only the last reply, in own words and `Unsure` or an unmatched guess,
+    /// is there to be ruled on.
     pub async fn to_read(
         &self,
         scope: &Scope,
@@ -84,10 +85,12 @@ impl Study {
         let Ask::Typed { prompt } = asked.quiz.ask() else {
             return Err(Refusal::NotUnsure.into());
         };
-        if reply.grade != Grade::Unsure || next.is_some() {
+        let guess = asked.is_unmatched_guess(position);
+        if (reply.grade != Grade::Unsure && !guess) || next.is_some() {
             return Err(Refusal::NotUnsure.into());
         }
-        if !asked.is_active() {
+        let set_aside_by_it = guess && asked.wore_out_at(&self.schedule, position)?;
+        if !asked.is_active() && !set_aside_by_it {
             return Err(Refusal::NotActive.into());
         }
         let quotes = asked.question.quotes.iter();
