@@ -98,6 +98,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "testkit",
+ "testkit-film",
  "tokio",
  "tower",
 ]
@@ -1299,15 +1300,19 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "contract",
+ "feature-capture",
  "feature-drafts",
  "feature-judge",
  "feature-library",
  "feature-questions",
  "feature-study",
  "gateway-model",
+ "gateway-ocr",
  "gateway-pdf",
  "gateway-store",
+ "gateway-video",
  "model-http",
+ "ocr-apple",
  "pdf-local",
  "pdf-process",
  "png",
@@ -1317,6 +1322,7 @@ dependencies = [
  "testkit",
  "tokio",
  "uuid",
+ "video-ffmpeg",
 ]
 
 [[package]]

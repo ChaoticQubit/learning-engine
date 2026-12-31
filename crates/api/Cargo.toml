@@ -25,6 +25,7 @@ async-trait = "0.1"
 futures-util = { version = "0.3", default-features = false }
 tempfile = "3"
 testkit = { path = "../testkit" }
+testkit-film = { path = "../testkit-film" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util", "time"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
 

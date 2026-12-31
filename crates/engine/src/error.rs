@@ -1,6 +1,7 @@
 use std::fmt;
 
 use contract::Code;
+use feature_capture::AddError;
 use gateway_model::ModelError;
 use gateway_pdf::PdfError;
 use gateway_store::StoreError;
@@ -52,6 +53,18 @@ impl From<&StoreError> for EngineError {
 impl From<StoreError> for EngineError {
     fn from(why: StoreError) -> Self {
         Self::from(&why)
+    }
+}
+
+impl From<AddError> for EngineError {
+    fn from(why: AddError) -> Self {
+        let code = match why {
+            AddError::TooLarge => Code::TooLarge,
+            AddError::NotAVideo => Code::BadFile,
+            AddError::NotWritten(_) => Code::Unavailable,
+            AddError::Store(why) => return Self::from(why),
+        };
+        Self::new(code, why.to_string())
     }
 }
 

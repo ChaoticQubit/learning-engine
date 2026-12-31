@@ -1,6 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use contract::Code;
 use gateway_model::Model;
 use gateway_pdf::PdfReader;
 use gateway_store::Store;
@@ -9,6 +10,7 @@ use store_sqlite::SqliteStore;
 
 use crate::clock::SystemClock;
 use crate::ollama::{TO_JUDGE, TO_WRITE, ollama};
+use crate::videos::{VideoTools, Videos};
 use crate::{Books, Clock, Drafts, EngineError, Questions, Study};
 
 /// What the engine works with.
@@ -25,6 +27,10 @@ pub struct Engine {
     questions: Questions,
     study: Study,
     drafts: Drafts,
+    store: Arc<dyn Store>,
+    clock: Arc<dyn Clock>,
+    /// `None` while the reading of videos is switched off.
+    videos: Option<Videos>,
 }
 
 impl Engine {
@@ -33,10 +39,13 @@ impl Engine {
         let books = Books::new(store.clone(), pdf, clock.clone());
         let questions = Questions::new(store.clone());
         Self {
-            study: Study::new(store, clock, books.library()),
+            study: Study::new(store.clone(), clock.clone(), books.library()),
             drafts: Drafts::new(books.clone(), questions.clone()),
             books,
             questions,
+            store,
+            clock,
+            videos: None,
         }
     }
 
@@ -94,6 +103,21 @@ impl Engine {
             study: self.study.clone().judging(model),
             ..self
         }
+    }
+
+    /// The engine with the reading of videos switched on.
+    pub fn with_videos(self, tools: VideoTools) -> Self {
+        let videos = Videos::new(self.store.clone(), self.clock.clone(), tools);
+        Self {
+            videos: Some(videos),
+            ..self
+        }
+    }
+
+    /// `NotFound` while the reading of videos is switched off.
+    pub fn videos(&self) -> Result<Videos, EngineError> {
+        let off = || EngineError::new(Code::NotFound, "not found");
+        self.videos.clone().ok_or_else(off)
     }
 
     pub fn drafts(&self) -> Drafts {
