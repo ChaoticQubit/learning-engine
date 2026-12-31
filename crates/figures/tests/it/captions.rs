@@ -1,6 +1,6 @@
 //! Captions by their word and number.
 
-use figures::parts::{Area, Caption, Kind, blocks, captions, lines, start};
+use figures::parts::{Area, Caption, Kind, blocks, captions, lines, number_end, start};
 use figures::{MOST_CAPTION_LETTERS, MOST_CAPTIONS};
 
 use crate::hand::written;
@@ -129,4 +129,17 @@ fn a_long_caption_is_cut_between_letters() {
     let long = format!("Figure 1. {}", "é".repeat(2 * MOST_CAPTION_LETTERS));
     let found = found(vec![written(&long, 0.0, 100.0, 0.2)], &[]).expect("one");
     assert_eq!(found[0].text.chars().count(), MOST_CAPTION_LETTERS);
+}
+
+#[test]
+fn a_number_is_read_up_to_nine_characters() {
+    assert_eq!(number_end("123456789: Parts".chars()), Some(9));
+    assert_eq!(number_end("1234567890".chars()), None);
+    assert_eq!(number_end("IIIIIIIII".chars()), Some(9));
+
+    let mut taken = 0;
+    let long = std::iter::repeat_n('I', 10_000).inspect(|_| taken += 1);
+
+    assert_eq!(number_end(long), None);
+    assert!(taken <= 11, "{taken} letters were read");
 }

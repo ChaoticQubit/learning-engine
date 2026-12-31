@@ -16,6 +16,7 @@ const FIGURES: [&str; 7] = [
 ];
 const TABLES: [&str; 6] = ["table", "tabla", "tableau", "tabelle", "tabella", "tabela"];
 const DASHES: [char; 2] = ['\u{2013}', '\u{2011}'];
+const LONGEST_NUMBER: usize = 9;
 
 /// The beginning of a line that reads like a caption.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,35 +38,44 @@ pub(crate) fn kind_of(word: &str) -> Option<Kind> {
     }
 }
 
-/// `1`, `1-1`, `2.4`, `B-1`, `6A`, `III`, and what stands behind it in the
-/// same word.
-pub(crate) fn number_of(word: &str) -> Option<(String, &str)> {
-    let mut end = 0;
-    let mut digits = false;
-    let mut letters = 0;
-    for (at, letter) in word.char_indices() {
-        let next = word[at + letter.len_utf8()..].chars().next();
+/// The length in bytes of the number these letters begin with: `1`, `1-1`,
+/// `2.4`, `B-1`, `6A`, `III`. `None` without a digit unless all is Roman, and
+/// past nine characters.
+pub fn number_end(letters: impl Iterator<Item = char>) -> Option<usize> {
+    let mut letters = letters.peekable();
+    let (mut end, mut length, mut capitals) = (0, 0, 0);
+    let (mut digits, mut roman) = (false, true);
+    while let Some(letter) = letters.next() {
+        let next = letters.peek().copied();
         let fits = match letter {
             '0'..='9' => {
                 digits = true;
                 true
             }
             'A'..='Z' => {
-                letters += 1;
-                letters <= 2 || word[..at].chars().all(is_roman)
+                capitals += 1;
+                capitals <= 2 || roman
             }
             'a'..='h' => digits && next.is_none_or(|next| !next.is_alphanumeric()),
-            _ => at > 0 && joins(letter, next),
+            _ => end > 0 && joins(letter, next),
         };
         if !fits {
             break;
         }
-        end = at + letter.len_utf8();
+        length += 1;
+        if length > LONGEST_NUMBER {
+            return None;
+        }
+        roman &= is_roman(letter);
+        end += letter.len_utf8();
     }
-    let number = &word[..end];
-    let roman = !number.is_empty() && number.chars().all(is_roman);
-    let good = (digits || roman) && number.chars().count() <= 9;
-    good.then(|| (number.replace(DASHES, "-"), &word[end..]))
+    ((digits || roman) && end > 0).then_some(end)
+}
+
+/// The number a word begins with, and what stands behind it in the word.
+pub(crate) fn number_of(word: &str) -> Option<(String, &str)> {
+    let (number, behind) = word.split_at_checked(number_end(word.chars())?)?;
+    Some((number.replace(DASHES, "-"), behind))
 }
 
 fn joins(sign: char, next: Option<char>) -> bool {
